@@ -1,0 +1,4 @@
+[Project]
+Name=rgbd_tracker
+Manager=KDevCMakeManager
+VersionControl=kdevgit
