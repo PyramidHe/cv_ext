@@ -1,0 +1,247 @@
+#include "image_statistics.h"
+
+#include <iostream>
+#include <stdexcept>
+#include <cmath>
+
+#include "cv_interpolations.h"
+#include "cv_debug.h"
+
+ImageStatistics :: ImageStatistics( const cv::Mat &img )
+: OUT_OF_IMAGE_VALUE(-1.0f)
+{
+  if( img.depth() != CV_8U || !img.rows || !img.cols ||
+      ( img.channels() != 3 && img.channels() != 1 ) )
+    throw std::invalid_argument("Unsopported image");
+  
+  setImage( img );
+  computeEigenStats();
+  computeGradientStats();
+}
+
+void ImageStatistics :: setImage( const cv::Mat& img )
+{
+  
+  if( img.channels() == 3 )
+    cv::cvtColor( img, gl_img_, CV_RGB2GRAY);
+  else
+    gl_img_ = img;
+  
+  //cv::boxFilter(gl_img_, blured_img_, -1, cv::Size(3,3));
+  cv::GaussianBlur(gl_img_, blured_img_, cv::Size(0,0), 1.0);
+  
+  //showDebugImage( blured_img_, "Blured img" );
+}
+
+void ImageStatistics :: computeEigenStats()
+{
+  // Compute Eigenvalues and Eigenvectors
+  // TODO Optimize here
+  cv::cornerEigenValsAndVecs(blured_img_, eigen_img_, 3, 3);
+  
+  cv::Mat lamda1_mat( gl_img_.rows, gl_img_.cols, CV_32FC1 ),
+      lamda2_mat( gl_img_.rows, gl_img_.cols, CV_32FC1 );
+  
+  cv::Mat out[] = { lamda1_mat, lamda2_mat };
+  int from_to[] = { 0,0, 1,1 };
+  cv::mixChannels( &eigen_img_, 1, out, 2, from_to, 2 );
+  
+  // Compute Eigenvalues magnitude
+  cv::magnitude(lamda1_mat, lamda2_mat, eigen_mag_img_);
+  cv::normalize(eigen_mag_img_, eigen_mag_img_, 
+                1e-8, 1.0, cv::NORM_MINMAX);  
+  
+  //showDebugImage( eigen_mag_img_, "Eigen magnitudes img" );
+}
+
+void ImageStatistics :: computeGradientStats()
+{
+  // Compute the gradient directions image
+  cv::Mat dx_img, dy_img, gradient_dir_img;
+      
+  //cv::Sobel(_gl_img, dx_img, CV_32F, 1, 0, 3);
+  //cv::Sobel(_gl_img, dy_img, CV_32F, 0, 1, 3); 
+  cv::Scharr(gl_img_, dx_img, CV_32F, 1, 0);
+  cv::Scharr(gl_img_, dy_img, CV_32F, 0, 1);
+      
+  cv::phase(dx_img, dy_img, gradient_dir_img);
+  
+  cv::Mat greater_pi, lower_m_pi;
+  gradient_dir_img -= M_PI;
+  cv::Mat(gradient_dir_img >= M_PI/2).convertTo(greater_pi, CV_32F, -M_PI/255.0);
+  cv::Mat(gradient_dir_img < -M_PI/2).convertTo(lower_m_pi, CV_32F, M_PI/255.0);
+  
+  gradient_dir_img += greater_pi + lower_m_pi;
+  cv::normalize(gradient_dir_img, gradient_dir_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
+
+  // Compute the gradient magnitude image
+  dx_img = cv::abs(dx_img);
+  dy_img = cv::abs(dy_img);
+  cv::Mat gradient_mag_img = dx_img + dy_img;
+  
+  // WARNING
+  //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
+  cv::normalize(gradient_mag_img, gradient_mag_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
+  
+//   showDebugImage( gradient_dir_img_, "Gradient directions img" );
+//   showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getIntensities( const cv::Mat &img_mask ) const
+{
+  return getStatisticsFromMask<uchar>( gl_img_, img_mask );
+}
+  
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientDirections( const cv::Mat &img_mask ) const
+{
+  return getStatisticsFromMask<uchar>( gradient_dir_img_, img_mask );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientMagnitudes( const cv::Mat &img_mask ) const
+{
+  return getStatisticsFromMask<uchar>( gradient_mag_img_, img_mask );
+}
+  
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getEigenMagnitudes( const cv::Mat &img_mask ) const
+{
+  return getStatisticsFromMask<float>( eigen_mag_img_, img_mask );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getIntensities( const std::vector<cv::Point2f> &coords, 
+                                     Interpolation type ) const
+{
+  if( type == NEAREST_NEIGHBOR )
+    return getStatisticsFromCordsNN<uchar>( gl_img_, coords ); 
+  else if( type == BILINEAR )
+    return getStatisticsFromCordsBL<uchar>( gl_img_, coords ); 
+  else
+    throw std::invalid_argument("Unknown interpolation type");
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientDirections( const std::vector<cv::Point2f> &coords, 
+                                            Interpolation type ) const
+{
+  if( type == NEAREST_NEIGHBOR )
+    return getStatisticsFromCordsNN<uchar>( gradient_dir_img_, coords ); 
+  else if( type == BILINEAR )
+    return getStatisticsFromCordsBL<uchar>( gradient_dir_img_, coords ); 
+  else
+    throw std::invalid_argument("Unknown interpolation type");
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
+                                            Interpolation type ) const
+{
+  if( type == NEAREST_NEIGHBOR )
+    return getStatisticsFromCordsNN<uchar>( gradient_mag_img_, coords ); 
+  else if( type == BILINEAR )
+    return getStatisticsFromCordsBL<uchar>( gradient_mag_img_, coords ); 
+  else
+    throw std::invalid_argument("Unknown interpolation type");
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
+                                         Interpolation type ) const
+{
+  if( type == NEAREST_NEIGHBOR )
+    return getStatisticsFromCordsNN<float>( eigen_mag_img_, coords ); 
+  else if( type == BILINEAR )
+    return getStatisticsFromCordsBL<float>( eigen_mag_img_, coords ); 
+  else
+    throw std::invalid_argument("Unknown interpolation type");
+}
+    
+template <typename T> boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getStatisticsFromMask( const cv::Mat &stats_img, 
+                                            const cv::Mat &img_mask ) const
+{
+  if( !img_mask.empty() &&
+      (img_mask.depth() != CV_8U || img_mask.channels() != 1 ||
+       img_mask.rows != stats_img.rows || 
+       img_mask.cols != stats_img.cols) )
+    throw std::invalid_argument("Invalid image mask");
+    //return boost::shared_ptr< static_cast<const std::vector<T> *>( NULL) >;
+  
+  boost::shared_ptr< std::vector<float> > stats_vec_ptr( new std::vector<float> );
+  std::vector<float> &stats_vec = *(stats_vec_ptr.get());
+  stats_vec.resize( stats_img.total() );
+  
+  int i_pt = 0;
+  if( img_mask.empty() )
+  {
+    for (int y = 0; y < stats_img.rows; y++)
+    {
+      const T *stats = stats_img.ptr<T>(y);
+      for (int x = 0; x < stats_img.cols; x++, stats++)
+        stats_vec[i_pt++] = float(*stats);
+    }
+  }
+  else
+  {
+    for (int y = 0; y < stats_img.rows; y++)
+    {
+      const T *stats = stats_img.ptr<T>(y);
+      const uchar *masks = img_mask.ptr<uchar>(y);
+      for (int x = 0; x < stats_img.cols; x++, stats++, masks++)
+        if(*masks)
+          stats_vec[i_pt++] = float(*stats);
+    }
+  }
+  stats_vec.resize(i_pt);
+  
+  return stats_vec_ptr;
+}
+
+template <typename T> boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getStatisticsFromCordsNN( const cv::Mat &stats_img, 
+                                               const std::vector<cv::Point2f> &coords ) const
+{
+  boost::shared_ptr< std::vector<float> > stats_vec_ptr( new std::vector<float>);
+  std::vector<float> &stats_vec = *(stats_vec_ptr.get());
+  int v_size = coords.size();
+  stats_vec.resize( v_size );
+  int w = stats_img.cols, h = stats_img.rows;
+  
+  for( int i = 0; i < v_size; i++ )
+  {
+    const cv::Point2f coord = coords.at(i);
+    int x = round(coord.x), y = round(coord.y);
+    if( x >= 0 && y >= 0 && x < w && y < h )
+      stats_vec[i] = float( stats_img.at<T> ( y, x ) );
+    else
+      stats_vec[i] = OUT_OF_IMAGE_VALUE;
+  }
+  
+  return stats_vec_ptr;
+}
+
+template <typename T> boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getStatisticsFromCordsBL( const cv::Mat &stats_img, 
+                                               const std::vector<cv::Point2f> &coords ) const
+{
+  boost::shared_ptr< std::vector<float> > stats_vec_ptr( new std::vector<float>);
+  std::vector<float> &stats_vec = *(stats_vec_ptr.get());
+  int v_size = coords.size();
+  stats_vec.resize( v_size );
+  float w = float(stats_img.cols), h = float(stats_img.rows);
+  
+  for( int i = 0; i < v_size; i++ )
+  {
+    const cv::Point2f coord = coords.at(i);
+    float x = coord.x, y = coord.y;
+    if( x >= 1.0f && y >= 1.0f && x < w - 1.0f && y < h - 1.0f )
+      stats_vec[i] =  cv_interpolations::bilinearInterp<T>( stats_img, x, y );
+    else
+      stats_vec[i] = OUT_OF_IMAGE_VALUE;
+  }
+  
+  return stats_vec_ptr;
+}

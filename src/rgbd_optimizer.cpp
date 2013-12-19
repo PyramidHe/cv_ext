@@ -1,0 +1,139 @@
+#include "rgbd_optimizer.h"
+#include "cv_debug.h"
+
+RGBDOptimizer::RGBDOptimizer( cv::Vec3f r_vec, cv::Vec3f t_vec ) : 
+  BasicOptimizer(), r_vec_(r_vec), t_vec_(t_vec)
+{
+
+}
+
+RGBDOptimizer::~RGBDOptimizer()
+{
+
+}
+
+void RGBDOptimizer::paramsFromArray( const double *input_params )
+{
+  r_vec_[0] = input_params[0];
+  r_vec_[1] = input_params[1];
+  r_vec_[2] = input_params[2];
+  
+  t_vec_[0] = input_params[3];
+  t_vec_[1] = input_params[4];
+  t_vec_[2] = input_params[5];
+}
+void RGBDOptimizer::paramsToArray( double *output_params )
+{
+  output_params[0] = r_vec_[0];
+  output_params[1] = r_vec_[1];
+  output_params[2] = r_vec_[2];
+
+  output_params[3] = t_vec_[0];
+  output_params[4] = t_vec_[1];
+  output_params[5] = t_vec_[2];
+}
+
+void RGBDOptimizer::computeResidualas( double *errors )
+{
+  boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
+    pcp_ptr_->projectCloud(r_vec_, t_vec_);
+    
+  boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
+    cur_stats_ptr_->getIntensities( *coords_ptr );
+  
+  boost::shared_ptr< std::vector<float> > cur_grad_dir_ptr_ = 
+    cur_stats_ptr_->getGradientDirections( *coords_ptr );
+    
+  boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
+    cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
+
+  // TODO OPTIMIZE HERE!
+  std::vector<float> &ref_intensities = *ref_intensities_ptr_;
+  std::vector<float> &ref_grad_dir = *ref_grad_dir_ptr_;
+  std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
+  std::vector<float> &ref_eigen_mags = *ref_eigen_mag_ptr_;
+  std::vector<float> &cur_intensities = *cur_intensities_ptr_;
+  std::vector<float> &cur_grad_dir = *cur_grad_dir_ptr_;
+  std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
+  
+  int err_size = ref_intensities.size();
+  double tot_err = 0.0;
+  for(int i = 0; i< err_size; i++)
+  {
+    //double correlaion = double(cur_grad_mag[i] * ref_grad_mag[i]);
+    errors[i] = double(ref_eigen_mags[i]*(ref_intensities[i] - cur_intensities[i]));
+    tot_err += errors[i]*errors[i];
+  }
+  
+//   for(int i = err_size1; i< err_size2; i++)
+//   {
+//     errors[i] = fabs(double(/*ref_eigen_mags[i]**/(cur_grad_dir[i] - ref_grad_dir[i])));
+//     tot_err += errors[i]*errors[i];
+//   }
+ 
+// std::cout<<"tot_err : "<<sqrt(tot_err)<<std::endl;
+//   cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, CV_8UC1, cvScalarAll(0) );
+//   
+//   for(int i = 0; i< err_size; i++)
+//   {
+//     cv::Point2f pix = coords_ptr->at(i);
+//     int x = round(pix.x), y = round(pix.y);
+//     if( x >= 0 && y >= 0 && x < ref_mask_.cols && y < ref_mask_.rows )
+//       debug_img.at<uchar> ( y, x ) = uchar(fabs(errors[i]));
+//   }
+//   cv_debug::showDebugImage(debug_img,"residuals", false);
+ 
+}
+
+void RGBDOptimizer::debugView( std::string win_name )
+{
+  boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
+    pcp_ptr_->projectCloud(r_vec_, t_vec_);
+    
+  boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
+    cur_stats_ptr_->getIntensities( *coords_ptr );
+
+  boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
+    cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
+    
+  std::vector<float> &ref_intensities = *ref_intensities_ptr_;
+  std::vector<float> &cur_intensities = *cur_intensities_ptr_;
+  std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
+  std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
+  std::vector<float> errors;
+  
+  int err_size = ref_grad_mag.size();//, err_size2 = ref_grad_dir.size();
+  errors.resize(err_size);
+  double tot_err = 0.0, max_error = 0.0;
+  for(int i = 0; i< err_size; i++)
+  {
+    if( true && cur_intensities[i] >= 0)
+    {
+      errors[i] = double(/*ref_eigen_mags[i]**/(cur_intensities[i] - ref_intensities[i]));
+      if( errors[i] > max_error)
+        max_error = errors[i];
+      tot_err += errors[i]*errors[i];
+    }
+    else
+      errors[i] = 0.0;
+  }
+//   for(int i = err_size1; i< err_size2; i++)
+//   {
+//     errors[i] = fabs(double(/*ref_eigen_mags[i]**/(cur_grad_dir[i] - ref_grad_dir[i])));
+//     tot_err += errors[i]*errors[i];
+//   }
+ 
+  std::cout<<"tot_err : "<<sqrt(tot_err)<<std::endl
+           <<"max_error : "<<max_error<<std::endl;
+  cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, CV_8UC1, cvScalarAll(0) );
+  
+  for(int i = 0; i< err_size; i++)
+  {
+    cv::Point2f pix = coords_ptr->at(i);
+    int x = round(pix.x), y = round(pix.y);
+    if( x >= 0 && y >= 0 && x < ref_mask_.cols && y < ref_mask_.rows )
+      debug_img.at<uchar> ( y, x ) = uchar(fabs(errors[i]));
+  }
+  cv_debug::showDebugImage(debug_img, win_name, false, 10 );
+  
+}
