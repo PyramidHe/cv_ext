@@ -1,6 +1,8 @@
 #include "cv_debug.h"
 
-void cv_debug :: showDebugImage( cv::Mat &img, std::string win_name, bool normalize, int sleep )
+#include <stdexcept>
+
+void cv_debug :: showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
 {
   if( normalize )
   {
@@ -15,4 +17,46 @@ void cv_debug :: showDebugImage( cv::Mat &img, std::string win_name, bool normal
     cv::waitKey(sleep);
   else
     while ( cv::waitKey() != 27);
+}
+
+void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const cv::Scalar &color,
+                       const cv::Mat &mask = cv::Mat() )
+{
+  if( flow.depth() != CV_32F || !flow.rows || !flow.cols || flow.channels() != 2 ||
+      (! mask.empty() && ( mask.depth() != CV_8U || mask.channels() != 1 ) ||
+         mask.rows != flow.rows || mask.cols != flow.cols ) )
+    throw std::invalid_argument("Unsopported image");
+  
+  if( mask.empty() )
+  {
+    for(int y = 0; y < flow_img.rows; y += step)
+    {
+      uchar *p_mask = mask.ptr<uchar>(y);
+      cv::Point2f *p_flow = mask.ptr<cv::Point2f>(y);
+      
+      for(int x = 0; x < flow_img.cols; x += step, p_mask += step, p_flow += step ) 
+      {
+        if( *p_mask )
+        {
+          const cv::Point2f &fxy = *p_flow;
+          cv::line(flow_img, cv::Point(x,y), 
+                   cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
+        }
+      }
+    }
+  }
+  else
+  {
+    for(int y = 0; y < flow_img.rows; y += step)
+    {
+      cv::Point2f *p_flow = mask.ptr<cv::Point2f>(y);
+      
+      for(int x = 0; x < flow_img.cols; x += step, p_flow += step ) 
+      {
+        const cv::Point2f &fxy = *p_flow;
+        cv::line(flow_img, cv::Point(x,y), 
+                  cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
+      }
+    }
+  }
 }

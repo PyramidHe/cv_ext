@@ -20,22 +20,6 @@
 
 // TODO transormation in double
 
-void drawOptFlowMap(const cv::Mat& flow, cv::Mat& cflowmap, int step, std::vector<float> &mask,
-                      float tresh, const cv::Scalar& color)
-{
-  for(int y = 0; y < cflowmap.rows; y += step)
-    for(int x = 0; x < cflowmap.cols; x += step) 
-    {
-      if( mask.at(y*cflowmap.cols + x) > tresh )
-      {
-        const cv::Point2f& fxy = flow.at<cv::Point2f>(y, x);
-        cv::line(cflowmap, cv::Point(x,y), cv::Point(cvRound(x+fxy.x), cvRound(y+fxy.y)),
-            color);
-      }
-      //cv::circle(cflowmap, cv::Point(x,y), 2, color, -1);
-    }
-}
-
 
 void computeInitialGuess(const cv::Mat &farneback_flow, const cv::Mat &depth_mask, 
                          const std::vector<float> &flow_mask, 
@@ -244,7 +228,7 @@ int main(int argc, char **argv)
       
       cv::Mat r = cv::Mat(r_vec_out), t = cv::Mat(t_vec_out);
       std::cout<<"r_vec_out :"<<r<<std::endl<<"t_vec_out :"<<t<<std::endl;
-      cv_transf::exp2TransfMat<double>( r, t, g_cur );
+      cv_conv::exp2TransfMat<double>( r, t, g_cur );
       cout<<"g_cur:"<<endl<<g_cur;
       g_tot = g_cur*g_tot;
       //std::cout<<"t_vec_out :"<<t_vec_out<<std::endl;
