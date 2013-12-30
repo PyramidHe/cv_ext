@@ -31,8 +31,8 @@ void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const c
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
-      uchar *p_mask = mask.ptr<uchar>(y);
-      cv::Point2f *p_flow = mask.ptr<cv::Point2f>(y);
+      const uchar *p_mask = mask.ptr<uchar>(y);
+      const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
       
       for(int x = 0; x < flow_img.cols; x += step, p_mask += step, p_flow += step ) 
       {
@@ -49,7 +49,7 @@ void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const c
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
-      cv::Point2f *p_flow = mask.ptr<cv::Point2f>(y);
+      const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
       
       for(int x = 0; x < flow_img.cols; x += step, p_flow += step ) 
       {

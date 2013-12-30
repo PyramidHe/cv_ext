@@ -15,26 +15,35 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img )
     throw std::invalid_argument("Unsopported image");
   
   setImage( img );
-  computeEigenStats();
-  computeGradientStats();
 }
 
 void ImageStatistics :: setImage( const cv::Mat& img )
 {
-  
   if( img.channels() == 3 )
     cv::cvtColor( img, gl_img_, CV_RGB2GRAY);
   else
     gl_img_ = img;
-  
-  //cv::boxFilter(gl_img_, blured_img_, -1, cv::Size(3,3));
-  cv::GaussianBlur(gl_img_, blured_img_, cv::Size(0,0), 1.0);
-  
-  //showDebugImage( blured_img_, "Blured img" );
 }
 
-void ImageStatistics :: computeEigenStats()
+void ImageStatistics :: computeBlurredImage()
 {
+  //cv::boxFilter(gl_img_, blured_img_, -1, cv::Size(3,3));
+  cv::GaussianBlur(gl_img_, blured_img_, cv::Size(0,0), 1.0);  
+}
+
+void ImageStatistics :: computeGradientImages()
+{
+  //cv::Sobel(_gl_img, dx_img, CV_32F, 1, 0, 3);
+  //cv::Sobel(_gl_img, dy_img, CV_32F, 0, 1, 3); 
+  cv::Scharr(gl_img_, dx_img_, CV_32F, 1, 0);
+  cv::Scharr(gl_img_, dy_img_, CV_32F, 0, 1);  
+}
+
+void ImageStatistics :: computeEigenMagnitude()
+{
+  if( blured_img_.empty() )
+    computeBlurredImage();
+  
   // Compute Eigenvalues and Eigenvectors
   // TODO Optimize here
   cv::cornerEigenValsAndVecs(blured_img_, eigen_img_, 3, 3);
@@ -51,20 +60,18 @@ void ImageStatistics :: computeEigenStats()
   cv::normalize(eigen_mag_img_, eigen_mag_img_, 
                 1e-8, 1.0, cv::NORM_MINMAX);  
   
-  //showDebugImage( eigen_mag_img_, "Eigen magnitudes img" );
+  // cv_debug::showDebugImage( eigen_mag_img_, "Eigen magnitudes img" );
 }
 
-void ImageStatistics :: computeGradientStats()
+void ImageStatistics :: computeGradientDirections()
 {
+  if( dx_img_.empty() || dy_img_.empty() )
+    computeGradientImages();
+
   // Compute the gradient directions image
-  cv::Mat dx_img, dy_img, gradient_dir_img;
+  cv::Mat gradient_dir_img;
       
-  //cv::Sobel(_gl_img, dx_img, CV_32F, 1, 0, 3);
-  //cv::Sobel(_gl_img, dy_img, CV_32F, 0, 1, 3); 
-  cv::Scharr(gl_img_, dx_img, CV_32F, 1, 0);
-  cv::Scharr(gl_img_, dy_img, CV_32F, 0, 1);
-      
-  cv::phase(dx_img, dy_img, gradient_dir_img);
+  cv::phase(dx_img_, dy_img_, gradient_dir_img);
   
   cv::Mat greater_pi, lower_m_pi;
   gradient_dir_img -= M_PI;
@@ -74,46 +81,94 @@ void ImageStatistics :: computeGradientStats()
   gradient_dir_img += greater_pi + lower_m_pi;
   cv::normalize(gradient_dir_img, gradient_dir_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
 
+  // cv_debug::showDebugImage( gradient_dir_img_, "Gradient directions img" );
+  
+}
+
+void ImageStatistics :: computeGradientMagnitude()
+{
+  if( dx_img_.empty() || dy_img_.empty() )
+    computeGradientImages();
+  
+  cv::Mat gradient_mag_img, abs_dx_img, abs_dy_img;
+  
   // Compute the gradient magnitude image
-  dx_img = cv::abs(dx_img);
-  dy_img = cv::abs(dy_img);
-  cv::Mat gradient_mag_img = dx_img + dy_img;
+  abs_dx_img = cv::abs(dx_img_);
+  abs_dy_img = cv::abs(dy_img_);
+  gradient_mag_img = abs_dx_img + abs_dy_img;
   
   // WARNING
   //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
   cv::normalize(gradient_mag_img, gradient_mag_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
   
-//   showDebugImage( gradient_dir_img_, "Gradient directions img" );
-//   showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );
+  // cv_debug::showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );  
+}
+
+const cv::Mat & ImageStatistics :: getIntensitiesImage()
+{
+  return gl_img_;
+}
+
+const cv::Mat & ImageStatistics :: getGradientDirectionsImage()
+{
+  if( gradient_dir_img_.empty() )
+    computeGradientDirections();
+  
+  return gradient_dir_img_;
+}
+
+const cv::Mat & ImageStatistics :: getGradientMagnitudesImage()
+{
+  if( gradient_mag_img_.empty() )
+    computeGradientMagnitude();
+  
+  return gradient_mag_img_;
+}
+
+const cv::Mat & ImageStatistics :: getEigenMagnitudesImage()
+{
+  if( eigen_mag_img_.empty() )
+    computeEigenMagnitude();
+  
+  return eigen_mag_img_;
 }
 
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getIntensities( const cv::Mat &img_mask ) const
+  ImageStatistics :: getIntensities( const cv::Mat &img_mask )
 {
   return getStatisticsFromMask<uchar>( gl_img_, img_mask );
 }
   
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getGradientDirections( const cv::Mat &img_mask ) const
+  ImageStatistics :: getGradientDirections( const cv::Mat &img_mask )
 {
+  if( gradient_dir_img_.empty() )
+    computeGradientDirections();
+  
   return getStatisticsFromMask<uchar>( gradient_dir_img_, img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getGradientMagnitudes( const cv::Mat &img_mask ) const
+  ImageStatistics :: getGradientMagnitudes( const cv::Mat &img_mask )
 {
+  if( gradient_mag_img_.empty() )
+    computeGradientMagnitude();
+  
   return getStatisticsFromMask<uchar>( gradient_mag_img_, img_mask );
 }
   
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getEigenMagnitudes( const cv::Mat &img_mask ) const
+  ImageStatistics :: getEigenMagnitudes( const cv::Mat &img_mask )
 {
+  if( eigen_mag_img_.empty() )
+    computeEigenMagnitude();
+  
   return getStatisticsFromMask<float>( eigen_mag_img_, img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getIntensities( const std::vector<cv::Point2f> &coords, 
-                                     Interpolation type ) const
+                                     Interpolation type )
 {
   if( type == NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<uchar>( gl_img_, coords ); 
@@ -125,8 +180,11 @@ boost::shared_ptr< std::vector<float> >
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientDirections( const std::vector<cv::Point2f> &coords, 
-                                            Interpolation type ) const
+                                            Interpolation type )
 {
+  if( gradient_dir_img_.empty() )
+    computeGradientDirections();
+  
   if( type == NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<uchar>( gradient_dir_img_, coords ); 
   else if( type == BILINEAR )
@@ -137,8 +195,11 @@ boost::shared_ptr< std::vector<float> >
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
-                                            Interpolation type ) const
+                                            Interpolation type )
 {
+  if( gradient_mag_img_.empty() )
+    computeGradientMagnitude();
+  
   if( type == NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<uchar>( gradient_mag_img_, coords ); 
   else if( type == BILINEAR )
@@ -149,8 +210,11 @@ boost::shared_ptr< std::vector<float> >
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
-                                         Interpolation type ) const
+                                         Interpolation type )
 {
+  if( eigen_mag_img_.empty() )
+    computeEigenMagnitude();
+  
   if( type == NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( eigen_mag_img_, coords ); 
   else if( type == BILINEAR )
@@ -168,7 +232,6 @@ template <typename T> boost::shared_ptr< std::vector<float> >
        img_mask.rows != stats_img.rows || 
        img_mask.cols != stats_img.cols) )
     throw std::invalid_argument("Invalid image mask");
-    //return boost::shared_ptr< static_cast<const std::vector<T> *>( NULL) >;
   
   boost::shared_ptr< std::vector<float> > stats_vec_ptr( new std::vector<float> );
   std::vector<float> &stats_vec = *(stats_vec_ptr.get());

@@ -185,7 +185,7 @@ int main(int argc, char **argv)
       cv::cvtColor(ref_img, ref_img_gl, CV_BGR2GRAY);
       cv::cvtColor(cur_img, cur_img_gl, CV_BGR2GRAY);
       
-      cv::Mat farneback_flow, farneback_cflow;
+      cv::Mat farneback_flow, dbg_flow_img;
       
       time.start();
 
@@ -196,14 +196,15 @@ int main(int argc, char **argv)
       boost::shared_ptr< std::vector<float> > flow_mask = 
         p_ref_stats->getGradientMagnitudes();
         
-      cv::cvtColor(ref_img_gl, farneback_cflow, CV_GRAY2BGR);
+      cv::cvtColor(ref_img_gl, dbg_flow_img, CV_GRAY2BGR);
       time.start();
       computeInitialGuess(farneback_flow, depth_mask, 
                           *flow_mask, ref_cloud, 2, 50, camera_matrix, r_vec, t_vec);
       std::cout<<"solvepnp: "<<time.elapsed()<<std::endl;
 
-       drawOptFlowMap(farneback_flow, farneback_cflow, 4, *flow_mask, 50, CV_RGB(0, 255, 0));      
-       cv::imshow("farneback_flow", farneback_cflow);
+      cv_debug::drawDenseOptFlow( farneback_flow, dbg_flow_img, 4, 
+                                   CV_RGB(0, 255, 0), *flow_mask );      
+      cv::imshow("farneback_flow", dbg_flow_img);
 
       
 //       cv::Mat depth_mask = p_pcp->getDepthMask();

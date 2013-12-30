@@ -8,7 +8,7 @@
 #include <QTextStream>
 #include <QStringList>
 
-void loadTUMDatasetFilenames( QString &base_dir, QVector< QPair<QString, QString> > &filenames )
+void loadTUMDatasetFilenames( const QString &base_dir, QVector< QPair<QString, QString> > &filenames )
 {
   QString associations_file(base_dir);
   associations_file += "dvo_associations.txt";

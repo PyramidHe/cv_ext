@@ -6,7 +6,7 @@ namespace cv_debug
 {
   void showDebugImage( const cv::Mat &img, std::string win_name, bool normalize = true, int sleep = 0 );
   
-  void drawOptFlowMap( const cv::Mat &flow, cv::Mat &flow_img, int step, const cv::Scalar &color,
+  void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const cv::Scalar &color,
                        const cv::Mat &mask = cv::Mat() );
 }
 #endif // CV_DEBUG_H

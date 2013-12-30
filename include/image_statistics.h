@@ -5,6 +5,11 @@
 #include <vector>
 #include <opencv2/opencv.hpp>
 
+/* TODO
+ * 
+ * Optimize Eigenvalues and Eigenvectors computation
+ */
+
 class ImageStatistics
 {
 public:
@@ -18,27 +23,32 @@ public:
   
   enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR };
   
+  const cv::Mat &getIntensitiesImage();
+  const cv::Mat &getGradientDirectionsImage();
+  const cv::Mat &getGradientMagnitudesImage();
+  const cv::Mat &getEigenMagnitudesImage();
+  
   boost::shared_ptr< std::vector<float> > 
-    getIntensities( const cv::Mat &img_mask = cv::Mat() ) const;
+    getIntensities( const cv::Mat &img_mask = cv::Mat() );
   boost::shared_ptr< std::vector<float> > 
-    getGradientDirections( const cv::Mat &img_mask = cv::Mat() ) const;
+    getGradientDirections( const cv::Mat &img_mask = cv::Mat() );
   boost::shared_ptr< std::vector<float> > 
-    getGradientMagnitudes( const cv::Mat &img_mask = cv::Mat() ) const;
+    getGradientMagnitudes( const cv::Mat &img_mask = cv::Mat() );
   boost::shared_ptr< std::vector<float> > 
-    getEigenMagnitudes( const cv::Mat &img_mask = cv::Mat() ) const;
+    getEigenMagnitudes( const cv::Mat &img_mask = cv::Mat() );
   
   boost::shared_ptr< std::vector<float> > 
     getIntensities( const std::vector<cv::Point2f> &coords, 
-                    Interpolation type = BILINEAR ) const;
+                    Interpolation type = BILINEAR );
   boost::shared_ptr< std::vector<float> > 
     getGradientDirections( const std::vector<cv::Point2f> &coords, 
-                           Interpolation type = BILINEAR  ) const;
+                           Interpolation type = BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
     getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
-                           Interpolation type = BILINEAR  ) const;
+                           Interpolation type = BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
     getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
-                        Interpolation type = BILINEAR  ) const;
+                        Interpolation type = BILINEAR  );
   
   const float OUT_OF_IMAGE_VALUE;
     
@@ -47,9 +57,12 @@ private:
   ImageStatistics( const cv::Mat &img );
   
   void setImage( const cv::Mat &img );
-  void computeEigenStats();
-  void computeGradientStats();
-  
+  void computeBlurredImage();
+  void computeGradientImages();
+  void computeGradientDirections();
+  void computeGradientMagnitude();
+  void computeEigenMagnitude();
+    
   template <typename T> boost::shared_ptr< std::vector<float> > 
     getStatisticsFromMask( const cv::Mat &stats_img, const cv::Mat &img_mask ) const;
   template <typename T> boost::shared_ptr< std::vector<float> > 
@@ -61,6 +74,7 @@ private:
                                                
   cv::Mat gl_img_;
   cv::Mat blured_img_;
+  cv::Mat dx_img_, dy_img_;
   cv::Mat eigen_img_;
   cv::Mat eigen_mag_img_;
   cv::Mat gradient_dir_img_;
