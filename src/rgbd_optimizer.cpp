@@ -1,7 +1,9 @@
 #include "rgbd_optimizer.h"
-#include "cv_debug.h"
 
-RGBDOptimizer::RGBDOptimizer( cv::Vec3f r_vec, cv::Vec3f t_vec ) : 
+#include "cv_debug.h"
+#include "cv_conversions.h"
+
+RGBDOptimizer::RGBDOptimizer( cv::Vec3d r_vec, cv::Vec3d t_vec ) : 
   BasicOptimizer(), r_vec_(r_vec), t_vec_(t_vec)
 {
 
@@ -35,8 +37,10 @@ void RGBDOptimizer::paramsToArray( double *output_params )
 
 void RGBDOptimizer::computeResidualas( double *errors )
 {
+  Eigen::Matrix4d g_mat;
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
-    pcp_ptr_->projectCloud(r_vec_, t_vec_);
+    pcp_ptr_->projectCloud(g_mat);
     
   boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
     cur_stats_ptr_->getIntensities( *coords_ptr );
@@ -87,8 +91,11 @@ void RGBDOptimizer::computeResidualas( double *errors )
 
 void RGBDOptimizer::debugView( std::string win_name )
 {
+  Eigen::Matrix4d g_mat;
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
-    pcp_ptr_->projectCloud(r_vec_, t_vec_);
+    pcp_ptr_->projectCloud(g_mat);
     
   boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
     cur_stats_ptr_->getIntensities( *coords_ptr );

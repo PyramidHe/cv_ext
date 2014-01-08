@@ -53,7 +53,7 @@ public:
   
   boost::shared_ptr< std::vector<cv::Point2f> > projectCloud( const Eigen::Matrix4d &transformation,
                                                               unsigned int sample_step = 1,
-                                                              const cv::Mat &cloud_mask = cv::Mat ) const;
+                                                              const cv::Mat &cloud_mask = cv::Mat() ) const;
   
 private:
   
@@ -242,7 +242,7 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
                                                    unsigned int sample_step,
                                                    const cv::Mat &cloud_mask ) const 
 {
-  if( !cloud_mask.empty &&
+  if( !cloud_mask.empty() &&
       ( cloud_mask.depth() != CV_8U || cloud_mask.channels() != 1 ||
         cloud_mask.rows != org_opencv_cloud_mat_.rows || cloud_mask.cols != org_opencv_cloud_mat_.cols) )
     throw std::invalid_argument("Invalid image mask"); 
@@ -255,7 +255,7 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   cv::Mat r_vec, t_vec;
   cv_conv::transfMat2Exp<double>(transformation, r_vec, t_vec );
   
-  if( !cloud_mask.empty )
+  if( !cloud_mask.empty() )
   {
     std::vector<cv::Point3f> points3d;
       
@@ -264,15 +264,15 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
     int i_pt = 0;
     for (int y = 0; y < org_opencv_cloud_mat_.rows; y += sample_step)
     {
-      cv::Point3f *organized_cloud = org_opencv_cloud_mat_.ptr<cv::Point3f>(y);
-      uchar *mask = cloud_mask.ptr<uchar>(y);
+      const cv::Point3f *organized_cloud_p = org_opencv_cloud_mat_.ptr<cv::Point3f>(y);
+      const uchar *mask_p = cloud_mask.ptr<uchar>(y);
       
-      for (int x = 0; x < organized_cloud.cols; x += sample_step, 
-                                                organized_cloud += sample_step, 
-                                                mask += sample_step)
+      for (int x = 0; x < org_opencv_cloud_mat_.cols; x += sample_step, 
+                                                      organized_cloud_p += sample_step, 
+                                                      mask_p += sample_step)
       {
-        if(*mask)
-          points3d[i_pt++] = *organized_cloud;
+        if(*mask_p)
+          points3d[i_pt++] = *organized_cloud_p;
       }
     }
     points3d.resize(i_pt);

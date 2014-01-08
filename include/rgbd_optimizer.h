@@ -9,7 +9,7 @@ class RGBDOptimizer : public BasicOptimizer
 {
 
 public:
-  RGBDOptimizer( cv::Vec3f r_vec = cv::Vec3f(0,0,0), cv::Vec3f t_vec = cv::Vec3f(0,0,0) );
+  RGBDOptimizer( cv::Vec3d r_vec = cv::Vec3d(0,0,0), cv::Vec3d t_vec = cv::Vec3d(0,0,0) );
   virtual ~RGBDOptimizer();
   
   void setStatistics( boost::shared_ptr< ImageStatistics > &ref_stats_ptr,
@@ -26,13 +26,13 @@ public:
     ref_eigen_mag_ptr_ = ref_stats_ptr_->getEigenMagnitudes( ref_mask_ );
   };
   
-  void setParams( cv::Vec3f &r_vec, cv::Vec3f &t_vec  )
+  void setParams( cv::Vec3d &r_vec, cv::Vec3d &t_vec  )
   {
     r_vec_ = r_vec;
     t_vec_ = t_vec;
   };
   
-  void getParams( cv::Vec3f &r_vec, cv::Vec3f &t_vec  )
+  void getParams( cv::Vec3d &r_vec, cv::Vec3d &t_vec  )
   {
     r_vec = r_vec_;
     t_vec = t_vec_;
@@ -52,8 +52,7 @@ private:
   boost::shared_ptr< ImageStatistics > ref_stats_ptr_, cur_stats_ptr_;
   boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > pcp_ptr_;
   
-  cv::Vec3f r_vec_;
-  cv::Vec3f t_vec_; 
+  cv::Vec3d r_vec_, t_vec_; 
   
   cv::Mat ref_mask_;
   boost::shared_ptr< std::vector<float> > ref_intensities_ptr_;
