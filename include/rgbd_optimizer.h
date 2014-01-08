@@ -3,7 +3,7 @@
 
 #include "basic_optimizer.h"
 #include "image_statistics.h"
-#include "pointcloud_projector.h"
+#include "organized_pointcloud_projector.h"
 
 class RGBDOptimizer : public BasicOptimizer
 {
@@ -14,7 +14,7 @@ public:
   
   void setStatistics( boost::shared_ptr< ImageStatistics > &ref_stats_ptr,
                       boost::shared_ptr< ImageStatistics > &cur_stats_ptr,
-                      boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > &pcp_ptr )
+                      boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > &pcp_ptr )
   {
     ref_stats_ptr_ = ref_stats_ptr;
     cur_stats_ptr_ = cur_stats_ptr;
@@ -41,8 +41,8 @@ public:
 
 protected:
   
-  virtual int getNumParams() { return 6; };
-  virtual int getDataSize() { return ref_intensities_ptr_->size(); };
+  virtual int getNumParams() const { return 6; };
+  virtual int getDataSize() const { return ref_intensities_ptr_->size(); };
   virtual void paramsFromArray( const double *input_params );
   virtual void paramsToArray( double *output_params );
   virtual void computeResidualas( double *errors );
@@ -50,7 +50,7 @@ protected:
 private:
   
   boost::shared_ptr< ImageStatistics > ref_stats_ptr_, cur_stats_ptr_;
-  boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > pcp_ptr_;
+  boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > pcp_ptr_;
   
   cv::Vec3f r_vec_;
   cv::Vec3f t_vec_; 

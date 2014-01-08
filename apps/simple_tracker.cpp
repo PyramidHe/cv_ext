@@ -1,16 +1,9 @@
 #include <iostream>
 
-#include <opencv2/opencv.hpp>
-#include <opencv2/highgui/highgui.hpp>
-
-#include <Eigen/Core>
-
 #include <QTime>
 #include <QList>
 
 #include "dataset_utils.h"
-#include "image_statistics.h"
-#include "pointcloud_projector.h"
 #include "cloud_visualizer.h"
 #include "rgbd_optimizer.h"
 #include "cv_debug.h"
@@ -21,53 +14,12 @@
 // TODO transormation in double
 
 
-void computeInitialGuess(const cv::Mat &farneback_flow, const cv::Mat &depth_mask, 
-                         const std::vector<float> &flow_mask, 
-                         const std::vector<cv::Point3f> &cloud, int step, float thresh, 
-                         Eigen::Matrix3f camera_matrix, cv::Vec3f &r_vec, cv::Vec3f &t_vec )
-{
-  std::vector<cv::Point3f> input_pts_3D;
-  std::vector<cv::Point2f> img_pts;
-  
-  int idx = 0;
-  for(int y = 0; y < depth_mask.rows; y++)
-  {
-    for(int x = 0; x < depth_mask.cols; x++ )
-    {
-      if( depth_mask.at<uchar>(y,x))
-      {
-        if(flow_mask.at(y*depth_mask.cols + x) > thresh )
-        {
-          input_pts_3D.push_back(cloud.at(idx));
-          const cv::Point2f& fxy = farneback_flow.at<cv::Point2f>(y, x);
-          
-          img_pts.push_back(cv::Point2f(float(x)+fxy.x, float(y)+fxy.y)); 
-        }
-        idx++;
-      }
-      //cv::circle(cflowmap, cv::Point(x,y), 2, color, -1);
-    }
-  }
-  cv::Mat_<float> cv_cam_mat(3,3);
-  for(int r = 0; r < 3; r++)
-    for(int c = 0; c < 3; c++)
-      cv_cam_mat(r,c) = camera_matrix(r,c);
-  
-  cv::Mat_<float> cv_dist_mat(5,1);
-  for(int r = 0; r < 5; r++)
-    cv_dist_mat(r,0) = 0.0;
-  
-  cv::Mat r, t;
-  cv::solvePnP(input_pts_3D, img_pts, cv_cam_mat, cv::Mat(), r, t);
-  r_vec = cv::Vec3f(r.at<double>(0,0),r.at<double>(1,0),r.at<double>(2,0));
-  t_vec = cv::Vec3f(t.at<double>(0,0),t.at<double>(1,0),t.at<double>(2,0));
-  
-//   std::cout<<t<<std::endl<<t_vec<<std::endl;
-//   std::cout<<r<<std::endl<<r_vec<<std::endl;
-}
 
 int main(int argc, char **argv) 
 {
+  while(1)
+    cv_conv::testCvConv();
+  return 0;
   QString base_dir("./");
   double size_scale = 1.0,
          depth_scale = 0.0002;
@@ -79,27 +31,28 @@ int main(int argc, char **argv)
   
   for( int i = 1 ; i < argc - 1; i+=2 )
   {
-    if( strcmp(argv[i],"-d") == 0)
+    if( strcmp(argv[i],"--base_dir") == 0)
     {
       base_dir = QString(argv[i+1]);
       if( !base_dir.endsWith("/") )
         base_dir +="/";      
     }
-    else if( strcmp(argv[i],"-s") == 0)
+    else if( strcmp(argv[i],"--size_scale") == 0)
       size_scale = atof(argv[i+1]);
-    else if( strcmp(argv[i],"-sd") == 0)
+    else if( strcmp(argv[i],"--depth_scale") == 0)
       depth_scale = atof(argv[i+1]);
-    else if( strcmp(argv[i],"-st") == 0)
+    else if( strcmp(argv[i],"--sample_step") == 0)
       sample_step = atoi(argv[i+1]);
+    else if( strcmp(argv[i],"--fx") == 0)
+      fx = atof(argv[i+1]);
+    else if( strcmp(argv[i],"--fy") == 0)
+      fy = atof(argv[i+1]);
+    else if( strcmp(argv[i],"--cx") == 0)
+      cx = atof(argv[i+1]);
+    else if( strcmp(argv[i],"--cy") == 0)
+      cy = atof(argv[i+1]);
   }
-  Eigen::Matrix3f camera_matrix;
-  camera_matrix<< fx,   0.0f, cx,
-                  0.0f, fy,   cy,
-                  0.0f, 0.0f, 1.0f;
-  
-  camera_matrix *= 1.0/size_scale;
-  camera_matrix(2, 2) = 1.0f;
-  
+    
   QVector< QPair<QString, QString> > filenames;
   loadTUMDatasetFilenames( base_dir, filenames );
   
@@ -166,21 +119,21 @@ int main(int argc, char **argv)
 //         pcl_depth_bridge.convertRgbD2PointCloud( ref_depth, cur_img );
       
 
-      boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > p_ref_cloud_projector =
-          PointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth, ref_img, camera_matrix);
-      
-      boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > p_cur_cloud_projector =
-          PointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth, cur_img, camera_matrix);
+//       boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > p_ref_cloud_projector =
+//           PointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth, ref_img, camera_matrix);
+//       
+//       boost::shared_ptr< PointCloudProjector< pcl::PointXYZRGB > > p_cur_cloud_projector =
+//           PointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth, cur_img, camera_matrix);
       
       cout<<"convertRgbD2PointCloud: "<<time.elapsed()<<endl;
 
-      const pcl::PointCloud<pcl::PointXYZRGB>::Ptr p_ref_pcl_cloud = p_ref_cloud_projector->getPCLCloud();
-      const pcl::PointCloud<pcl::PointXYZRGB>::Ptr p_cur_pcl_cloud = p_cur_cloud_projector->getPCLCloud();
-      pcl::PointCloud<pcl::PointXYZRGB>::Ptr transf_cloud(new pcl::PointCloud<pcl::PointXYZRGB>);
-      
-      const std::vector<cv::Point3f> &ref_cloud = p_ref_cloud_projector->getCloud();
-      const cv::Mat depth_mask =  p_ref_cloud_projector->getDepthMask();
-      
+//       const pcl::PointCloud<pcl::PointXYZRGB>::Ptr p_ref_pcl_cloud = p_ref_cloud_projector->getPCLCloud();
+//       const pcl::PointCloud<pcl::PointXYZRGB>::Ptr p_cur_pcl_cloud = p_cur_cloud_projector->getPCLCloud();
+//       pcl::PointCloud<pcl::PointXYZRGB>::Ptr transf_cloud(new pcl::PointCloud<pcl::PointXYZRGB>);
+//       
+//       const std::vector<cv::Point3f> &ref_cloud = p_ref_cloud_projector->getCloud();
+//       const cv::Mat depth_mask =  p_ref_cloud_projector->getDepthMask();
+//       
       cv::Mat ref_img_gl, cur_img_gl;
       cv::cvtColor(ref_img, ref_img_gl, CV_BGR2GRAY);
       cv::cvtColor(cur_img, cur_img_gl, CV_BGR2GRAY);
@@ -191,20 +144,23 @@ int main(int argc, char **argv)
 
       cv::calcOpticalFlowFarneback(ref_img_gl, cur_img_gl, farneback_flow, 
                                    0.5, 3, 15, 3, 5, 1.2, 0);
+      
       std::cout<<"compute farneback optical flow: "<<time.elapsed()<<std::endl;
 
       boost::shared_ptr< std::vector<float> > flow_mask = 
         p_ref_stats->getGradientMagnitudes();
         
       cv::cvtColor(ref_img_gl, dbg_flow_img, CV_GRAY2BGR);
+      
       time.start();
-      computeInitialGuess(farneback_flow, depth_mask, 
-                          *flow_mask, ref_cloud, 2, 50, camera_matrix, r_vec, t_vec);
-      std::cout<<"solvepnp: "<<time.elapsed()<<std::endl;
-
-      cv_debug::drawDenseOptFlow( farneback_flow, dbg_flow_img, 4, 
-                                   CV_RGB(0, 255, 0), *flow_mask );      
-      cv::imshow("farneback_flow", dbg_flow_img);
+      
+//       computeInitialGuess(farneback_flow, depth_mask, 
+//                           *flow_mask, ref_cloud, 2, 50, camera_matrix, r_vec, t_vec);
+//       std::cout<<"solvepnp: "<<time.elapsed()<<std::endl;
+// 
+//       cv_debug::drawDenseOptFlow( farneback_flow, dbg_flow_img, 4, 
+//                                    CV_RGB(0, 255, 0), *flow_mask );      
+//       cv::imshow("farneback_flow", dbg_flow_img);
 
       
 //       cv::Mat depth_mask = p_pcp->getDepthMask();
@@ -214,18 +170,18 @@ int main(int argc, char **argv)
 //       boost::shared_ptr<pcl::visualization::PCLVisualizer> viewer = rgbVis ( pcl_cloud );
 //       viewer->spin();
       
-      RGBDOptimizer optimizer;
-      optimizer.setStatistics(p_ref_stats, p_cur_stats, p_ref_cloud_projector );
+      //RGBDOptimizer optimizer;
+      //optimizer.setStatistics(p_ref_stats, p_cur_stats, p_ref_cloud_projector );
       //optimizer.debugView( "Init residual");
       
-      optimizer.setParams( r_vec, t_vec  );
+      //optimizer.setParams( r_vec, t_vec  );
       //optimizer.debugView( "initial guess");
       
 //       time.start(); 
       //optimizer.optimize();
 //       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
       //optimizer.debugView( "Final residual");
-      optimizer.getParams( r_vec_out, t_vec_out  );
+      // optimizer.getParams( r_vec_out, t_vec_out  );
       
       cv::Mat r = cv::Mat(r_vec_out), t = cv::Mat(t_vec_out);
       std::cout<<"r_vec_out :"<<r<<std::endl<<"t_vec_out :"<<t<<std::endl;
@@ -236,10 +192,10 @@ int main(int argc, char **argv)
       
       Eigen::Matrix4f g_tot_inv = g_tot.inverse().cast<float>();
       
-      pcl::transformPointCloud ( *p_cur_pcl_cloud, *transf_cloud, g_tot_inv );
+     // pcl::transformPointCloud ( *p_cur_pcl_cloud, *transf_cloud, g_tot_inv );
       
    
-    pcl::visualization::PointCloudColorHandlerRGBField<pcl::PointXYZRGB> rgb(transf_cloud);
+    //pcl::visualization::PointCloudColorHandlerRGBField<pcl::PointXYZRGB> rgb(transf_cloud);
     //std::string cloud_name(base_cloud_name);
   
     std::stringstream sstm;
@@ -247,8 +203,9 @@ int main(int argc, char **argv)
 
     if(i%3 == 0)
     {
-      viewer->addPointCloud<pcl::PointXYZRGB> (transf_cloud, rgb, sstm.str());
-    //viewer->addPointCloud<pcl::PointXYZRGB> (transf_cloud, rgb, "cloud");
+      //viewer->addPointCloud<pcl::PointXYZRGB> (transf_cloud, rgb, sstm.str());
+    
+      //viewer->addPointCloud<pcl::PointXYZRGB> (transf_cloud, rgb, "cloud");
       viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, sstm.str());
       viewer->spinOnce();
     }
