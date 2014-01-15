@@ -200,7 +200,7 @@ namespace cv_conv
     t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
   }
   
-  void testCvConv()
+  inline void testCvConv()
   { 
     cv::Vec<float, 3> vf_r_vec_init, vf_t_vec_init, vf_r_vec, vf_t_vec;
     cv::Vec<double, 3> vd_r_vec_init, vd_t_vec_init, vd_r_vec, vd_t_vec;

@@ -16,9 +16,6 @@
 
 int main(int argc, char **argv) 
 {
-  while(1)
-    cv_conv::testCvConv();
-  return 0;
   QString base_dir("./");
   double size_scale = 1.0,
          depth_scale = 0.0002;
@@ -31,11 +28,7 @@ int main(int argc, char **argv)
   for( int i = 1 ; i < argc - 1; i+=2 )
   {
     if( strcmp(argv[i],"--base_dir") == 0)
-    {
       base_dir = QString(argv[i+1]);
-      if( !base_dir.endsWith("/") )
-        base_dir +="/";      
-    }
     else if( strcmp(argv[i],"--data_step") == 0)
       data_step = atoi(argv[i+1]);
     else if( strcmp(argv[i],"--size_scale") == 0)
@@ -81,15 +74,14 @@ int main(int argc, char **argv)
   bool initilized = false;
   
   for( int i = 0; i < filenames.size(); i++ )
-  {
-    cv::Mat rgb_img = cv::imread(filenames[i].first.toAscii().data()),
-            depth_img = cv::imread(filenames[i].second.toAscii().data(), CV_LOAD_IMAGE_ANYDEPTH );
-    
+  { 
 //     img_list.append(cur_img);
 //     depth_list.append(cur_depth);
     
     if( !initilized )
     {
+      cv::Mat rgb_img = cv::imread(filenames[i].first.toAscii().data()),
+        depth_img = cv::imread(filenames[i].second.toAscii().data(), CV_LOAD_IMAGE_ANYDEPTH );
       rgbd_tracker.appendData(rgb_img, depth_img);
       initilized = true;
     }
@@ -97,11 +89,15 @@ int main(int argc, char **argv)
     if( !step )
     {
       step = data_step;
+      
+      cv::Mat rgb_img = cv::imread(filenames[i].first.toAscii().data()),
+        depth_img = cv::imread(filenames[i].second.toAscii().data(), CV_LOAD_IMAGE_ANYDEPTH );
+      
       rgbd_tracker.appendData(rgb_img, depth_img);
       rgbd_tracker.track();
       Eigen::Matrix4d g_cur = rgbd_tracker.getTransormation(); 
       const pcl::PointCloud< pcl::PointXYZRGB >::Ptr 
-        pcl_cloud_p = rgbd_tracker.getCurrentPCLCloud(), transf_cloud;
+        pcl_cloud_p = rgbd_tracker.getCurrentPCLCloud(), transf_cloud(new pcl::PointCloud< pcl::PointXYZRGB >);
       
       // TODO check here
       g_tot = g_cur*g_tot;
@@ -156,5 +152,6 @@ int main(int argc, char **argv)
       step--;
   }
 
+  viewer->spin();
   return 0;
 }

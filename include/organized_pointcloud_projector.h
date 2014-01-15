@@ -99,8 +99,8 @@ template< typename T > void OrganizedPointCloudProjector<T> ::
   pc_ptr = pcl::PointCloud<pcl::PointXYZ>::Ptr(new pcl::PointCloud<pcl::PointXYZ>);
   std::vector<pcl::PointXYZ, Eigen::aligned_allocator<pcl::PointXYZ> > &pcl_points_vec = unorg_pcl_cloud_ptr_->points;
   
-  org_opencv_cloud_mat_ = cv::Mat(depth_img.rows, depth_img.cols, CV_32FC3 );
-  depth_mask_ = cv::Mat(depth_img.rows, depth_img.cols, CV_8UC1 );
+  org_opencv_cloud_mat_ = cv::Mat(depth_img.rows, depth_img.cols, cv::DataType<cv::Point3f>::type );
+  depth_mask_ = cv::Mat(depth_img.rows, depth_img.cols, cv::DataType<uchar>::type );
   
   pcl_points_vec.resize( depth_img.total() );
   unorg_opencv_cloud_vec_.resize( depth_img.total() );
@@ -150,8 +150,8 @@ template< typename T > void OrganizedPointCloudProjector<T> ::
   std::vector<pcl::PointXYZRGB, Eigen::aligned_allocator<pcl::PointXYZRGB> >  
     &pcl_points_vec = pc_ptr->points;
   
-  org_opencv_cloud_mat_ = cv::Mat(depth_img.rows, depth_img.cols, CV_32FC3 );
-  depth_mask_ = cv::Mat(depth_img.rows, depth_img.cols, CV_8UC1 );
+  org_opencv_cloud_mat_ = cv::Mat(depth_img.rows, depth_img.cols, cv::DataType<cv::Point3f>::type );
+  depth_mask_ = cv::Mat(depth_img.rows, depth_img.cols, cv::DataType<uchar>::type );
   
   pcl_points_vec.resize( depth_img.total() );
   unorg_opencv_cloud_vec_.resize( depth_img.total() );

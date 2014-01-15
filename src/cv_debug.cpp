@@ -2,9 +2,9 @@
 
 #include <stdexcept>
 
-void cv_debug :: showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
+void cv_debug::showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
 {
-  if( normalize )
+  if( img.channels() == 1 && normalize )
   {
     cv::Mat debug_img;
     cv::normalize(img, debug_img, 0, 255, cv::NORM_MINMAX, CV_8U);
@@ -19,15 +19,23 @@ void cv_debug :: showDebugImage( const cv::Mat &img, std::string win_name, bool 
     while ( cv::waitKey() != 27);
 }
 
-void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const cv::Scalar &color,
-                       const cv::Mat &mask = cv::Mat() )
+cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
+                          const cv::Scalar &color, const cv::Mat &mask )
 {
   if( flow.depth() != CV_32F || !flow.rows || !flow.cols || flow.channels() != 2 ||
+      img.rows != flow.rows || img.cols != flow.cols || img.depth() != CV_8U ||
+      (img.channels() != 1 && img.channels() != 3) ||
       (! mask.empty() && ( mask.depth() != CV_8U || mask.channels() != 1 ) ||
          mask.rows != flow.rows || mask.cols != flow.cols ) )
-    throw std::invalid_argument("Unsopported image");
+    throw std::invalid_argument("Unsopported images");
+ 
+  cv::Mat flow_img(flow.rows, flow.cols, cv::DataType< cv::Vec< uchar, 3 > >::type );
+  if( img.channels() == 1 )
+    cv::cvtColor(img, flow_img, CV_GRAY2BGR );
+  else
+    img.copyTo(flow_img);
   
-  if( mask.empty() )
+  if( !mask.empty() )
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
@@ -59,4 +67,6 @@ void drawDenseOptFlow( const cv::Mat &flow, cv::Mat &flow_img, int step, const c
       }
     }
   }
+  
+  return flow_img;
 }

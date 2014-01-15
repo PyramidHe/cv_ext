@@ -10,7 +10,11 @@
 
 void loadTUMDatasetFilenames( const QString &base_dir, QVector< QPair<QString, QString> > &filenames )
 {
-  QString associations_file(base_dir);
+  QString tmp_base_dir(base_dir);
+  if( !tmp_base_dir.endsWith("/") )
+    tmp_base_dir +="/"; 
+        
+  QString associations_file(tmp_base_dir);
   associations_file += "dvo_associations.txt";
   
   QFile file(associations_file);
@@ -25,7 +29,7 @@ void loadTUMDatasetFilenames( const QString &base_dir, QVector< QPair<QString, Q
     s_list = line.split(" ");
     if(s_list.count() < 4)
       break;
-    QString depth_str(base_dir), img_str(base_dir);
+    QString depth_str(tmp_base_dir), img_str(tmp_base_dir);
     img_str += s_list[1];
     depth_str += s_list[3];
     
