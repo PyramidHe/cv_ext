@@ -175,7 +175,7 @@ void RGBDTracker :: track( bool use_prev_transformation )
       ref_img_.cols != cur_img_.cols )
     throw std::invalid_argument("Input images sizes don't match");
   
-  // In case, reset old transformation
+  // In case, reset the old transformation
   if( !use_prev_transformation && !prior_set_ )
   {
     r_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
