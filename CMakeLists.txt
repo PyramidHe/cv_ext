@@ -46,12 +46,5 @@ target_link_libraries( simple_tracker
                        ${OpenCV_LIBS}
                        ${QT_LIBRARIES}
                        ${PCL_LIBRARIES})
-
-add_executable(test_optical_flow apps/test_optical_flow.cpp)
-target_link_libraries( test_optical_flow
-                       rgbd_tracker
-                       ${OpenCV_LIBS}
-                       ${QT_LIBRARIES})
                        
 set_target_properties( simple_tracker PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
-set_target_properties( test_optical_flow PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
