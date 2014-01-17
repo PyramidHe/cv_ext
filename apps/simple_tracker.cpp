@@ -120,8 +120,8 @@ int main(int argc, char **argv)
     
 //       // DEBUG CODE
 //       cv::Mat cur_depth_dbg, ref_depth_dbg;
-//       cv::normalize(ref_depth, ref_depth_dbg, 0, 255, cv::NORM_MINMAX, CV_8U);
-//       cv::normalize(cur_depth, cur_depth_dbg, 0, 255, cv::NORM_MINMAX, CV_8U);      
+//       cv::normalize(ref_depth, ref_depth_dbg, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
+//       cv::normalize(cur_depth, cur_depth_dbg, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);      
 //       cv::imshow( "Reference image", ref_img );
 //       cv::imshow( "Reference depth", ref_depth_dbg );
 //       cv::imshow( "Curren image", cur_img );

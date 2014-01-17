@@ -21,7 +21,7 @@ public:
     createFromDepth( const cv::Mat &depth_img, const Eigen::Matrix3f &camera_matrix = Eigen::Matrix3f::Identity(),
                      float min_depth = 0.01f, float max_depth = std::numeric_limits<float>::max() )
   {
-    if( depth_img.depth() != CV_32F || depth_img.channels() != 1 ||
+    if( depth_img.depth() != cv::DataType<float>::type || depth_img.channels() != 1 ||
         !depth_img.rows || !depth_img.cols )
       throw std::invalid_argument("Invalid depth image");
   
@@ -34,9 +34,9 @@ public:
                      const Eigen::Matrix3f &camera_matrix = Eigen::Matrix3f::Identity(),
                      float min_depth = 0.01f, float max_depth = std::numeric_limits<float>::max() )
   {
-    if( depth_img.depth() != CV_32F || depth_img.channels() != 1 ||
+    if( depth_img.depth() != cv::DataType<float>::type || depth_img.channels() != 1 ||
         !depth_img.rows || !depth_img.cols ||
-        rgb_img.depth() != CV_8U || rgb_img.channels() != 3 ||
+        rgb_img.depth() != cv::DataType<uchar>::type || rgb_img.channels() != 3 ||
         rgb_img.rows != depth_img.rows || rgb_img.cols != depth_img.cols )
       throw std::invalid_argument("Invalid input images");
     
@@ -209,7 +209,7 @@ template< typename T > void OrganizedPointCloudProjector<T> ::
 //   OrganizedPointCloudProjector<T> :: getUnorganizedOpenCvCloud( const cv::Mat &cloud_mask,
 //                                                                 int sample_step ) const 
 // {
-//   if( cloud_mask.depth() != CV_8U || cloud_mask.channels() != 1 ||
+//   if( cloud_mask.depth() != cv::DataType<uchar>::type || cloud_mask.channels() != 1 ||
 //       cloud_mask.rows != org_opencv_cloud_mat_.rows || cloud_mask.cols != org_opencv_cloud_mat_.cols )
 //     throw std::invalid_argument("Invalid image mask"); 
 // 
@@ -243,7 +243,7 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
                                                    const cv::Mat &cloud_mask ) const 
 {
   if( !cloud_mask.empty() &&
-      ( cloud_mask.depth() != CV_8U || cloud_mask.channels() != 1 ||
+      ( cloud_mask.depth() != cv::DataType<uchar>::type || cloud_mask.channels() != 1 ||
         cloud_mask.rows != org_opencv_cloud_mat_.rows || cloud_mask.cols != org_opencv_cloud_mat_.cols) )
     throw std::invalid_argument("Invalid image mask"); 
   
