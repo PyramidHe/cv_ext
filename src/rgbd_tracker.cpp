@@ -1,0 +1,235 @@
+#include <stdexcept>
+
+#include "rgbd_tracker.h"
+#include "cv_conversions.h"
+#include "image_statistics.h"
+#include "organized_pointcloud_projector.h"
+#include "rgbd_optimizer.h"
+#include "cv_debug.h"
+
+RGBDTracker :: RGBDTracker() :
+  size_scale_(1.0),
+  depth_scale_(0.001),
+  sample_step_(1),
+  fx_(512.0), fy_(512.0), 
+  cx_(320.0), cy_(240.0),
+  data_changed_(true),
+  prior_set_(false),
+  r_vec_(cv::Mat::zeros(3, 1, cv::DataType<double>::type)),
+  t_vec_(cv::Mat::zeros(3, 1, cv::DataType<double>::type))
+{
+  updateCameraMatrix();
+}
+
+RGBDTracker :: ~RGBDTracker()
+{
+
+}
+
+void RGBDTracker :: updateCameraMatrix()
+{
+  camera_matrix_ << fx_,   0.0f,  cx_,
+                    0.0f,  fy_,   cy_,
+                    0.0f,  0.0f,  1.0f;
+  
+  camera_matrix_ *= 1.0/size_scale_;
+  camera_matrix_(2, 2) = 1.0f;
+}
+
+void RGBDTracker :: resetData()
+{
+  ref_img_ = cv::Mat(); cur_img_ = cv::Mat();
+  ref_depth_ = cv::Mat(); cur_depth_ = cv::Mat();
+  
+  r_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
+  t_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
+}
+
+void RGBDTracker :: convertData( const cv::Mat &src_rgb_img, const cv::Mat &src_depth, 
+                                 cv::Mat &dest_rgb_img, cv::Mat &dest_depth )
+{
+  if( src_rgb_img.depth() != CV_8U || src_rgb_img.channels() != 3 || 
+      src_depth.channels() != 1 ||
+      !src_rgb_img.rows || !src_rgb_img.cols || 
+      src_rgb_img.rows != src_depth.rows || src_rgb_img.cols != src_depth.cols )
+    throw std::invalid_argument("Unsopported images");
+  
+  if( size_scale_ > 1.0 )
+  {
+    cv::resize(src_rgb_img, dest_rgb_img, cv::Size(0,0), 1.0/size_scale_, 1.0/size_scale_, cv::INTER_LINEAR );
+    cv::Mat scaled_depth;
+    cv::resize(src_depth, scaled_depth, cv::Size(0,0), 1.0/size_scale_, 1.0/size_scale_, cv::INTER_NEAREST );
+    scaled_depth.convertTo(dest_depth, CV_32F, depth_scale_ );
+  }
+  else
+  {
+    dest_rgb_img = src_rgb_img;
+    src_depth.convertTo(dest_depth, CV_32F, depth_scale_ );
+  }
+}
+  
+void RGBDTracker :: setReferenceData( const cv::Mat &rgb_img, const cv::Mat &depth )
+{
+  convertData( rgb_img, depth, ref_img_, ref_depth_ );
+  p_ref_img_stats_ = ImageStatistics::createImageStatistics( ref_img_ );
+  Eigen::Matrix3f cm = camera_matrix_.cast<float>();
+  p_ref_cloud_projector_ = 
+    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth_, ref_img_, cm);
+  data_changed_ = true;
+}
+
+void RGBDTracker :: setCurrentData( const cv::Mat &rgb_img, const cv::Mat &depth )
+{
+  convertData( rgb_img, depth, cur_img_, cur_depth_ );
+  p_cur_img_stats_ = ImageStatistics::createImageStatistics( cur_img_ );
+  Eigen::Matrix3f cm = camera_matrix_.cast<float>();
+  p_cur_cloud_projector_ = 
+    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth_, cur_img_, cm);
+  data_changed_ = true;
+}
+
+void RGBDTracker :: appendData( const cv::Mat &rgb_img, const cv::Mat &depth )
+{
+  ref_img_ = cur_img_;
+  ref_depth_ = cur_depth_;
+  p_ref_img_stats_ = p_cur_img_stats_;
+  p_ref_cloud_projector_ = p_cur_cloud_projector_;
+  setCurrentData( rgb_img, depth );
+}
+
+void RGBDTracker :: setPriorTransormation( Eigen::Matrix4d &g_mat )
+{
+  cv_conv::transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
+  prior_set_ = true;
+}
+
+const typename pcl::PointCloud< pcl::PointXYZRGB >::Ptr RGBDTracker :: 
+  getReferencePCLCloud() const
+{
+  if( ref_img_.empty() )
+    throw std::logic_error("Reference image not set");
+  
+  return p_ref_cloud_projector_->getUnorganizedPCLCloud();
+}
+
+const typename pcl::PointCloud< pcl::PointXYZRGB >::Ptr RGBDTracker :: 
+  getCurrentPCLCloud() const
+{
+  if( cur_img_.empty() )
+    throw std::logic_error("Current image not set");
+  
+  return p_cur_cloud_projector_->getUnorganizedPCLCloud();
+  
+}
+  
+  
+void RGBDTracker :: computeInitialGuess(const cv::Mat &flow, 
+                                        const cv::Mat &cloud, 
+                                        const cv::Mat &mask )
+{
+  std::vector<cv::Point2f> img_pts;
+  std::vector<cv::Point3f> pts_3D;
+
+  img_pts.resize( flow.total() );
+  pts_3D.resize( flow.total() );
+  
+  int i_pt = 0;
+  for(int y = 0; y < flow.rows; y+= sample_step_ )
+  {
+    const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
+    const cv::Point3f *p_cloud = cloud.ptr<cv::Point3f>(y);
+    const uchar *p_mask = mask.ptr<uchar>(y);
+    
+    for(int x = 0; x < flow.cols; x+= sample_step_, 
+                                  p_flow += sample_step_, 
+                                  p_cloud += sample_step_,
+                                  p_mask += sample_step_ )
+    {
+      if( *p_mask )
+      {
+        const cv::Point2f& fxy = *p_flow;
+        img_pts[i_pt] = cv::Point2f(float(x)+fxy.x, float(y)+fxy.y);
+        pts_3D[i_pt++] = *p_cloud;
+      }
+    }
+  }
+  
+  img_pts.resize(i_pt);
+  pts_3D.resize(i_pt);
+  
+  cv::Mat_<double> cv_cam_mat(3,3);
+  cv_conv::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
+
+  cv::solvePnP(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_ );
+}
+
+void RGBDTracker :: track( bool use_prev_transformation )
+{
+  if( ref_img_.empty() )
+    throw std::logic_error("Reference image not set");
+  
+  if( cur_img_.empty() )
+    throw std::logic_error("Current image not set");
+    
+  if( ref_img_.rows != cur_img_.rows || 
+      ref_img_.cols != cur_img_.cols )
+    throw std::invalid_argument("Input images sizes don't match");
+  
+  // In case, reset old transformation
+  if( !use_prev_transformation && !prior_set_ )
+  {
+    r_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
+    t_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
+  }
+  
+  const cv::Mat &ref_img_gl = p_ref_img_stats_->getIntensitiesImage(),
+                &cur_img_gl = p_cur_img_stats_->getIntensitiesImage();
+          
+  cv::Mat optical_flow, dbg_flow_img;
+  
+  cv::calcOpticalFlowFarneback( ref_img_gl, cur_img_gl, optical_flow, 
+                                0.5, 3, 15, 3, 5, 1.2, 0);
+
+
+  const cv::Mat &organized_cloud = p_ref_cloud_projector_->getOrganizedOpenCvCloud();
+  const cv::Mat &depth_mask =  p_ref_cloud_projector_->getDepthMask();
+
+  const cv::Mat &grad_mag = p_ref_img_stats_->getGradientMagnitudesImage(), 
+                            stat_mask( grad_mag.rows, grad_mag.cols, cv::DataType<uchar>::type); 
+  
+  // TODO : export the threshold
+  cv::threshold( grad_mag, stat_mask, /*threshold*/ 50, 255, cv::THRESH_BINARY );
+  
+  cv::Mat flow_mask = depth_mask & stat_mask;
+  
+//   cv_debug::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
+//   cv_debug::showDebugImage(flow_mask, "flow_mask");
+  
+//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8, cv::Scalar(0,0,255), flow_mask);
+//   cv_debug::showDebugImage(debug_flow, "optical_flow");
+  
+  computeInitialGuess( optical_flow, organized_cloud, flow_mask );
+  
+//       RGBDOptimizer optimizer;
+//       optimizer.setStatistics(p_ref_stats, p_cur_stats, p_ref_cloud_projector );
+//       optimizer.debugView( "Init residual");
+//       
+//       optimizer.setParams( r_vec, t_vec  );
+//       optimizer.debugView( "initial guess");
+//       
+//       time.start(); 
+//       optimizer.optimize();
+//       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
+//       optimizer.debugView( "Final residual");
+//       optimizer.getParams( r_vec_out, t_vec_out  );
+  
+  data_changed_ = false;
+  prior_set_ = false;
+}
+
+Eigen::Matrix4d RGBDTracker :: getTransormation()
+{ 
+  Eigen::Matrix4d g_mat;
+  cv_conv::exp2TransfMat<double>( r_vec_, t_vec_, g_mat );
+  return g_mat; 
+}
