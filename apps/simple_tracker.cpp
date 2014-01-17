@@ -20,8 +20,8 @@ int main(int argc, char **argv)
   double size_scale = 1.0,
          depth_scale = 0.0002;
          
-  float fx = 517.30, fy = 516.50, 
-        cx = 318.60, cy = 255.30;
+  double fx = 517.30, fy = 516.50, 
+         cx = 318.60, cy = 255.30;
         
   int data_step = 1, sample_step = 1;
   

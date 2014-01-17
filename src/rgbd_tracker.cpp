@@ -28,12 +28,12 @@ RGBDTracker :: ~RGBDTracker()
 
 void RGBDTracker :: updateCameraMatrix()
 {
-  camera_matrix_ << fx_,   0.0f,  cx_,
-                    0.0f,  fy_,   cy_,
-                    0.0f,  0.0f,  1.0f;
+  camera_matrix_ << fx_,  0.0,  cx_,
+                    0.0,  fy_,   cy_,
+                    0.0,  0.0,  1.0;
   
   camera_matrix_ *= 1.0/size_scale_;
-  camera_matrix_(2, 2) = 1.0f;
+  camera_matrix_(2, 2) = 1.0;
 }
 
 void RGBDTracker :: resetData()
@@ -59,12 +59,12 @@ void RGBDTracker :: convertData( const cv::Mat &src_rgb_img, const cv::Mat &src_
     cv::resize(src_rgb_img, dest_rgb_img, cv::Size(0,0), 1.0/size_scale_, 1.0/size_scale_, cv::INTER_LINEAR );
     cv::Mat scaled_depth;
     cv::resize(src_depth, scaled_depth, cv::Size(0,0), 1.0/size_scale_, 1.0/size_scale_, cv::INTER_NEAREST );
-    scaled_depth.convertTo(dest_depth, CV_32F, depth_scale_ );
+    scaled_depth.convertTo(dest_depth, cv::DataType<float>::type, depth_scale_ );
   }
   else
   {
     dest_rgb_img = src_rgb_img;
-    src_depth.convertTo(dest_depth, CV_32F, depth_scale_ );
+    src_depth.convertTo(dest_depth, cv::DataType<float>::type, depth_scale_ );
   }
 }
   
