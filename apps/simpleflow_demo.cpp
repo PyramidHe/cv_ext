@@ -115,7 +115,7 @@ static bool readOpticalFlowFromFile(FILE* file, Mat& flow) {
     return false;
   }
 
-  flow = Mat::zeros(rows, cols, CV_32FC2);
+  flow = Mat::zeros(rows, cols, cv::DataType<cv::Point2f>::type);
 
   for (int i = 0; i < rows; ++i) {
     for (int j = 0; j < cols; ++j) {

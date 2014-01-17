@@ -7,7 +7,7 @@ void cv_debug::showDebugImage( const cv::Mat &img, std::string win_name, bool no
   if( img.channels() == 1 && normalize )
   {
     cv::Mat debug_img;
-    cv::normalize(img, debug_img, 0, 255, cv::NORM_MINMAX, CV_8U);
+    cv::normalize(img, debug_img, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
     cv::imshow(win_name,debug_img);
   }
   else
@@ -22,10 +22,10 @@ void cv_debug::showDebugImage( const cv::Mat &img, std::string win_name, bool no
 cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
                           const cv::Scalar &color, const cv::Mat &mask )
 {
-  if( flow.depth() != CV_32F || !flow.rows || !flow.cols || flow.channels() != 2 ||
-      img.rows != flow.rows || img.cols != flow.cols || img.depth() != CV_8U ||
+  if( flow.depth() != cv::DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
+      img.rows != flow.rows || img.cols != flow.cols || img.depth() != cv::DataType<uchar>::type ||
       (img.channels() != 1 && img.channels() != 3) ||
-      (! mask.empty() && ( mask.depth() != CV_8U || mask.channels() != 1 ) ||
+      (! mask.empty() && ( mask.depth() != cv::DataType<uchar>::type || mask.channels() != 1 ) ||
          mask.rows != flow.rows || mask.cols != flow.cols ) )
     throw std::invalid_argument("Unsopported images");
  

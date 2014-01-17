@@ -18,7 +18,7 @@ public:
   virtual ~OrganizedPointCloudProjector(){};
     
   static boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZ> > 
-    createFromDepth( const cv::Mat &depth_img, const Eigen::Matrix3f &camera_matrix = Eigen::Matrix3f::Identity(),
+    createFromDepth( const cv::Mat &depth_img, const Eigen::Matrix3d &camera_matrix = Eigen::Matrix3d::Identity(),
                      float min_depth = 0.01f, float max_depth = std::numeric_limits<float>::max() )
   {
     if( depth_img.depth() != cv::DataType<float>::type || depth_img.channels() != 1 ||
@@ -31,7 +31,7 @@ public:
   
   static boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > 
     createFromDepth( const cv::Mat &depth_img, const cv::Mat &rgb_img, 
-                     const Eigen::Matrix3f &camera_matrix = Eigen::Matrix3f::Identity(),
+                     const Eigen::Matrix3d &camera_matrix = Eigen::Matrix3d::Identity(),
                      float min_depth = 0.01f, float max_depth = std::numeric_limits<float>::max() )
   {
     if( depth_img.depth() != cv::DataType<float>::type || depth_img.channels() != 1 ||
@@ -58,12 +58,12 @@ public:
 private:
   
   OrganizedPointCloudProjector( const cv::Mat &depth_img, const cv::Mat &rgb_img, 
-                       const Eigen::Matrix3f &camera_matrix,
+                       const Eigen::Matrix3d &camera_matrix,
                        float min_depth, float max_depth )
   : cam_mat_(camera_matrix), min_depth_(min_depth), max_depth_(max_depth)
   {
     t_mat_.setIdentity();
-    t_mat_.block<3, 3>(0, 0) = camera_matrix.inverse();
+    t_mat_.block<3, 3>(0, 0) = (camera_matrix.cast<float>()).inverse();
   
     depth2PointCloud( depth_img, rgb_img, unorg_pcl_cloud_ptr_ );
   };
@@ -87,7 +87,7 @@ private:
   std::vector<cv::Point3f> unorg_opencv_cloud_vec_; 
 
   Eigen::Matrix4f t_mat_;
-  Eigen::Matrix3f cam_mat_;
+  Eigen::Matrix3d cam_mat_;
   
   float min_depth_, max_depth_;
 };
@@ -250,7 +250,7 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr( new std::vector<cv::Point2f> );
   std::vector<cv::Point2f> &coords = *(coords_ptr.get());
   
-  cv::Mat_<float> cv_cam_mat;
+  cv::Mat_<double> cv_cam_mat;
   cv_conv::eigen2openCv(cam_mat_, cv_cam_mat);
   cv::Mat r_vec, t_vec;
   cv_conv::transfMat2Exp<double>(transformation, r_vec, t_vec );

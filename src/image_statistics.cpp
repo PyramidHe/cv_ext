@@ -10,7 +10,7 @@
 ImageStatistics :: ImageStatistics( const cv::Mat &img )
 : OUT_OF_IMAGE_VALUE(-1.0f)
 {
-  if( img.depth() != CV_8U || !img.rows || !img.cols ||
+  if( img.depth() != cv::DataType<uchar>::type || !img.rows || !img.cols ||
       ( img.channels() != 3 && img.channels() != 1 ) )
     throw std::invalid_argument("Unsopported image");
   
@@ -33,10 +33,10 @@ void ImageStatistics :: computeBlurredImage()
 
 void ImageStatistics :: computeGradientImages()
 {
-  //cv::Sobel(_gl_img, dx_img, CV_32F, 1, 0, 3);
-  //cv::Sobel(_gl_img, dy_img, CV_32F, 0, 1, 3); 
-  cv::Scharr(gl_img_, dx_img_, CV_32F, 1, 0);
-  cv::Scharr(gl_img_, dy_img_, CV_32F, 0, 1);  
+  //cv::Sobel(_gl_img, dx_img, cv::DataType<float>::type, 1, 0, 3);
+  //cv::Sobel(_gl_img, dy_img, cv::DataType<float>::type, 0, 1, 3); 
+  cv::Scharr(gl_img_, dx_img_, cv::DataType<float>::type, 1, 0);
+  cv::Scharr(gl_img_, dy_img_, cv::DataType<float>::type, 0, 1);  
 }
 
 void ImageStatistics :: computeEigenMagnitude()
@@ -48,8 +48,8 @@ void ImageStatistics :: computeEigenMagnitude()
   // TODO Optimize here
   cv::cornerEigenValsAndVecs(blured_img_, eigen_img_, 3, 3);
   
-  cv::Mat lamda1_mat( gl_img_.rows, gl_img_.cols, CV_32FC1 ),
-      lamda2_mat( gl_img_.rows, gl_img_.cols, CV_32FC1 );
+  cv::Mat lamda1_mat( gl_img_.rows, gl_img_.cols, cv::DataType<float>::type ),
+      lamda2_mat( gl_img_.rows, gl_img_.cols, cv::DataType<float>::type );
   
   cv::Mat out[] = { lamda1_mat, lamda2_mat };
   int from_to[] = { 0,0, 1,1 };
@@ -75,11 +75,11 @@ void ImageStatistics :: computeGradientDirections()
   
   cv::Mat greater_pi, lower_m_pi;
   gradient_dir_img -= M_PI;
-  cv::Mat(gradient_dir_img >= M_PI/2).convertTo(greater_pi, CV_32F, -M_PI/255.0);
-  cv::Mat(gradient_dir_img < -M_PI/2).convertTo(lower_m_pi, CV_32F, M_PI/255.0);
+  cv::Mat(gradient_dir_img >= M_PI/2).convertTo(greater_pi, cv::DataType<float>::type, -M_PI/255.0);
+  cv::Mat(gradient_dir_img < -M_PI/2).convertTo(lower_m_pi, cv::DataType<float>::type, M_PI/255.0);
   
   gradient_dir_img += greater_pi + lower_m_pi;
-  cv::normalize(gradient_dir_img, gradient_dir_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
+  cv::normalize(gradient_dir_img, gradient_dir_img_, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
 
   // cv_debug::showDebugImage( gradient_dir_img_, "Gradient directions img" );
   
@@ -99,7 +99,7 @@ void ImageStatistics :: computeGradientMagnitude()
   
   // WARNING
   //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
-  cv::normalize(gradient_mag_img, gradient_mag_img_, 0, 255, cv::NORM_MINMAX, CV_8U);
+  cv::normalize(gradient_mag_img, gradient_mag_img_, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
   
   // cv_debug::showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );  
 }
@@ -228,7 +228,7 @@ template <typename T> boost::shared_ptr< std::vector<float> >
                                             const cv::Mat &img_mask ) const
 {
   if( !img_mask.empty() &&
-      (img_mask.depth() != CV_8U || img_mask.channels() != 1 ||
+      (img_mask.depth() != cv::DataType<uchar>::type || img_mask.channels() != 1 ||
        img_mask.rows != stats_img.rows || 
        img_mask.cols != stats_img.cols) )
     throw std::invalid_argument("Invalid image mask");

@@ -76,7 +76,7 @@ void RGBDOptimizer::computeResidualas( double *errors )
 //   }
  
 // std::cout<<"tot_err : "<<sqrt(tot_err)<<std::endl;
-//   cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, CV_8UC1, cvScalarAll(0) );
+//   cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, cv::DataType<uchar>::type, cvScalarAll(0) );
 //   
 //   for(int i = 0; i< err_size; i++)
 //   {
@@ -132,7 +132,7 @@ void RGBDOptimizer::debugView( std::string win_name )
  
   std::cout<<"tot_err : "<<sqrt(tot_err)<<std::endl
            <<"max_error : "<<max_error<<std::endl;
-  cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, CV_8UC1, cvScalarAll(0) );
+  cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, cv::DataType<uchar>::type, cvScalarAll(0) );
   
   for(int i = 0; i< err_size; i++)
   {

@@ -48,7 +48,7 @@ void RGBDTracker :: resetData()
 void RGBDTracker :: convertData( const cv::Mat &src_rgb_img, const cv::Mat &src_depth, 
                                  cv::Mat &dest_rgb_img, cv::Mat &dest_depth )
 {
-  if( src_rgb_img.depth() != CV_8U || src_rgb_img.channels() != 3 || 
+  if( src_rgb_img.depth() != cv::DataType<uchar>::type || src_rgb_img.channels() != 3 || 
       src_depth.channels() != 1 ||
       !src_rgb_img.rows || !src_rgb_img.cols || 
       src_rgb_img.rows != src_depth.rows || src_rgb_img.cols != src_depth.cols )
@@ -72,9 +72,9 @@ void RGBDTracker :: setReferenceData( const cv::Mat &rgb_img, const cv::Mat &dep
 {
   convertData( rgb_img, depth, ref_img_, ref_depth_ );
   p_ref_img_stats_ = ImageStatistics::createImageStatistics( ref_img_ );
-  Eigen::Matrix3f cm = camera_matrix_.cast<float>();
   p_ref_cloud_projector_ = 
-    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth_, ref_img_, cm);
+    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth_, 
+                                                                         ref_img_, camera_matrix_);
   data_changed_ = true;
 }
 
@@ -82,9 +82,9 @@ void RGBDTracker :: setCurrentData( const cv::Mat &rgb_img, const cv::Mat &depth
 {
   convertData( rgb_img, depth, cur_img_, cur_depth_ );
   p_cur_img_stats_ = ImageStatistics::createImageStatistics( cur_img_ );
-  Eigen::Matrix3f cm = camera_matrix_.cast<float>();
   p_cur_cloud_projector_ = 
-    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth_, cur_img_, cm);
+    OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth_, 
+                                                                         cur_img_, camera_matrix_);
   data_changed_ = true;
 }
 
