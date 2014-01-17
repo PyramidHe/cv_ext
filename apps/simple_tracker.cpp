@@ -85,8 +85,7 @@ int main(int argc, char **argv)
       rgbd_tracker.appendData(rgb_img, depth_img);
       initilized = true;
     }
-    
-    if( !step )
+    else if( !--step )
     {
       step = data_step;
       
@@ -148,8 +147,6 @@ int main(int argc, char **argv)
       
 //       while( cv::waitKey() != 27 );
     }
-    else
-      step--;
   }
 
   viewer->spin();

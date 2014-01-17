@@ -194,6 +194,8 @@ void RGBDTracker :: track( bool use_prev_transformation )
   const cv::Mat &organized_cloud = p_ref_cloud_projector_->getOrganizedOpenCvCloud();
   const cv::Mat &depth_mask =  p_ref_cloud_projector_->getDepthMask();
 
+  std::cout<<"non zero :"<<cv::countNonZero(depth_mask)<<std::endl;
+  
   const cv::Mat &grad_mag = p_ref_img_stats_->getGradientMagnitudesImage(), 
                             stat_mask( grad_mag.rows, grad_mag.cols, cv::DataType<uchar>::type); 
   
