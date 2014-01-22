@@ -114,7 +114,7 @@ int main(int argc, char **argv)
       {
         viewer->addPointCloud<pcl::PointXYZRGB> (transf_cloud, rgb, sstm.str());
         viewer->setPointCloudRenderingProperties (pcl::visualization::PCL_VISUALIZER_POINT_SIZE, 3, sstm.str());
-        viewer->spinOnce();
+        viewer->spinOnce(100);
       }
     
 //       // DEBUG CODE

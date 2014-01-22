@@ -24,7 +24,7 @@ void RGBDOptimizer::paramsFromArray( const double *input_params )
   t_vec_[1] = input_params[4];
   t_vec_[2] = input_params[5];
 }
-void RGBDOptimizer::paramsToArray( double *output_params )
+void RGBDOptimizer::paramsToArray( double *output_params ) const
 {
   output_params[0] = r_vec_[0];
   output_params[1] = r_vec_[1];
@@ -35,12 +35,12 @@ void RGBDOptimizer::paramsToArray( double *output_params )
   output_params[5] = t_vec_[2];
 }
 
-void RGBDOptimizer::computeResidualas( double *errors )
+void RGBDOptimizer::computeResidualas( double *errors ) 
 {
   Eigen::Matrix4d g_mat;
   cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
-    pcp_ptr_->projectCloud(g_mat);
+    ref_proj_ptr_->projectCloud(g_mat);
     
   boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
     cur_stats_ptr_->getIntensities( *coords_ptr );
@@ -53,19 +53,19 @@ void RGBDOptimizer::computeResidualas( double *errors )
 
   // TODO OPTIMIZE HERE!
   std::vector<float> &ref_intensities = *ref_intensities_ptr_;
-  std::vector<float> &ref_grad_dir = *ref_grad_dir_ptr_;
-  std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
-  std::vector<float> &ref_eigen_mags = *ref_eigen_mag_ptr_;
+  //std::vector<float> &ref_grad_dir = *ref_grad_dir_ptr_;
+  //std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
+  //std::vector<float> &ref_eigen_mags = *ref_eigen_mag_ptr_;
   std::vector<float> &cur_intensities = *cur_intensities_ptr_;
-  std::vector<float> &cur_grad_dir = *cur_grad_dir_ptr_;
-  std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
+  //std::vector<float> &cur_grad_dir = *cur_grad_dir_ptr_;
+  //std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
   
   int err_size = ref_intensities.size();
   double tot_err = 0.0;
   for(int i = 0; i< err_size; i++)
   {
     //double correlaion = double(cur_grad_mag[i] * ref_grad_mag[i]);
-    errors[i] = double(ref_eigen_mags[i]*(ref_intensities[i] - cur_intensities[i]));
+    errors[i] = double(/*ref_grad_mag[i]**/(ref_intensities[i] - cur_intensities[i]));
     tot_err += errors[i]*errors[i];
   }
   
@@ -95,21 +95,21 @@ void RGBDOptimizer::debugView( std::string win_name )
   cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
   
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
-    pcp_ptr_->projectCloud(g_mat);
+    ref_proj_ptr_->projectCloud(g_mat);
     
   boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
     cur_stats_ptr_->getIntensities( *coords_ptr );
 
-  boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
-    cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
+//   boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
+//     cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
     
   std::vector<float> &ref_intensities = *ref_intensities_ptr_;
   std::vector<float> &cur_intensities = *cur_intensities_ptr_;
-  std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
-  std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
+//   std::vector<float> &ref_grad_mag = *ref_grad_mag_ptr_;
+//   std::vector<float> &cur_grad_mag = *cur_grad_mag_ptr_;
   std::vector<float> errors;
   
-  int err_size = ref_grad_mag.size();//, err_size2 = ref_grad_dir.size();
+  int err_size = ref_intensities.size();//, err_size2 = ref_grad_dir.size();
   errors.resize(err_size);
   double tot_err = 0.0, max_error = 0.0;
   for(int i = 0; i< err_size; i++)

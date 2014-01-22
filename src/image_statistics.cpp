@@ -8,7 +8,7 @@
 #include "cv_debug.h"
 
 ImageStatistics :: ImageStatistics( const cv::Mat &img )
-: OUT_OF_IMAGE_VALUE(-1.0f)
+: OUT_OF_IMAGE_VALUE(0.0f)
 {
   if( img.depth() != cv::DataType<uchar>::type || !img.rows || !img.cols ||
       ( img.channels() != 3 && img.channels() != 1 ) )

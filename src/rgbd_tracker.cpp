@@ -157,7 +157,7 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   img_pts.resize(i_pt);
   pts_3D.resize(i_pt);
   
-  cv::Mat_<double> cv_cam_mat(3,3);
+  cv::Mat1d cv_cam_mat(3,3);
   cv_conv::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
 
   cv::solvePnP(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_ );
@@ -210,19 +210,22 @@ void RGBDTracker :: track( bool use_prev_transformation )
   
   computeInitialGuess( optical_flow, organized_cloud, flow_mask );
   
-//       RGBDOptimizer optimizer;
-//       optimizer.setStatistics(p_ref_stats, p_cur_stats, p_ref_cloud_projector );
-//       optimizer.debugView( "Init residual");
-//       
-//       optimizer.setParams( r_vec, t_vec  );
-//       optimizer.debugView( "initial guess");
-//       
-//       time.start(); 
-//       optimizer.optimize();
-//       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
-//       optimizer.debugView( "Final residual");
-//       optimizer.getParams( r_vec_out, t_vec_out  );
+  RGBDOptimizer optimizer;
+  optimizer.setMaxIterations(20);
+  optimizer.setStatistics(p_ref_img_stats_, p_cur_img_stats_, p_ref_cloud_projector_ );
+  optimizer.debugView( "Init residual");
   
+  optimizer.setParams( r_vec_, t_vec_ );
+  optimizer.debugView( "initial guess");
+  
+//       time.start(); 
+  optimizer.optimize();
+//       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
+  
+  optimizer.debugView( "Final residual");
+  optimizer.getParams( r_vec_, t_vec_ );
+      
+  while ( cv::waitKey() != 27);
   data_changed_ = false;
   prior_set_ = false;
 }

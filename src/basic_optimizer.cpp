@@ -16,7 +16,8 @@ void evaluateCallback ( const double *params, int m_dat, const void *data,
 }
 
 
-BasicOptimizer::BasicOptimizer()
+BasicOptimizer::BasicOptimizer() :
+num_iterations_(100)
 {
 
 }
@@ -66,6 +67,8 @@ void BasicOptimizer::optimize()
 //     NULL,  0, -1, -1 };
     //lm_control_float;
   lm_status_struct status;
+  control.patience = num_iterations_/n_params;
+  if( control.patience < 5) control.patience = 5;
   
   lmmin( n_params, params, m_dat, this, evaluateCallback, &control, &status );
   

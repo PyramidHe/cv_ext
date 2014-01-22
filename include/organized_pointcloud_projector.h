@@ -250,7 +250,7 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr( new std::vector<cv::Point2f> );
   std::vector<cv::Point2f> &coords = *(coords_ptr.get());
   
-  cv::Mat_<double> cv_cam_mat;
+  cv::Mat1d cv_cam_mat;
   cv_conv::eigen2openCv(cam_mat_, cv_cam_mat);
   cv::Mat r_vec, t_vec;
   cv_conv::transfMat2Exp<double>(transformation, r_vec, t_vec );

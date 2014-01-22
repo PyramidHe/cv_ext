@@ -74,7 +74,7 @@ private:
     p_ref_cloud_projector_, p_cur_cloud_projector_;
 
   bool data_changed_, prior_set_;
-  cv::Mat_<double> r_vec_, t_vec_;
+  cv::Mat1d r_vec_, t_vec_;
 };
 
 #endif // RGBD_TRACKER_H
