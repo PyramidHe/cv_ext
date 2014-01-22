@@ -70,9 +70,13 @@ void BasicOptimizer::optimize()
   control.patience = num_iterations_/n_params;
   if( control.patience < 5) control.patience = 5;
   
+//   control = {
+//     1.e-8,      1.e-8,      1.e-8,      1.e-8,      100., 100, 1,
+//     NULL, 0, -1, -1 };
+    
   lmmin( n_params, params, m_dat, this, evaluateCallback, &control, &status );
   
-  std::cout<<"fnorm : "<<status.fnorm<<std::endl;
+//   std::cout<<"fnorm : "<<status.fnorm<<std::endl;
   if( status.outcome )
     std::cout<<"outcome : "<<lm_infmsg[status.outcome]<<std::endl;
   

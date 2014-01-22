@@ -14,8 +14,33 @@ RGBDOptimizer::~RGBDOptimizer()
 
 }
 
+#define USE_INCREMENT 0
+
 void RGBDOptimizer::paramsFromArray( const double *input_params )
-{
+{  
+
+
+#if USE_INCREMENT
+    cv::Vec3d r,t;
+    
+  r[0] = input_params[0];
+  r[1] = input_params[1];
+  r[2] = input_params[2];
+  
+  t[0] = input_params[3];
+  t[1] = input_params[4];
+  t[2] = input_params[5];
+  
+  //std::cout<<"r : "<<r<<" t "<<t<<std::endl;
+  
+  Eigen::Matrix4d g, dg;
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g);
+  cv_conv::exp2TransfMat<double>(r, t, dg);
+  g = g*dg;
+  cv_conv::transfMat2Exp<double>(g,r_vec_, t_vec_);
+  
+#else
+  
   r_vec_[0] = input_params[0];
   r_vec_[1] = input_params[1];
   r_vec_[2] = input_params[2];
@@ -23,9 +48,22 @@ void RGBDOptimizer::paramsFromArray( const double *input_params )
   t_vec_[0] = input_params[3];
   t_vec_[1] = input_params[4];
   t_vec_[2] = input_params[5];
+  
+  //std::cout<<"r : "<<r_vec_<<" t "<<t_vec_<<std::endl;
+#endif
 }
 void RGBDOptimizer::paramsToArray( double *output_params ) const
 {
+
+#if USE_INCREMENT
+  output_params[0] = 0.0;
+  output_params[1] = 0.0;
+  output_params[2] = 0.0;
+
+  output_params[3] = 0.0;
+  output_params[4] = 0.0;
+  output_params[5] = 0.0;
+#else
   output_params[0] = r_vec_[0];
   output_params[1] = r_vec_[1];
   output_params[2] = r_vec_[2];
@@ -33,23 +71,26 @@ void RGBDOptimizer::paramsToArray( double *output_params ) const
   output_params[3] = t_vec_[0];
   output_params[4] = t_vec_[1];
   output_params[5] = t_vec_[2];
+
+#endif  
 }
 
 void RGBDOptimizer::computeResidualas( double *errors ) 
 {
+  //std::cout<<"r : "<<r_vec_<<" t "<<t_vec_<<std::endl;
   Eigen::Matrix4d g_mat;
   cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
     ref_proj_ptr_->projectCloud(g_mat);
     
   boost::shared_ptr< std::vector<float> > cur_intensities_ptr_ = 
-    cur_stats_ptr_->getIntensities( *coords_ptr );
+    cur_stats_ptr_->getIntensities( *coords_ptr/*, ImageStatistics::NEAREST_NEIGHBOR*/ );
   
-  boost::shared_ptr< std::vector<float> > cur_grad_dir_ptr_ = 
-    cur_stats_ptr_->getGradientDirections( *coords_ptr );
-    
-  boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
-    cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
+//   boost::shared_ptr< std::vector<float> > cur_grad_dir_ptr_ = 
+//     cur_stats_ptr_->getGradientDirections( *coords_ptr );
+//     
+//   boost::shared_ptr< std::vector<float> > cur_grad_mag_ptr_ = 
+//     cur_stats_ptr_->getGradientMagnitudes( *coords_ptr );
 
   // TODO OPTIMIZE HERE!
   std::vector<float> &ref_intensities = *ref_intensities_ptr_;
@@ -119,6 +160,7 @@ void RGBDOptimizer::debugView( std::string win_name )
       errors[i] = double(/*ref_eigen_mags[i]**/(cur_intensities[i] - ref_intensities[i]));
       if( errors[i] > max_error)
         max_error = errors[i];
+      //printf("cur: %f ref: %f err: %f\n",cur_intensities[i], ref_intensities[i], errors[i]);
       tot_err += errors[i]*errors[i];
     }
     else
@@ -130,7 +172,8 @@ void RGBDOptimizer::debugView( std::string win_name )
 //     tot_err += errors[i]*errors[i];
 //   }
  
-  std::cout<<"tot_err : "<<sqrt(tot_err)<<std::endl
+  std::cout<<"err_size : "<<err_size<<std::endl
+           <<"mean_err : "<<sqrt(tot_err/err_size)<<std::endl
            <<"max_error : "<<max_error<<std::endl;
   cv::Mat debug_img = cv::Mat(ref_mask_.rows, ref_mask_.cols, cv::DataType<uchar>::type, cvScalarAll(0) );
   

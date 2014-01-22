@@ -211,21 +211,27 @@ void RGBDTracker :: track( bool use_prev_transformation )
   computeInitialGuess( optical_flow, organized_cloud, flow_mask );
   
   RGBDOptimizer optimizer;
-  optimizer.setMaxIterations(20);
+  //optimizer.setMaxIterations(20);
   optimizer.setStatistics(p_ref_img_stats_, p_cur_img_stats_, p_ref_cloud_projector_ );
-  optimizer.debugView( "Init residual");
-  
+  //std::cout<<"Initial residual"<<std::endl;
+  //optimizer.debugView( "Init residual");
+
+    
   optimizer.setParams( r_vec_, t_vec_ );
-  optimizer.debugView( "initial guess");
+
+  //std::cout<<"Initial guess"<<std::endl;
+  //optimizer.debugView( "initial guess");
+  
   
 //       time.start(); 
-  optimizer.optimize();
+  //optimizer.optimize();
 //       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
   
-  optimizer.debugView( "Final residual");
+  //std::cout<<"Final residual"<<std::endl;
+  //optimizer.debugView( "Final residual");
   optimizer.getParams( r_vec_, t_vec_ );
       
-  while ( cv::waitKey() != 27);
+  //while ( cv::waitKey() != 27);
   data_changed_ = false;
   prior_set_ = false;
 }
