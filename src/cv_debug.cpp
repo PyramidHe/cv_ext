@@ -25,8 +25,8 @@ cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int
   if( flow.depth() != cv::DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
       img.rows != flow.rows || img.cols != flow.cols || img.depth() != cv::DataType<uchar>::type ||
       (img.channels() != 1 && img.channels() != 3) ||
-      (! mask.empty() && ( mask.depth() != cv::DataType<uchar>::type || mask.channels() != 1 ) ||
-         mask.rows != flow.rows || mask.cols != flow.cols ) )
+      (!mask.empty() && ( mask.depth() != cv::DataType<uchar>::type || mask.channels() != 1 ||
+         mask.rows != flow.rows || mask.cols != flow.cols ) ) )
     throw std::invalid_argument("Unsopported images");
  
   cv::Mat flow_img(flow.rows, flow.cols, cv::DataType< cv::Vec< uchar, 3 > >::type );
@@ -39,14 +39,14 @@ cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
-      const uchar *p_mask = mask.ptr<uchar>(y);
-      const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
+      const uchar *mask_p = mask.ptr<uchar>(y);
+      const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
       
-      for(int x = 0; x < flow_img.cols; x += step, p_mask += step, p_flow += step ) 
+      for(int x = 0; x < flow_img.cols; x += step, mask_p += step, flow_p += step ) 
       {
-        if( *p_mask )
+        if( *mask_p )
         {
-          const cv::Point2f &fxy = *p_flow;
+          const cv::Point2f &fxy = *flow_p;
           cv::line(flow_img, cv::Point(x,y), 
                    cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
         }
@@ -57,11 +57,11 @@ cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
-      const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
+      const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
       
-      for(int x = 0; x < flow_img.cols; x += step, p_flow += step ) 
+      for(int x = 0; x < flow_img.cols; x += step, flow_p += step ) 
       {
-        const cv::Point2f &fxy = *p_flow;
+        const cv::Point2f &fxy = *flow_p;
         cv::line(flow_img, cv::Point(x,y), 
                   cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
       }

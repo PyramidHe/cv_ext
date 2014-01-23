@@ -21,15 +21,18 @@ public:
   
   virtual ~ImageStatistics(){};
   
-  enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR };
+  enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR, BICUBIC };
   
   const cv::Mat &getIntensitiesImage();
+  const cv::Mat &getBlurredImage();
   const cv::Mat &getGradientDirectionsImage();
   const cv::Mat &getGradientMagnitudesImage();
   const cv::Mat &getEigenMagnitudesImage();
   
   boost::shared_ptr< std::vector<float> > 
     getIntensities( const cv::Mat &img_mask = cv::Mat() );
+  boost::shared_ptr< std::vector<float> > 
+    getBlurredIntensities( const cv::Mat &img_mask = cv::Mat() );
   boost::shared_ptr< std::vector<float> > 
     getGradientDirections( const cv::Mat &img_mask = cv::Mat() );
   boost::shared_ptr< std::vector<float> > 
@@ -40,6 +43,9 @@ public:
   boost::shared_ptr< std::vector<float> > 
     getIntensities( const std::vector<cv::Point2f> &coords, 
                     Interpolation type = BILINEAR );
+  boost::shared_ptr< std::vector<float> > 
+    getBlurredIntensities( const std::vector<cv::Point2f> &coords, 
+                           Interpolation type = BILINEAR );
   boost::shared_ptr< std::vector<float> > 
     getGradientDirections( const std::vector<cv::Point2f> &coords, 
                            Interpolation type = BILINEAR  );
@@ -70,6 +76,9 @@ private:
                              const std::vector<cv::Point2f> &coords ) const;
   template <typename T> boost::shared_ptr< std::vector<float> > 
    getStatisticsFromCordsBL( const cv::Mat &stats_img, 
+                             const std::vector<cv::Point2f> &coords ) const;
+  template <typename T> boost::shared_ptr< std::vector<float> > 
+   getStatisticsFromCordsBC( const cv::Mat &stats_img, 
                              const std::vector<cv::Point2f> &coords ) const;
                                                
   cv::Mat gl_img_;

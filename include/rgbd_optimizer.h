@@ -16,13 +16,13 @@ public:
                       boost::shared_ptr< ImageStatistics > &cur_stats_ptr,
                       boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > &ref_proj_ptr )
   {
-    ref_stats_ptr_ = ref_stats_ptr;
-    cur_stats_ptr_ = cur_stats_ptr;
-    ref_proj_ptr_ = ref_proj_ptr; 
-    ref_mask_ = ref_proj_ptr_->getDepthMask();
-    ref_intensities_ptr_ = ref_stats_ptr_->getIntensities( ref_mask_ );
+    ref_img_stats_ptr_ = ref_stats_ptr;
+    cur_img_stats_ptr_ = cur_stats_ptr;
+    ref_cloud_projector_ptr_ = ref_proj_ptr; 
+    ref_mask_ = ref_cloud_projector_ptr_->getDepthMask();
+    ref_intensities_ptr_ = ref_img_stats_ptr_->getIntensities( ref_mask_ );
     //ref_grad_dir_ptr_ = ref_stats_ptr_->getGradientDirections( ref_mask_ );
-    //ref_grad_mag_ptr_ = ref_stats_ptr_->getGradientMagnitudes( ref_mask_ );
+    ref_grad_mag_ptr_ = ref_img_stats_ptr_->getGradientMagnitudes( ref_mask_ );
     //ref_eigen_mag_ptr_ = ref_stats_ptr_->getEigenMagnitudes( ref_mask_ );
   };
   
@@ -66,8 +66,8 @@ protected:
   
 private:
   
-  boost::shared_ptr< ImageStatistics > ref_stats_ptr_, cur_stats_ptr_;
-  boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > ref_proj_ptr_;
+  boost::shared_ptr< ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
+  boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > ref_cloud_projector_ptr_;
   
   cv::Vec3d r_vec_, t_vec_; 
   

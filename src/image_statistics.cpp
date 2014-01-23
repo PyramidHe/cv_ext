@@ -109,6 +109,13 @@ const cv::Mat & ImageStatistics :: getIntensitiesImage()
   return gl_img_;
 }
 
+const cv::Mat & ImageStatistics :: getBlurredImage()
+{
+  if( blured_img_.empty() )
+    computeBlurredImage();
+  return blured_img_;
+}
+
 const cv::Mat & ImageStatistics :: getGradientDirectionsImage()
 {
   if( gradient_dir_img_.empty() )
@@ -138,7 +145,15 @@ boost::shared_ptr< std::vector<float> >
 {
   return getStatisticsFromMask<uchar>( gl_img_, img_mask );
 }
-  
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getBlurredIntensities( const cv::Mat &img_mask )
+{
+  if( blured_img_.empty() )
+    computeBlurredImage();
+  return getStatisticsFromMask<uchar>( blured_img_, img_mask );
+}
+
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientDirections( const cv::Mat &img_mask )
 {
@@ -174,6 +189,25 @@ boost::shared_ptr< std::vector<float> >
     return getStatisticsFromCordsNN<uchar>( gl_img_, coords ); 
   else if( type == BILINEAR )
     return getStatisticsFromCordsBL<uchar>( gl_img_, coords ); 
+  else if( type == BICUBIC )
+    return getStatisticsFromCordsBC<uchar>( gl_img_, coords ); 
+  else
+    throw std::invalid_argument("Unknown interpolation type");
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getBlurredIntensities( const std::vector<cv::Point2f> &coords, 
+                                            Interpolation type )
+{  
+  if( blured_img_.empty() )
+    computeBlurredImage();
+  
+  if( type == NEAREST_NEIGHBOR )
+    return getStatisticsFromCordsNN<uchar>( blured_img_, coords ); 
+  else if( type == BILINEAR )
+    return getStatisticsFromCordsBL<uchar>( blured_img_, coords ); 
+  else if( type == BICUBIC )
+    return getStatisticsFromCordsBC<uchar>( blured_img_, coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -189,6 +223,8 @@ boost::shared_ptr< std::vector<float> >
     return getStatisticsFromCordsNN<uchar>( gradient_dir_img_, coords ); 
   else if( type == BILINEAR )
     return getStatisticsFromCordsBL<uchar>( gradient_dir_img_, coords ); 
+  else if( type == BICUBIC )
+    return getStatisticsFromCordsBC<uchar>( gradient_dir_img_, coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -204,6 +240,8 @@ boost::shared_ptr< std::vector<float> >
     return getStatisticsFromCordsNN<uchar>( gradient_mag_img_, coords ); 
   else if( type == BILINEAR )
     return getStatisticsFromCordsBL<uchar>( gradient_mag_img_, coords ); 
+  else if( type == BICUBIC )
+    return getStatisticsFromCordsBC<uchar>( gradient_mag_img_, coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -219,6 +257,8 @@ boost::shared_ptr< std::vector<float> >
     return getStatisticsFromCordsNN<float>( eigen_mag_img_, coords ); 
   else if( type == BILINEAR )
     return getStatisticsFromCordsBL<float>( eigen_mag_img_, coords ); 
+  else if( type == BICUBIC )
+    return getStatisticsFromCordsBC<float>( eigen_mag_img_, coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -301,7 +341,30 @@ template <typename T> boost::shared_ptr< std::vector<float> >
     const cv::Point2f coord = coords.at(i);
     float x = coord.x, y = coord.y;
     if( x >= 1.0f && y >= 1.0f && x < w - 1.0f && y < h - 1.0f )
-      stats_vec[i] =  cv_interpolations::bilinearInterp<T>( stats_img, x, y );
+      stats_vec[i] =  cv_interp::bilinearInterp<T>( stats_img, x, y );
+    else
+      stats_vec[i] = OUT_OF_IMAGE_VALUE;
+  }
+  
+  return stats_vec_ptr;
+}
+
+template <typename T> boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getStatisticsFromCordsBC( const cv::Mat &stats_img, 
+                                               const std::vector<cv::Point2f> &coords ) const
+{
+  boost::shared_ptr< std::vector<float> > stats_vec_ptr( new std::vector<float>);
+  std::vector<float> &stats_vec = *(stats_vec_ptr.get());
+  int v_size = coords.size();
+  stats_vec.resize( v_size );
+  float w = float(stats_img.cols), h = float(stats_img.rows);
+  
+  for( int i = 0; i < v_size; i++ )
+  {
+    const cv::Point2f coord = coords.at(i);
+    float x = coord.x, y = coord.y;
+    if( x >= 2.0f && y >= 2.0f && x < w - 2.0f && y < h - 2.0f )
+      stats_vec[i] =  cv_interp::bicubicInterp<T>( stats_img, x, y );
     else
       stats_vec[i] = OUT_OF_IMAGE_VALUE;
   }

@@ -58,7 +58,8 @@ private:
                     cv::Mat &dest_rgb_img, cv::Mat &dest_depth );
   void computeInitialGuess( const cv::Mat &flow, const cv::Mat &cloud, 
                             const cv::Mat &mask );
-
+  void correctPointsDepths( const cv::Mat &flow, const cv::Mat &src_cloud, 
+                            cv::Mat &dst_cloud, const cv::Mat &mask );
   double size_scale_;
   double depth_scale_;
   int sample_step_;
@@ -69,9 +70,9 @@ private:
   cv::Mat ref_img_, cur_img_;
   cv::Mat ref_depth_, cur_depth_;
   
-  boost::shared_ptr< ImageStatistics > p_ref_img_stats_, p_cur_img_stats_;
+  boost::shared_ptr< ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
   boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > 
-    p_ref_cloud_projector_, p_cur_cloud_projector_;
+    ref_cloud_proj_ptr_, cur_cloud_proj_ptr_;
 
   bool data_changed_, prior_set_;
   cv::Mat1d r_vec_, t_vec_;

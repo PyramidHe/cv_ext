@@ -7,6 +7,14 @@
 #include "rgbd_optimizer.h"
 #include "cv_debug.h"
 
+/* TODO
+ * 
+ * -Improve the projection
+ * -Export mask threshold
+ * -Ckeck cv::OPTFLOW_FARNEBACK_GAUSSIAN
+ * -Idea: Take into accout the depths in te current image
+ */
+
 RGBDTracker :: RGBDTracker() :
   size_scale_(1.0),
   depth_scale_(0.001),
@@ -71,8 +79,8 @@ void RGBDTracker :: convertData( const cv::Mat &src_rgb_img, const cv::Mat &src_
 void RGBDTracker :: setReferenceData( const cv::Mat &rgb_img, const cv::Mat &depth )
 {
   convertData( rgb_img, depth, ref_img_, ref_depth_ );
-  p_ref_img_stats_ = ImageStatistics::createImageStatistics( ref_img_ );
-  p_ref_cloud_projector_ = 
+  ref_img_stats_ptr_ = ImageStatistics::createImageStatistics( ref_img_ );
+  ref_cloud_proj_ptr_ = 
     OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( ref_depth_, 
                                                                          ref_img_, camera_matrix_);
   data_changed_ = true;
@@ -81,8 +89,8 @@ void RGBDTracker :: setReferenceData( const cv::Mat &rgb_img, const cv::Mat &dep
 void RGBDTracker :: setCurrentData( const cv::Mat &rgb_img, const cv::Mat &depth )
 {
   convertData( rgb_img, depth, cur_img_, cur_depth_ );
-  p_cur_img_stats_ = ImageStatistics::createImageStatistics( cur_img_ );
-  p_cur_cloud_projector_ = 
+  cur_img_stats_ptr_ = ImageStatistics::createImageStatistics( cur_img_ );
+  cur_cloud_proj_ptr_ = 
     OrganizedPointCloudProjector< pcl::PointXYZRGB > :: createFromDepth( cur_depth_, 
                                                                          cur_img_, camera_matrix_);
   data_changed_ = true;
@@ -92,8 +100,8 @@ void RGBDTracker :: appendData( const cv::Mat &rgb_img, const cv::Mat &depth )
 {
   ref_img_ = cur_img_;
   ref_depth_ = cur_depth_;
-  p_ref_img_stats_ = p_cur_img_stats_;
-  p_ref_cloud_projector_ = p_cur_cloud_projector_;
+  ref_img_stats_ptr_ = cur_img_stats_ptr_;
+  ref_cloud_proj_ptr_ = cur_cloud_proj_ptr_;
   setCurrentData( rgb_img, depth );
 }
 
@@ -109,7 +117,7 @@ const typename pcl::PointCloud< pcl::PointXYZRGB >::Ptr RGBDTracker ::
   if( ref_img_.empty() )
     throw std::logic_error("Reference image not set");
   
-  return p_ref_cloud_projector_->getUnorganizedPCLCloud();
+  return ref_cloud_proj_ptr_->getUnorganizedPCLCloud();
 }
 
 const typename pcl::PointCloud< pcl::PointXYZRGB >::Ptr RGBDTracker :: 
@@ -118,11 +126,10 @@ const typename pcl::PointCloud< pcl::PointXYZRGB >::Ptr RGBDTracker ::
   if( cur_img_.empty() )
     throw std::logic_error("Current image not set");
   
-  return p_cur_cloud_projector_->getUnorganizedPCLCloud();
+  return cur_cloud_proj_ptr_->getUnorganizedPCLCloud();
   
 }
-  
-  
+
 void RGBDTracker :: computeInitialGuess(const cv::Mat &flow, 
                                         const cv::Mat &cloud, 
                                         const cv::Mat &mask )
@@ -136,20 +143,20 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   int i_pt = 0;
   for(int y = 0; y < flow.rows; y+= sample_step_ )
   {
-    const cv::Point2f *p_flow = flow.ptr<cv::Point2f>(y);
-    const cv::Point3f *p_cloud = cloud.ptr<cv::Point3f>(y);
-    const uchar *p_mask = mask.ptr<uchar>(y);
+    const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
+    const cv::Point3f *cloud_p = cloud.ptr<cv::Point3f>(y);
+    const uchar *mask_p = mask.ptr<uchar>(y);
     
     for(int x = 0; x < flow.cols; x+= sample_step_, 
-                                  p_flow += sample_step_, 
-                                  p_cloud += sample_step_,
-                                  p_mask += sample_step_ )
+                                  flow_p += sample_step_, 
+                                  cloud_p += sample_step_,
+                                  mask_p += sample_step_ )
     {
-      if( *p_mask )
+      if( *mask_p )
       {
-        const cv::Point2f& fxy = *p_flow;
+        const cv::Point2f& fxy = *flow_p;
         img_pts[i_pt] = cv::Point2f(float(x)+fxy.x, float(y)+fxy.y);
-        pts_3D[i_pt++] = *p_cloud;
+        pts_3D[i_pt++] = *cloud_p;
       }
     }
   }
@@ -161,6 +168,13 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   cv_conv::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
 
   cv::solvePnP(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_ );
+}
+
+void RGBDTracker :: correctPointsDepths( const cv::Mat &flow, const cv::Mat &src_cloud, 
+                                         cv::Mat &dst_cloud, const cv::Mat &mask )
+
+{
+  
 }
 
 void RGBDTracker :: track( bool use_prev_transformation )
@@ -182,19 +196,23 @@ void RGBDTracker :: track( bool use_prev_transformation )
     t_vec_ = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
   }
   
-  const cv::Mat &ref_img_gl = p_ref_img_stats_->getIntensitiesImage(),
-                &cur_img_gl = p_cur_img_stats_->getIntensitiesImage();
+  const cv::Mat &ref_img_gl = ref_img_stats_ptr_->getIntensitiesImage(),
+                &cur_img_gl = cur_img_stats_ptr_->getIntensitiesImage();
           
   cv::Mat optical_flow, dbg_flow_img;
   
+  // TODO Check here!
+  bool use_gaussian = true;
+  
+  // TODO Ckeck cv::OPTFLOW_FARNEBACK_GAUSSIAN flag!
   cv::calcOpticalFlowFarneback( ref_img_gl, cur_img_gl, optical_flow, 
-                                0.5, 3, 15, 3, 5, 1.2, 0);
+                                0.5, 3, 15, 3, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
 
 
-  const cv::Mat &organized_cloud = p_ref_cloud_projector_->getOrganizedOpenCvCloud();
-  const cv::Mat &depth_mask =  p_ref_cloud_projector_->getDepthMask();
+  const cv::Mat &organized_cloud = ref_cloud_proj_ptr_->getOrganizedOpenCvCloud();
+  const cv::Mat &depth_mask =  ref_cloud_proj_ptr_->getDepthMask();
 
-  const cv::Mat &grad_mag = p_ref_img_stats_->getGradientMagnitudesImage(), 
+  const cv::Mat &grad_mag = ref_img_stats_ptr_->getGradientMagnitudesImage(), 
                             stat_mask( grad_mag.rows, grad_mag.cols, cv::DataType<uchar>::type); 
   
   // TODO : export the threshold
@@ -205,33 +223,92 @@ void RGBDTracker :: track( bool use_prev_transformation )
 //   cv_debug::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
 //   cv_debug::showDebugImage(flow_mask, "flow_mask");
   
-//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8, cv::Scalar(0,0,255), flow_mask);
+//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
+//                                                   cv::Scalar(0,0,255), flow_mask);+
 //   cv_debug::showDebugImage(debug_flow, "optical_flow");
   
   computeInitialGuess( optical_flow, organized_cloud, flow_mask );
+
+
+  cv::Mat ref_mask = ref_cloud_proj_ptr_->getDepthMask();
+  boost::shared_ptr< std::vector<float> > ref_intensities_ptr = 
+    ref_img_stats_ptr_->getIntensities( ref_mask );
+  std::vector<float> ref_intensities = *ref_intensities_ptr;
+  
+  Eigen::Matrix4d g_mat;
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  
+  boost::shared_ptr< std::vector<cv::Point2f> > cur_coords_ptr = 
+    ref_cloud_proj_ptr_->projectCloud(g_mat);
+
+  std::vector<cv::Point2f> &cur_coords = *cur_coords_ptr;
+  cv::Mat proj_cur_img = cv::Mat(ref_mask.rows, ref_mask.cols, 
+                                 cv::DataType<uchar>::type, cvScalarAll(0) ),
+    proj_cur_img_mask = cv::Mat(ref_mask.rows, ref_mask.cols, 
+                                cv::DataType<uchar>::type, cvScalarAll(0) );
+  
+  //TODO Improve this projection: i.e., start to 
+  // each destination pixel and pick the intensityo intepolated on teh source
+  int cur_coords_size = cur_coords.size();
+  for(int i = 0; i< cur_coords_size; i++)
+  {
+    cv::Point2f pix = cur_coords[i];
+    int x = round(pix.x), y = round(pix.y);
+    if( x >= 0 && y >= 0 && x < ref_mask.cols && y < ref_mask.rows )
+    {
+      proj_cur_img.at<uchar> ( y, x ) = uchar(fabs(ref_intensities[i]));
+      proj_cur_img_mask.at<uchar> ( y, x ) = 255;
+    }
+  }
+  cv::Mat optical_flow2, cur_img_gl_tmp = cur_img_gl&proj_cur_img_mask;
+  cv::calcOpticalFlowFarneback( proj_cur_img, cur_img_gl_tmp , optical_flow2, 
+                              0.5, 1, 15, 5, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
+
+  optical_flow += optical_flow2;
+  flow_mask &= cur_img_gl_tmp;
+  
+//   correctPointsDepths( optical_flow, organized_cloud, corrected_organized_cloud, flow_mask );
+    
+    computeInitialGuess( optical_flow, organized_cloud, flow_mask );
+    
+//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8, cv::Scalar(0,0,255), proj_cur_img_mask);
+//   cv_debug::showDebugImage(debug_flow, "optical_flow");
+//   
+//   
+//   std::cout<<"optical_flow :"<<std::endl<<optical_flow2<<std::endl;
+//   cv_debug::showDebugImage(cur_img_gl_tmp ,"cur_img_gl_tmp ");
+  //cv_debug::showDebugImage(cur_img_gl,"cur_ref_img");
+  
+  
+    #if 1
   
   RGBDOptimizer optimizer;
   //optimizer.setMaxIterations(20);
-  optimizer.setStatistics(p_ref_img_stats_, p_cur_img_stats_, p_ref_cloud_projector_ );
+  optimizer.setStatistics(ref_img_stats_ptr_, cur_img_stats_ptr_, ref_cloud_proj_ptr_ );
   //std::cout<<"Initial residual"<<std::endl;
   //optimizer.debugView( "Init residual");
 
     
   optimizer.setParams( r_vec_, t_vec_ );
 
-  //std::cout<<"Initial guess"<<std::endl;
-  //optimizer.debugView( "initial guess");
+  std::cout<<"Initial guess"<<std::endl;
+  optimizer.debugView( "initial guess");
   
   
 //       time.start(); 
-  //optimizer.optimize();
+  optimizer.optimize();
 //       std::cout<<"optimize: "<<time.elapsed()<<std::endl;
   
-  //std::cout<<"Final residual"<<std::endl;
-  //optimizer.debugView( "Final residual");
+  std::cout<<"Final residual"<<std::endl;
+  optimizer.debugView( "Final residual");
   optimizer.getParams( r_vec_, t_vec_ );
       
-  //while ( cv::waitKey() != 27);
+  while ( cv::waitKey() != 27);
+  
+#endif
+  
+  
+  
   data_changed_ = false;
   prior_set_ = false;
 }
