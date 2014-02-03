@@ -5,6 +5,7 @@
 #include "image_statistics.h"
 #include "organized_pointcloud_projector.h"
 #include "rgbd_optimizer.h"
+#include "cv_interpolations.h"
 #include "cv_debug.h"
 
 /* TODO
@@ -173,8 +174,61 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
 void RGBDTracker :: correctPointsDepths( const cv::Mat &flow, const cv::Mat &src_cloud, 
                                          cv::Mat &dst_cloud, const cv::Mat &mask )
 
-{
+{ 
+  std::vector<cv::Point2f> src_pts, dst_pts;
   
+  for(int y = 0; y < flow.rows; y++ )
+  {
+    const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
+    const uchar *mask_p = mask.ptr<uchar>(y);
+    
+    for(int x = 0; x < flow.cols; x++, flow_p++, mask_p++ )
+    {
+      if( *mask_p )
+      {
+        const cv::Point2f& fxy = *flow_p;
+        src_pts.push_back(cv::Point2f(float(x), float(y)));
+        dst_pts.push_back(cv::Point2f(float(x)+fxy.x, float(y)+fxy.y)); 
+      }
+    }
+  }
+  cv::Mat src_pts_mat(src_pts), dst_pts_mat(dst_pts), pts_4D(4, src_pts.size(), cv::DataType<float>::type);
+  Eigen::Matrix<double, 3, 4> basic_proj_mat, proj_mat1, proj_mat2;
+  Eigen::Matrix4d g_mat;
+  
+  basic_proj_mat.block<3,3>(0,0) = camera_matrix_;
+  basic_proj_mat.block<3,1>(0,3).setZero();
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  std::cout<<"g_mat : "<<g_mat<<std::endl;
+  proj_mat1 = basic_proj_mat*Eigen::Matrix4d::Identity();
+  proj_mat2 = basic_proj_mat*g_mat;
+  
+  dst_cloud = src_cloud.clone();
+  
+  cv::Mat_<double> cv_proj_mat1, cv_proj_mat2;
+  cv_conv::eigen2openCv<double, 3, 4>(proj_mat1, cv_proj_mat1);
+  cv_conv::eigen2openCv<double, 3, 4>(proj_mat2, cv_proj_mat2);
+  
+  cv::triangulatePoints( cv_proj_mat1, cv_proj_mat2, src_pts, dst_pts, pts_4D );
+  
+  int i_pt = 0;
+  for(int y = 0; y < flow.rows; y++ )
+  {
+    const uchar *mask_p = mask.ptr<uchar>(y);
+    const cv::Point3f *cloud_p = dst_cloud.ptr<cv::Point3f>(y);
+    for(int x = 0; x < flow.cols; x++, mask_p++, cloud_p++ )
+    {
+      if( *mask_p )
+      {
+        float norm_factor = pts_4D.at<float>(3,i_pt);
+        cv::Point3f c_p(pts_4D.at<float>(0,i_pt)/norm_factor, 
+                        pts_4D.at<float>(1,i_pt)/norm_factor,
+                        pts_4D.at<float>(2,i_pt)/norm_factor);
+        std::cout<<"before : "<<*cloud_p<<"after : "<<c_p<<std::endl;
+        i_pt++;
+      }
+    }
+  }
 }
 
 void RGBDTracker :: track( bool use_prev_transformation )
@@ -208,32 +262,30 @@ void RGBDTracker :: track( bool use_prev_transformation )
   cv::calcOpticalFlowFarneback( ref_img_gl, cur_img_gl, optical_flow, 
                                 0.5, 3, 15, 3, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
 
+  const cv::Mat &ref_organized_cloud = ref_cloud_proj_ptr_->getOrganizedOpenCvCloud();
+  const cv::Mat &ref_depth_mask =  ref_cloud_proj_ptr_->getDepthMask();
 
-  const cv::Mat &organized_cloud = ref_cloud_proj_ptr_->getOrganizedOpenCvCloud();
-  const cv::Mat &depth_mask =  ref_cloud_proj_ptr_->getDepthMask();
-
-  const cv::Mat &grad_mag = ref_img_stats_ptr_->getGradientMagnitudesImage(), 
-                            stat_mask( grad_mag.rows, grad_mag.cols, cv::DataType<uchar>::type); 
+  const cv::Mat &ref_grad_mag = ref_img_stats_ptr_->getGradientMagnitudesImage(), 
+                            ref_stat_mask( ref_grad_mag.rows, ref_grad_mag.cols, cv::DataType<uchar>::type); 
   
   // TODO : export the threshold
-  cv::threshold( grad_mag, stat_mask, /*threshold*/ 50, 255, cv::THRESH_BINARY );
+  cv::threshold( ref_grad_mag, ref_stat_mask, /*threshold*/ 0, 255, cv::THRESH_BINARY );
   
-  cv::Mat flow_mask = depth_mask & stat_mask;
+  cv::Mat flow_mask = ref_depth_mask & ref_stat_mask;
   
 //   cv_debug::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
 //   cv_debug::showDebugImage(flow_mask, "flow_mask");
   
 //   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
-//                                                   cv::Scalar(0,0,255), flow_mask);+
+//                                                   cv::Scalar(0,0,255), flow_mask);
 //   cv_debug::showDebugImage(debug_flow, "optical_flow");
   
-  computeInitialGuess( optical_flow, organized_cloud, flow_mask );
-
-
-  cv::Mat ref_mask = ref_cloud_proj_ptr_->getDepthMask();
+  computeInitialGuess( optical_flow, ref_organized_cloud, flow_mask );
+  
   boost::shared_ptr< std::vector<float> > ref_intensities_ptr = 
-    ref_img_stats_ptr_->getIntensities( ref_mask );
+    ref_img_stats_ptr_->getIntensities( ref_depth_mask );
   std::vector<float> ref_intensities = *ref_intensities_ptr;
+
   
   Eigen::Matrix4d g_mat;
   cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
@@ -242,45 +294,77 @@ void RGBDTracker :: track( bool use_prev_transformation )
     ref_cloud_proj_ptr_->projectCloud(g_mat);
 
   std::vector<cv::Point2f> &cur_coords = *cur_coords_ptr;
-  cv::Mat proj_cur_img = cv::Mat(ref_mask.rows, ref_mask.cols, 
+  cv::Mat proj_cur_img = cv::Mat(ref_depth_mask.rows, ref_depth_mask.cols, 
                                  cv::DataType<uchar>::type, cvScalarAll(0) ),
-    proj_cur_img_mask = cv::Mat(ref_mask.rows, ref_mask.cols, 
+    proj_cur_img_mask = cv::Mat(ref_depth_mask.rows, ref_depth_mask.cols, 
                                 cv::DataType<uchar>::type, cvScalarAll(0) );
   
   //TODO Improve this projection: i.e., start to 
-  // each destination pixel and pick the intensityo intepolated on teh source
+  // each destination pixel and pick the intensity intepolated on the source
   int cur_coords_size = cur_coords.size();
   for(int i = 0; i< cur_coords_size; i++)
   {
     cv::Point2f pix = cur_coords[i];
     int x = round(pix.x), y = round(pix.y);
-    if( x >= 0 && y >= 0 && x < ref_mask.cols && y < ref_mask.rows )
+    if( x >= 0 && y >= 0 && x < ref_depth_mask.cols && y < ref_depth_mask.rows )
     {
-      proj_cur_img.at<uchar> ( y, x ) = uchar(fabs(ref_intensities[i]));
+      proj_cur_img.at<uchar> ( y, x ) = uchar(ref_intensities[i]);
       proj_cur_img_mask.at<uchar> ( y, x ) = 255;
     }
   }
+  
+  cv_debug::showDebugImage(cur_img_gl, "cur_img");
+  cv_debug::showDebugImage(proj_cur_img, "proj_cur_img");
+  
   cv::Mat optical_flow2, cur_img_gl_tmp = cur_img_gl&proj_cur_img_mask;
   cv::calcOpticalFlowFarneback( proj_cur_img, cur_img_gl_tmp , optical_flow2, 
-                              0.5, 1, 15, 5, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
+                              0.5, 3, 15, 5, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
 
   optical_flow += optical_flow2;
   flow_mask &= cur_img_gl_tmp;
+  computeInitialGuess( optical_flow, ref_organized_cloud, flow_mask );
   
-//   correctPointsDepths( optical_flow, organized_cloud, corrected_organized_cloud, flow_mask );
+  cv::Mat proj_cur_img2 = cv::Mat(ref_depth_mask.rows, ref_depth_mask.cols, 
+                                 cv::DataType<uchar>::type, cvScalarAll(0) );
+  
+  for(int y = 0; y < optical_flow2.rows; y++ )
+  {
+    const cv::Point2f *flow_p = optical_flow2.ptr<cv::Point2f>(y);
+    uchar *proj_cur_img2_p = proj_cur_img2.ptr<uchar>(y);
+    for(int x = 0; x < optical_flow2.cols; x++, flow_p++, proj_cur_img2_p++ )
+    {
+      const cv::Point2f& fxy = *flow_p;
+      float px = float(x)-fxy.x, py = float(y)-fxy.y;
+      if( px > 0.0f && py > 0.0f && 
+          px < float(optical_flow2.cols - 1) && 
+          py < float(optical_flow2.rows - 1))
+      {
+        *proj_cur_img2_p = uchar(cv_interp::bilinearInterp<uchar>(proj_cur_img, px, py));
+      }
+    }
+  }
+  
+//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow2, ref_img_gl, 8,
+//                                                   cv::Scalar(0,0,255), flow_mask);
+//   cv_debug::showDebugImage(debug_flow, "optical_flow2");
+  
+  cv_debug::showDebugImage(proj_cur_img2, "proj_cur_img2");
     
-    computeInitialGuess( optical_flow, organized_cloud, flow_mask );
+  cv::Mat ref_corrected_organized_cloud;
+  correctPointsDepths( optical_flow, ref_organized_cloud, ref_corrected_organized_cloud, flow_mask );  
     
+//   cv::Mat debug_flow2 = cv_debug::drawDenseOptFlow(optical_flow2, cur_img_gl, 8, cv::Scalar(0,0,255), proj_cur_img_mask);
+//   cv_debug::showDebugImage(debug_flow2, "optical_flow2");
+//   
 //   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8, cv::Scalar(0,0,255), proj_cur_img_mask);
 //   cv_debug::showDebugImage(debug_flow, "optical_flow");
 //   
-//   
 //   std::cout<<"optical_flow :"<<std::endl<<optical_flow2<<std::endl;
-//   cv_debug::showDebugImage(cur_img_gl_tmp ,"cur_img_gl_tmp ");
-  //cv_debug::showDebugImage(cur_img_gl,"cur_ref_img");
+//   cv_debug::showDebugImage(proj_cur_img,"proj_cur_img");
+//   cv_debug::showDebugImage(cur_img_gl,"cur_ref_img");
   
   
-    #if 1
+    #if 0
   
   RGBDOptimizer optimizer;
   //optimizer.setMaxIterations(20);
