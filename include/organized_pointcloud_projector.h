@@ -5,6 +5,8 @@
 #include <opencv2/opencv.hpp>
 
 #include "cv_conversions.h"
+#include "scene_projector.h"
+#include "cv_debug.h"
 
 /** TODO
  * 
@@ -26,7 +28,8 @@ public:
       throw std::invalid_argument("Invalid depth image");
   
     return boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZ > > 
-      ( new OrganizedPointCloudProjector< pcl::PointXYZ > ( depth_img, cv::Mat(), camera_matrix, min_depth, max_depth ) );
+      ( new OrganizedPointCloudProjector< pcl::PointXYZ > ( depth_img, cv::Mat(), camera_matrix, 
+                                                            min_depth, max_depth ) );
   };
   
   static boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > 
@@ -41,8 +44,8 @@ public:
       throw std::invalid_argument("Invalid input images");
     
     return boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > 
-      ( new OrganizedPointCloudProjector< pcl::PointXYZRGB > ( depth_img, rgb_img, 
-                                                      camera_matrix, min_depth, max_depth ) );
+      ( new OrganizedPointCloudProjector< pcl::PointXYZRGB > ( depth_img, rgb_img, camera_matrix, 
+                                                               min_depth, max_depth ) );
   };
   
   const cv::Mat & getOrganizedOpenCvCloud() const { return org_opencv_cloud_mat_; };
@@ -52,6 +55,7 @@ public:
   const std::vector<cv::Point3f> & getUnorganizedOpenCvCloud() const{ return unorg_opencv_cloud_vec_; };  
   
   boost::shared_ptr< std::vector<cv::Point2f> > projectCloud( const Eigen::Matrix4d &transformation,
+                                                              bool discard_occlusions = false, 
                                                               unsigned int sample_step = 1,
                                                               const cv::Mat &cloud_mask = cv::Mat() ) const;
   
@@ -78,7 +82,6 @@ private:
                          pcl::PointCloud< pcl::PointXYZ >::Ptr &pc_ptr );
   void depth2PointCloud( const cv::Mat &depth_img, const cv::Mat &rgb_img, 
                          pcl::PointCloud< pcl::PointXYZRGB >::Ptr &pc_ptr );
-  
   
   cv::Mat org_opencv_cloud_mat_;
   cv::Mat depth_mask_;
@@ -239,6 +242,7 @@ template< typename T > void OrganizedPointCloudProjector<T> ::
 // TODO Deal with occlusions!!!
 template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   OrganizedPointCloudProjector<T> :: projectCloud( const Eigen::Matrix4d &transformation, 
+                                                   bool discard_occlusions,
                                                    unsigned int sample_step,
                                                    const cv::Mat &cloud_mask ) const 
 {
@@ -254,6 +258,10 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   cv_conv::eigen2openCv(cam_mat_, cv_cam_mat);
   cv::Mat r_vec, t_vec;
   cv_conv::transfMat2Exp<double>(transformation, r_vec, t_vec );
+  
+  cv_ext::SceneProjector<float> scene_projector(cv_cam_mat, org_opencv_cloud_mat_.cols, 
+                                                org_opencv_cloud_mat_.rows );
+  scene_projector.setTransformation( r_vec, t_vec );
   
   if( !cloud_mask.empty() )
   {
@@ -277,12 +285,18 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
     }
     points3d.resize(i_pt);
  
-    cv::projectPoints( points3d, r_vec, t_vec, cv_cam_mat, cv::Mat(), coords );
+    scene_projector.projectPoints( points3d, coords, discard_occlusions );
+    // if(discard_occlusions)
+    //   cv_debug::showDebugImage(scene_projector.getOcclusionsMask(), "occ mask");
   } 
   else
-    cv::projectPoints( unorg_opencv_cloud_vec_, r_vec, t_vec, cv_cam_mat, cv::Mat(), coords );
+  {
+    scene_projector.projectPoints( unorg_opencv_cloud_vec_, coords, discard_occlusions );
+    // if(discard_occlusions)
+    //   cv_debug::showDebugImage(scene_projector.getOcclusionsMask(), "occ mask");
+  }
 
   return coords_ptr;
-}
+};
 
 #endif // ORGANIZED_POINTCLOUD_PROJECTOR_H

@@ -22,7 +22,7 @@ void ImageStatistics :: setImage( const cv::Mat& img )
   if( img.channels() == 3 )
     cv::cvtColor( img, gl_img_, CV_RGB2GRAY);
   else
-    gl_img_ = img;
+    gl_img_ = img.clone();
 }
 
 void ImageStatistics :: computeBlurredImage()

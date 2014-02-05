@@ -77,7 +77,8 @@ int main(int argc, char **argv)
   { 
 //     img_list.append(cur_img);
 //     depth_list.append(cur_depth);
-    
+    std::cout<<i<<std::endl;
+    // 240
     if( !initilized )
     {
       cv::Mat rgb_img = cv::imread(filenames[i].first.toAscii().data()),
@@ -93,7 +94,7 @@ int main(int argc, char **argv)
         depth_img = cv::imread(filenames[i].second.toAscii().data(), CV_LOAD_IMAGE_ANYDEPTH );
       
       rgbd_tracker.appendData(rgb_img, depth_img);
-      rgbd_tracker.track();
+      rgbd_tracker.track(true);
       Eigen::Matrix4d g_cur = rgbd_tracker.getTransormation(); 
       const pcl::PointCloud< pcl::PointXYZRGB >::Ptr 
         pcl_cloud_p = rgbd_tracker.getCurrentPCLCloud(), transf_cloud(new pcl::PointCloud< pcl::PointXYZRGB >);
