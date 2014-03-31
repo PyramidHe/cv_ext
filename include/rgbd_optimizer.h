@@ -5,6 +5,10 @@
 #include "image_statistics.h"
 #include "organized_pointcloud_projector.h"
 
+/** TODO
+ * 
+ * Check if the stats has been set
+ */
 class RGBDOptimizer : public BasicOptimizer
 {
 

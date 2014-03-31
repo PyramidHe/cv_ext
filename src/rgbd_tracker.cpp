@@ -259,10 +259,14 @@ void RGBDTracker :: track( bool use_prev_transformation )
   // TODO Check here!
   bool use_gaussian = true;
   
-  // TODO Ckeck cv::OPTFLOW_FARNEBACK_GAUSSIAN flag!
+  // NOTE DualTVL1 obtains almost the same of Farneback, buth with takes more time
+//   // TODO Ckeck cv::OPTFLOW_FARNEBACK_GAUSSIAN flag!
   cv::calcOpticalFlowFarneback( ref_img_gl, cur_img_gl, optical_flow, 
                                 0.5, 3, 15, 3, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
 
+//   cv::Ptr<cv::DenseOpticalFlow> tvl1 = cv::createOptFlow_DualTVL1();
+//   tvl1->calc(ref_img_gl, cur_img_gl, optical_flow);
+    
   const cv::Mat &ref_organized_cloud = ref_cloud_proj_ptr_->getOrganizedOpenCvCloud();
   const cv::Mat &ref_depth_mask =  ref_cloud_proj_ptr_->getDepthMask(),
                 &cur_depth_mask =  cur_cloud_proj_ptr_->getDepthMask();
@@ -343,6 +347,8 @@ void RGBDTracker :: track( bool use_prev_transformation )
   cv::calcOpticalFlowFarneback( proj_cur_img, cur_img_gl_tmp , optical_flow2, 
                               0.5, 3, 15, 5, 5, 1.2, use_gaussian?cv::OPTFLOW_FARNEBACK_GAUSSIAN:0);
 
+//   tvl1->calc(proj_cur_img, cur_img_gl_tmp , optical_flow2);
+  
   optical_flow += optical_flow2;
   flow_mask &= cur_img_gl_tmp;
   computeInitialGuess( optical_flow, ref_organized_cloud, flow_mask );
