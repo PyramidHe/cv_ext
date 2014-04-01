@@ -8,6 +8,10 @@
 #include "cv_interpolations.h"
 #include "cv_debug.h"
 
+#include "posit_solver.h"
+
+using namespace DenseRGBDAligner;
+
 /* TODO
  * 
  * -Improve the projection
@@ -168,8 +172,50 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   cv::Mat1d cv_cam_mat(3,3);
   cv_conv::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
 
+//#define GIORGIO
+#ifndef GIORGIO
   // NOTE It seems to work better with CV_ITERATIVE flag and NO ransac (i.e., solvePnPRansac)
   cv::solvePnP/*Ransac*/(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_, true );
+#else
+  
+  PositSolver solver;
+  solver.maxError = 50;
+  Eigen::Matrix4d g_mat;
+  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
+  solver.K = camera_matrix_.cast<float>();
+  solver.T = g_mat.cast<float>();
+  //std::cout<<"T :"<<std::endl<<solver.T.matrix()<<std::endl<<"K : "<<solver.K<<std::endl;
+  Vector3fVector modelPoints;
+  Vector2fVector imagePoints;
+  
+  modelPoints.resize(pts_3D.size());
+  imagePoints.resize(img_pts.size());
+  
+  for(int i = 0; i < pts_3D.size(); i++)
+  {
+    modelPoints[i].x() = pts_3D[i].x;
+    modelPoints[i].y() = pts_3D[i].y;
+    modelPoints[i].z() = pts_3D[i].z;
+    
+    imagePoints[i].x() = img_pts[i].x;
+    imagePoints[i].y() = img_pts[i].y;
+  }
+  
+  solver.modelPoints = modelPoints;
+  solver.imagePoints = imagePoints;
+  
+  for (int i = 0; i< 10; i++)
+  {
+    solver.oneRound();
+    float e= solver.error;
+    //std::cout <<  i << "\t" << e <<  "\t" << solver.inside << "\t" << solver.inliers << std::endl;
+  }
+
+  g_mat = solver.T.matrix().cast<double>();
+  cv_conv::transfMat2Exp<double>(g_mat, r_vec_, t_vec_);
+  
+#endif
+  
 }
 
 void RGBDTracker :: correctPointsDepths( const cv::Mat &flow, const cv::Mat &src_cloud, 
