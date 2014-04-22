@@ -6,8 +6,8 @@
 #include "dataset_utils.h"
 #include "cloud_visualizer.h"
 #include "rgbd_tracker.h"
-#include "cv_debug.h"
-#include "cv_conversions.h"
+#include "debug_tools.h"
+#include "conversions.h"
 
 #include <pcl/common/transforms.h>
 

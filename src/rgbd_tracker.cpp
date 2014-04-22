@@ -1,12 +1,12 @@
 #include <stdexcept>
 
 #include "rgbd_tracker.h"
-#include "cv_conversions.h"
+#include "conversions.h"
 #include "image_statistics.h"
 #include "organized_pointcloud_projector.h"
 #include "rgbd_optimizer.h"
-#include "cv_interpolations.h"
-#include "cv_debug.h"
+#include "interpolations.h"
+#include "debug_tools.h"
 
 #include "posit_solver.h"
 

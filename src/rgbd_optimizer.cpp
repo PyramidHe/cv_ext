@@ -1,7 +1,7 @@
 #include "rgbd_optimizer.h"
 
-#include "cv_debug.h"
-#include "cv_conversions.h"
+#include "debug_tools.h"
+#include "conversions.h"
 
 RGBDOptimizer::RGBDOptimizer( cv::Vec3d r_vec, cv::Vec3d t_vec ) : 
   BasicOptimizer(), r_vec_(r_vec), t_vec_(t_vec)

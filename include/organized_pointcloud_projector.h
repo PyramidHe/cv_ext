@@ -4,9 +4,9 @@
 #include <pcl/common/common_headers.h>
 #include <opencv2/opencv.hpp>
 
-#include "cv_conversions.h"
+#include "conversions.h"
 #include "scene_projector.h"
-#include "cv_debug.h"
+#include "debug_tools.h"
 
 /** TODO
  * 
