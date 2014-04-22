@@ -22,6 +22,11 @@ add_definitions(${PCL_DEFINITIONS})
 
 add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
 
+if(NOT DEFINED EIGEN_INCLUDE_DIR)
+  set(EIGEN_INCLUDE_DIR /usr/local/include/eigen3)
+endif(NOT DEFINED EIGEN_INCLUDE_DIR) 
+
+
 include_directories(./include
                       ${CV_EXT_INCLUDE_DIR}
                       ${OpenCV_INCLUDE_DIRS}
