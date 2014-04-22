@@ -1,9 +1,12 @@
-project(test_voronoi_skeleton)
+project(gvg_exploration)
 
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
-set(CMAKE_BUILD_TYPE "Debug")
+if(NOT DEFINED CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "Debug")
+endif(NOT DEFINED CMAKE_BUILD_TYPE) 
+
 
 set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -pthread")
 set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
@@ -16,16 +19,33 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
 find_package( OpenCV REQUIRED )
-include_directories(. ${OpenCV_INCLUDE_DIRS})
-link_directories(${OpenCV_LIB_DIR})
+find_package(Eigen REQUIRED)
 
-set(test_voronoi_skeleton_SRCS test_voronoi_skeleton.cpp cv_img_skeleton.cpp)
-set(test_gvg_SRCS quadratic_fitting.cpp scan_2d_proc.cpp sim_range_finder_2d.cpp test_gvg.cpp cv_img_inspection_primitives.cpp lmmin.c basic_optimizer.cpp)
+find_package(PCL 1.6 REQUIRED )
+add_definitions(${PCL_DEFINITIONS})
 
-add_executable(test_voronoi_skeleton ${test_voronoi_skeleton_SRCS})
-target_link_libraries(test_voronoi_skeleton ${OpenCV_LIBS})
-install(TARGETS test_voronoi_skeleton RUNTIME DESTINATION bin)
+add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
 
-add_executable(test_gvg ${test_gvg_SRCS})
-target_link_libraries(test_gvg ${OpenCV_LIBS} ${Boost_LIBRARIES})
-install(TARGETS test_gvg RUNTIME DESTINATION bin)
+include_directories(./include
+                      ${CV_EXT_INCLUDE_DIR}
+                      ${OpenCV_INCLUDE_DIRS}
+                      ${EIGEN_INCLUDE_DIR}
+                      ${PCL_INCLUDE_DIRS})
+
+link_directories(${CV_EXT_LIB_DIR}
+                 ${OpenCV_LIB_DIR} 
+                 ${PCL_LIBRARY_DIRS})
+                      
+aux_source_directory( src GVG_EXPLORATION_SRC )
+
+add_library(gvg_exploration STATIC ${GVG_EXPLORATION_SRC})
+set_target_properties(gvg_exploration PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
+
+add_executable(test_gvg apps/test_gvg.cpp)
+target_link_libraries( test_gvg
+                       gvg_exploration
+                       ${CV_EXT_LIBS}
+                       ${OpenCV_LIBS}
+                       ${PCL_LIBRARIES})
+                       
+set_target_properties( test_gvg PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
