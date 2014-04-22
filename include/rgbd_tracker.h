@@ -70,7 +70,7 @@ private:
   cv::Mat ref_img_, cur_img_;
   cv::Mat ref_depth_, cur_depth_;
   
-  boost::shared_ptr< ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
+  boost::shared_ptr< cv_ext::ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
   boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > 
     ref_cloud_proj_ptr_, cur_cloud_proj_ptr_;
 

@@ -9,7 +9,8 @@
  * 
  * Optimize Eigenvalues and Eigenvectors computation
  */
-
+namespace cv_ext
+{
 class ImageStatistics
 {
 public:
@@ -90,5 +91,6 @@ private:
   cv::Mat gradient_mag_img_;
   
 };
+}
 
 #endif // IMAGESTATISTICS_H

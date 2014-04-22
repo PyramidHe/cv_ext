@@ -16,8 +16,8 @@ public:
   RGBDOptimizer( cv::Vec3d r_vec = cv::Vec3d(0,0,0), cv::Vec3d t_vec = cv::Vec3d(0,0,0) );
   virtual ~RGBDOptimizer();
   
-  void setStatistics( boost::shared_ptr< ImageStatistics > &ref_stats_ptr,
-                      boost::shared_ptr< ImageStatistics > &cur_stats_ptr,
+  void setStatistics( boost::shared_ptr< cv_ext::ImageStatistics > &ref_stats_ptr,
+                      boost::shared_ptr< cv_ext::ImageStatistics > &cur_stats_ptr,
                       boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > &ref_proj_ptr )
   {
     ref_img_stats_ptr_ = ref_stats_ptr;
@@ -70,7 +70,7 @@ protected:
   
 private:
   
-  boost::shared_ptr< ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
+  boost::shared_ptr< cv_ext::ImageStatistics > ref_img_stats_ptr_, cur_img_stats_ptr_;
   boost::shared_ptr< OrganizedPointCloudProjector< pcl::PointXYZRGB > > ref_cloud_projector_ptr_;
   
   cv::Vec3d r_vec_, t_vec_; 
