@@ -1,4 +1,4 @@
-#include "cv_img_inspection_primitives.h"
+#include "image_inspection_primitives.h"
 
 void cv_ext :: getLinePoints( cv::Point p1, cv::Point p2, std::vector<cv::Point> &line_pts )
 {

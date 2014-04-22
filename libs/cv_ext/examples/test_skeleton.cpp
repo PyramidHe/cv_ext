@@ -1,5 +1,5 @@
 #include <opencv2/opencv.hpp>
-#include "cv_img_skeleton.h"
+#include "image_skeleton.h"
 #include "simple_timer.h"
 
 void plotGraph( cv::Mat &img, std::vector<cv::Point2f> &nodes, 

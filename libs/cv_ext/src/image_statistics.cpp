@@ -4,8 +4,8 @@
 #include <stdexcept>
 #include <cmath>
 
-#include "cv_interpolations.h"
-#include "cv_debug.h"
+#include "interpolations.h"
+#include "debug_tools.h"
 
 using namespace cv_ext;
 
