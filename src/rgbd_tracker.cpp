@@ -112,7 +112,7 @@ void RGBDTracker :: appendData( const cv::Mat &rgb_img, const cv::Mat &depth )
 
 void RGBDTracker :: setPriorTransormation( Eigen::Matrix4d &g_mat )
 {
-  cv_conv::transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
+  cv_ext::transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
   prior_set_ = true;
 }
 
@@ -170,7 +170,7 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   pts_3D.resize(i_pt);
   
   cv::Mat1d cv_cam_mat(3,3);
-  cv_conv::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
+  cv_ext::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
 
 //#define GIORGIO
 #ifndef GIORGIO
@@ -181,7 +181,7 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   PositSolver solver;
   solver.maxError = 50;
   Eigen::Matrix4d g_mat;
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
   solver.K = camera_matrix_.cast<float>();
   solver.T = g_mat.cast<float>();
   //std::cout<<"T :"<<std::endl<<solver.T.matrix()<<std::endl<<"K : "<<solver.K<<std::endl;
@@ -212,7 +212,7 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   }
 
   g_mat = solver.T.matrix().cast<double>();
-  cv_conv::transfMat2Exp<double>(g_mat, r_vec_, t_vec_);
+  cv_ext::transfMat2Exp<double>(g_mat, r_vec_, t_vec_);
   
 #endif
   
@@ -245,7 +245,7 @@ void RGBDTracker :: correctPointsDepths( const cv::Mat &flow, const cv::Mat &src
   
   basic_proj_mat.block<3,3>(0,0) = camera_matrix_;
   basic_proj_mat.block<3,1>(0,3).setZero();
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
   std::cout<<"g_mat : "<<g_mat<<std::endl;
   proj_mat1 = basic_proj_mat*Eigen::Matrix4d::Identity();
   proj_mat2 = basic_proj_mat*g_mat;
@@ -253,8 +253,8 @@ void RGBDTracker :: correctPointsDepths( const cv::Mat &flow, const cv::Mat &src
   dst_cloud = src_cloud.clone();
   
   cv::Mat_<double> cv_proj_mat1, cv_proj_mat2;
-  cv_conv::eigen2openCv<double, 3, 4>(proj_mat1, cv_proj_mat1);
-  cv_conv::eigen2openCv<double, 3, 4>(proj_mat2, cv_proj_mat2);
+  cv_ext::eigen2openCv<double, 3, 4>(proj_mat1, cv_proj_mat1);
+  cv_ext::eigen2openCv<double, 3, 4>(proj_mat2, cv_proj_mat2);
   
   cv::triangulatePoints( cv_proj_mat1, cv_proj_mat2, src_pts, dst_pts, pts_4D );
   
@@ -340,7 +340,7 @@ void RGBDTracker :: track( bool use_prev_transformation )
 //   std::vector<float> ref_intensities = *ref_intensities_ptr;
   
   Eigen::Matrix4d g_mat;
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
   
   boost::shared_ptr< std::vector<cv::Point2f> > ref_coords_ptr = 
     cur_cloud_proj_ptr_->projectCloud(g_mat.inverse(), true );
@@ -365,7 +365,7 @@ void RGBDTracker :: track( bool use_prev_transformation )
             pix.y < cur_depth_mask.rows - 1 )
         {
           proj_cur_img.at<uchar> ( y, x ) = 
-            uchar(cv_interp::bilinearInterp<uchar>(ref_img_gl, pix.x, pix.y));
+            uchar(cv_ext::bilinearInterp<uchar>(ref_img_gl, pix.x, pix.y));
           proj_cur_img_mask.at<uchar> ( y, x ) = 255;
         }
       }
@@ -422,7 +422,7 @@ void RGBDTracker :: track( bool use_prev_transformation )
 
   
 #if 0
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
   
   ref_coords_ptr = cur_cloud_proj_ptr_->projectCloud(g_mat.inverse(), true );
 
@@ -446,7 +446,7 @@ void RGBDTracker :: track( bool use_prev_transformation )
             pix.y < cur_depth_mask.rows - 1 )
         {
           proj_cur_img.at<uchar> ( y, x ) = 
-            uchar(cv_interp::bilinearInterp<uchar>(ref_img_gl, pix.x, pix.y));
+            uchar(cv_ext::bilinearInterp<uchar>(ref_img_gl, pix.x, pix.y));
           proj_cur_img_mask.at<uchar> ( y, x ) = 255;
         }
       }
@@ -504,7 +504,6 @@ void RGBDTracker :: track( bool use_prev_transformation )
   
 #endif
   
-  
   data_changed_ = false;
   prior_set_ = false;
 }
@@ -512,6 +511,6 @@ void RGBDTracker :: track( bool use_prev_transformation )
 Eigen::Matrix4d RGBDTracker :: getTransormation()
 { 
   Eigen::Matrix4d g_mat;
-  cv_conv::exp2TransfMat<double>( r_vec_, t_vec_, g_mat );
+  cv_ext::exp2TransfMat<double>( r_vec_, t_vec_, g_mat );
   return g_mat; 
 }

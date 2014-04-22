@@ -255,9 +255,9 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   std::vector<cv::Point2f> &coords = *(coords_ptr.get());
   
   cv::Mat1d cv_cam_mat;
-  cv_conv::eigen2openCv(cam_mat_, cv_cam_mat);
+  cv_ext::eigen2openCv(cam_mat_, cv_cam_mat);
   cv::Mat r_vec, t_vec;
-  cv_conv::transfMat2Exp<double>(transformation, r_vec, t_vec );
+  cv_ext::transfMat2Exp<double>(transformation, r_vec, t_vec );
   
   cv_ext::SceneProjector<float> scene_projector(cv_cam_mat, org_opencv_cloud_mat_.cols, 
                                                 org_opencv_cloud_mat_.rows );

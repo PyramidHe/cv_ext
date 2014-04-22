@@ -34,10 +34,10 @@ void RGBDOptimizer::paramsFromArray( const double *input_params )
   //std::cout<<"r : "<<r<<" t "<<t<<std::endl;
   
   Eigen::Matrix4d g, dg;
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g);
-  cv_conv::exp2TransfMat<double>(r, t, dg);
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g);
+  cv_ext::exp2TransfMat<double>(r, t, dg);
   g = g*dg;
-  cv_conv::transfMat2Exp<double>(g,r_vec_, t_vec_);
+  cv_ext::transfMat2Exp<double>(g,r_vec_, t_vec_);
   
 #else
   
@@ -79,7 +79,7 @@ void RGBDOptimizer::computeResidualas( double *errors )
 {
   //std::cout<<"r : "<<r_vec_<<" t "<<t_vec_<<std::endl;
   Eigen::Matrix4d g_mat;
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat);
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
     ref_cloud_projector_ptr_->projectCloud(g_mat);
     
@@ -135,7 +135,7 @@ void RGBDOptimizer::computeResidualas( double *errors )
 void RGBDOptimizer::debugView( std::string win_name )
 {
   Eigen::Matrix4d g_mat;
-  cv_conv::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
+  cv_ext::exp2TransfMat<double>(r_vec_, t_vec_, g_mat );
   
   boost::shared_ptr< std::vector<cv::Point2f> > coords_ptr = 
     ref_cloud_projector_ptr_->projectCloud(g_mat);
@@ -187,6 +187,6 @@ void RGBDOptimizer::debugView( std::string win_name )
     if( x >= 0 && y >= 0 && x < ref_mask_.cols && y < ref_mask_.rows )
       debug_img.at<uchar> ( y, x ) = uchar(fabs(errors[i]));
   }
-  cv_debug::showDebugImage(debug_img, win_name, false, 10 );
+  cv_ext::showDebugImage(debug_img, win_name, false, 10 );
   
 }

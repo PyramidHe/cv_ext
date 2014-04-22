@@ -341,7 +341,7 @@ template <typename T> boost::shared_ptr< std::vector<float> >
     const cv::Point2f coord = coords.at(i);
     float x = coord.x, y = coord.y;
     if( x >= 1.0f && y >= 1.0f && x < w - 1.0f && y < h - 1.0f )
-      stats_vec[i] =  cv_interp::bilinearInterp<T>( stats_img, x, y );
+      stats_vec[i] =  cv_ext::bilinearInterp<T>( stats_img, x, y );
     else
       stats_vec[i] = OUT_OF_IMAGE_VALUE;
   }
@@ -364,7 +364,7 @@ template <typename T> boost::shared_ptr< std::vector<float> >
     const cv::Point2f coord = coords.at(i);
     float x = coord.x, y = coord.y;
     if( x >= 2.0f && y >= 2.0f && x < w - 2.0f && y < h - 2.0f )
-      stats_vec[i] =  cv_interp::bicubicInterp<T>( stats_img, x, y );
+      stats_vec[i] =  cv_ext::bicubicInterp<T>( stats_img, x, y );
     else
       stats_vec[i] = OUT_OF_IMAGE_VALUE;
   }
