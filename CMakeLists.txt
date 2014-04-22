@@ -3,8 +3,13 @@ project( cv_ext )
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
-set(CMAKE_BUILD_TYPE "Release")
-set(BUILD_EXAMPLES "OFF")
+if(NOT DEFINED CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "Release")
+endif(NOT DEFINED CMAKE_BUILD_TYPE) 
+
+if(NOT DEFINED BUILD_EXAMPLES)
+  set(BUILD_EXAMPLES "OFF")
+endif(NOT DEFINED BUILD_EXAMPLES)
 
 set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
 set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
