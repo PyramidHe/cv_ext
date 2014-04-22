@@ -31,7 +31,7 @@ include_directories(./include
 link_directories(${CV_EXT_LIB_DIR}
                  ${OpenCV_LIB_DIR} 
                  ${PCL_LIBRARY_DIRS})
-                      
+     
 aux_source_directory( src OBJECT_RECOGNTION_SRC )
 
 add_library(object_recogntion STATIC ${OBJECT_RECOGNTION_SRC})
