@@ -16,7 +16,7 @@ static inline float cubicInterp ( float offset, float v0,float v1, float v2, flo
              ( -9.0f * v0 + 9.0f * v2 ) ) * offset + ( v0 + 16.0f * v1 + v2 ) ) / 18.0f;
 }
 
-namespace cv_interp
+namespace cv_ext
 {
 template <typename T> inline float bilinearInterp ( const cv::Mat &img, float x, float y )
 {
