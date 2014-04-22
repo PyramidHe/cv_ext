@@ -30,7 +30,7 @@ int main(int argc, char** argv)
   cv::Mat element = cv::getStructuringElement( cv::MORPH_RECT,cv::Size( 7,7),cv::Point(3,3));  
   cv::dilate(input_img ,dilated_input_img, element );
   
-  SimpleTimer timer;
+  cv_ext::SimpleTimer timer;
   
   timer.reset();
   cv_ext::morphThinning( dilated_input_img, skeleton );

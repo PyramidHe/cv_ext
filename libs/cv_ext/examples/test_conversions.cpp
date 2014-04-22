@@ -73,21 +73,27 @@ int main(int argc, char** argv)
       fabs(vf_r_vec[1] - vf_r_vec_init[1]) > 1e-7 ||
       fabs(vf_r_vec[2] - vf_r_vec_init[2]) > 1e-7)
   {
-    printf("rotMat2Exp/exp2RotMat : Residuals float: %.12f %.12f %.12f\n",
+    fprintf(stderr, "rotMat2Exp/exp2RotMat : test float failed, residuals: \
+                    %.12f %.12f %.12f\n",
            fabs(vf_r_vec[0] - vf_r_vec_init[0]),
            fabs(vf_r_vec[1] - vf_r_vec_init[1]),
            fabs(vf_r_vec[2] - vf_r_vec_init[2]));
   }
+  else
+    printf("rotMat2Exp/exp2RotMat : test float passed\n");
   
   if(fabs(vd_r_vec[0] - vd_r_vec_init[0]) > 1e-12 ||
       fabs(vd_r_vec[1] - vd_r_vec_init[1]) > 1e-12 ||
       fabs(vd_r_vec[2] - vd_r_vec_init[2]) > 1e-12)
   {
-    printf("rotMat2Exp/exp2RotMat : Residuals double: %.20f %.20f %.20f\n",
+    fprintf(stderr, "rotMat2Exp/exp2RotMat : test double failed, residuals: \
+                    %.20f %.20f %.20f\n",
            fabs(vd_r_vec[0] - vd_r_vec_init[0]),
            fabs(vd_r_vec[1] - vd_r_vec_init[1]),
            fabs(vd_r_vec[2] - vd_r_vec_init[2]));
   }
+  else
+    printf("rotMat2Exp/exp2RotMat : test double passed\n");
   
   vd_r_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
   vd_r_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
@@ -157,7 +163,8 @@ int main(int argc, char** argv)
       fabs(vf_t_vec[1] - vf_t_vec_init[1]) > 1e-7 ||
       fabs(vf_t_vec[2] - vf_t_vec_init[2]) > 1e-7)
   {
-    printf("transfMat2Exp : Residuals float: %.12f %.12f %.12f %.12f %.12f %.12f\n",
+    fprintf(stderr, "transfMat2Exp : test float failed, residuals: \
+                    %.12f %.12f %.12f %.12f %.12f %.12f\n",
            fabs(vf_r_vec[0] - vf_r_vec_init[0]),
            fabs(vf_r_vec[1] - vf_r_vec_init[1]),
            fabs(vf_r_vec[2] - vf_r_vec_init[2]),
@@ -165,6 +172,8 @@ int main(int argc, char** argv)
            fabs(vf_t_vec[1] - vf_t_vec_init[1]),
            fabs(vf_t_vec[2] - vf_t_vec_init[2]));
   }
+  else
+    printf("transfMat2Exp : test float passed\n");
   
   if(fabs(vd_r_vec[0] - vd_r_vec_init[0]) > 1e-12 ||
       fabs(vd_r_vec[1] - vd_r_vec_init[1]) > 1e-12 ||
@@ -173,7 +182,8 @@ int main(int argc, char** argv)
       fabs(vd_t_vec[1] - vd_t_vec_init[1]) > 1e-12 ||
       fabs(vd_t_vec[2] - vd_t_vec_init[2]) > 1e-12)
   {
-    printf("transfMat2Exp : Residuals double: %.20f %.20f %.20f %.20f %.20f %.20f\n",
+    fprintf(stderr, "transfMat2Exp : test double failed, residuals: \
+                    %.20f %.20f %.20f %.20f %.20f %.20f\n",
            fabs(vd_r_vec[0] - vd_r_vec_init[0]),
            fabs(vd_r_vec[1] - vd_r_vec_init[1]),
            fabs(vd_r_vec[2] - vd_r_vec_init[2]),
@@ -181,4 +191,7 @@ int main(int argc, char** argv)
            fabs(vd_t_vec[1] - vd_t_vec_init[1]),
            fabs(vd_t_vec[2] - vd_t_vec_init[2]));
   }
+  else
+    printf("transfMat2Exp : test double passed\n");
+  
 }

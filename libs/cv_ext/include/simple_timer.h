@@ -40,7 +40,7 @@ public:
 
 private:
   uint64_t time;
-}
+};
 }
 
 #endif

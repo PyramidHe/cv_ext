@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <boost/concept_check.hpp>
 
-namespace cv_conv
+namespace cv_ext
 {
   template <typename T, int ROWS, int COLS> inline void openCv2Eigen( const cv::Mat_<T> &cv_mat, 
                                                               Eigen::Matrix<T, ROWS, COLS> &eigen_mat )
