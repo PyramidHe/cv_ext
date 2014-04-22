@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-void cv_debug::showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
+void cv_ext::showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
 {
   if( img.channels() == 1 && normalize )
   {
@@ -19,7 +19,7 @@ void cv_debug::showDebugImage( const cv::Mat &img, std::string win_name, bool no
     while ( cv::waitKey() != 27);
 }
 
-cv::Mat cv_debug::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
+cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
                           const cv::Scalar &color, const cv::Mat &mask )
 {
   if( flow.depth() != cv::DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||

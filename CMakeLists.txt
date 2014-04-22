@@ -30,7 +30,7 @@ include_directories(./include
                       ${EIGEN_INCLUDE_DIR})
 
 link_directories(${OpenCV_LIB_DIR})
-                      
+
 aux_source_directory( src CV_EXT_SRC )
 
 add_library(cv_ext STATIC ${CV_EXT_SRC})
@@ -38,10 +38,19 @@ set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT
 
 if( BUILD_EXAMPLES )
 message("Building examples")
-# add_executable(cv_ext_demo1 examples/cv_ext_demo1.cpp)
-# target_link_libraries( cv_ext_demo1
-#                        cv_ext
-#                        ${OpenCV_LIBS})
-#                        
-# set_target_properties( cv_ext_demo1 PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+add_executable(test_conversions examples/test_conversions.cpp)
+target_link_libraries( test_conversions
+                       cv_ext
+                       ${OpenCV_LIBS})
+                       
+set_target_properties( test_conversions PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+add_executable(test_skeleton examples/test_skeleton.cpp)
+target_link_libraries( test_skeleton
+                       cv_ext
+                       ${OpenCV_LIBS})
+                       
+set_target_properties( test_skeleton PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 endif( BUILD_EXAMPLES )
