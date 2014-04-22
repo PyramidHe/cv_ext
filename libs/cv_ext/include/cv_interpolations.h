@@ -31,7 +31,7 @@ template <typename T> inline float bilinearInterp ( const cv::Mat &img, float x,
 
   return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
          + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
-}
+};
 
 template <typename T> inline float bicubicInterp ( const cv::Mat &img, float x, float y )
 {
@@ -52,7 +52,7 @@ template <typename T> inline float bicubicInterp ( const cv::Mat &img, float x, 
 
   return cubicInterp ( dy, v[0],v[1],v[2],v[3] );
 
-}
+};
 }
 
 #endif // CVINTERPOLATIONS_H
