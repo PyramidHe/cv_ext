@@ -13,7 +13,6 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
 find_package( OpenCV REQUIRED )
-
 find_package(Eigen REQUIRED)
 
 find_package(Qt4 REQUIRED)
@@ -24,14 +23,18 @@ include(${QT_USE_FILE})
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
 
+add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
+
 include_directories(./include
+                      ${CV_EXT_INCLUDE_DIR}
                       ${OpenCV_INCLUDE_DIRS}
                       ${EIGEN_INCLUDE_DIR}
                       ${PCL_INCLUDE_DIRS}
                       ${QT_LIBRARIES})
 
-link_directories(${OpenCV_LIB_DIR}
-		 ${QT_LIBRARY_DIR}
+link_directories(${CV_EXT_LIB_DIR}
+                 ${OpenCV_LIB_DIR} 
+                 ${QT_LIBRARY_DIR}
                  ${PCL_LIBRARY_DIRS})
                       
 aux_source_directory( src RGBD_TRACKER_SRC )
@@ -43,6 +46,7 @@ set_target_properties(rgbd_tracker PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${PROJECT
 add_executable(simple_tracker apps/simple_tracker.cpp)
 target_link_libraries( simple_tracker
                        rgbd_tracker
+                       ${CV_EXT_LIBS}
                        ${OpenCV_LIBS}
                        ${QT_LIBRARIES}
                        ${PCL_LIBRARIES})
