@@ -1,12 +1,10 @@
 #include <iostream>
 #include <vector>
+#include <cmath>
+#include <climits>
 #include <opencv2/opencv.hpp>
 
 #include "debug_tools.h"
-
-#define _USE_MATH_DEFINES
-#include <math.h>
-#include <limits.h>
 
 extern "C"
 {
