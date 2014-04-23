@@ -30,53 +30,77 @@ void drawSegments(Mat &img, std::vector< Vec4d > &segments )
 
     if(img.channels() == 3)
     {
-      cv::line(img, pt1, pt2, CV_RGB( 255,0,255 ), 2);
+      line(img, pt1, pt2, CV_RGB( 255,0,255 ), 2);
     }
     else
-      cv::line(img, pt1, pt2, CV_RGB( 255,255,255 ), 2);
+      line(img, pt1, pt2, CV_RGB( 255,255,255 ), 2);
   }
 }
 
 void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d > &pwn )
 {
-  double m,xc,yc,x1,x2,y1,y2;
-  for(int i=0;i<segments.size();i++)
+  double m,xc,yc;
+  int seg_size = segments.size();
+  // Questo ci fa risparmiare tempo: conoscendo a priori la dimensione dell'array, evitiamo
+  // riallocazioni dinamiche con push_back
+  pwn.resize(seg_size);
+  for(int i = 0; i < seg_size; i++)
   {
-    x1=segments[i][0];
-    y1=segments[i][1];
-    x2=segments[i][2];
-    y2=segments[i][3];
+    // Queste copie sono inutili, piuttosto usiamo dei reference (ci sono in C++)....
+//     x1=segments[i][0];
+//     y1=segments[i][1];
+//     x2=segments[i][2];
+//     y2=segments[i][3];
 
+    // ... che non sono altro che una sorte di "rename"
+    // (devi dichiararli nel momento dell'assegnazione)
+    
+    double &x1=segments[i][0], &y1=segments[i][1],
+           &x2=segments[i][2], &y2=segments[i][3];
+    
     /*center of the line*/
     xc=(x1+x2)/2;
     yc=(y1+y2)/2;
 
     /*Line direction*/
     m=atan(-1/((y2-y1)/(x2-x1)));
-    if ((m>(M_PI/2))||(m<-(M_PI/2)))
-        m=m+M_PI;
-
-    pwn.push_back(Vec3d(xc,yc,m));
+    // Inutile questo if, da documentazine di atan:
+    // ...the return value is in the range [-pi/2, pi/2].
+//     if ((m>(M_PI/2))||(m<-(M_PI/2)))
+//         m=m+M_PI;
+    
+    // Ora non possiamo usare push_back perché il vettore pwn
+    // ha già dimensione seg_size (definitie con resize())
+    //pwn.push_back(Vec3d(xc,yc,m));
+    // Possiamo tranquillamente assegnare i suoi elementi
+    pwn[i] = Vec3d(xc,yc,m);
   }
 }
 
-void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn )
+// Portato step come argomento (con valore 10 di default)
+void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int step=10 )
 {
-  double xc,yc,m,dx,dy,x1,y1,x2,y2;
-  int step=10;
-  for(int i=0;i<pwn.size();i++)
+//   double xc,yc,m,dx,dy,x1,y1,x2,y2;
+  double m, dx,dy;
+  Point p1, p2;
+  int pwn_size = pwn.size();  
+  for(int i = 0; i< pwn_size; i++)
   {
-      xc=pwn[i][0];
-      yc=pwn[i][1];
-      m=tan(pwn[i][2]);
-      dx=(step*2)/sqrt(1+m*m);// step=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of lines
-      dy=m*dx;
-      x1=xc-dx/2;
-      y1=yc-dy/2;
-      x2=xc+dx/2;
-      y2=yc+dy/2;
+    // Come sopra...
+    double &xc = pwn[i][0], &yc = pwn[i][1];
+    
+    m=tan(pwn[i][2]);
+    dx=(step*2)/sqrt(1+m*m);// step=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of lines
+    dy=m*dx;
+    
+    p1.x=xc-dx/2;
+    p1.y=yc-dy/2;
+    p2.x=xc+dx/2;
+    p2.y=yc+dy/2;
 
-      cv::line(img, Point(x1,y1) , Point(x2,y2), Scalar(0,255,0), 1, 8, 0);
+    //cv::line(img, Point(x1,y1) , Point(x2,y2), Scalar(0,255,0), 1, 8, 0);
+    
+    line(img, p1, p2, Scalar(0,255,0), 1, 8, 0);
   }
 }
 
