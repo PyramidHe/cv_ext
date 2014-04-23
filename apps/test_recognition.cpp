@@ -41,19 +41,9 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d
 {
   double m,xc,yc;
   int seg_size = segments.size();
-  // Questo ci fa risparmiare tempo: conoscendo a priori la dimensione dell'array, evitiamo
-  // riallocazioni dinamiche con push_back
   pwn.resize(seg_size);
   for(int i = 0; i < seg_size; i++)
   {
-    // Queste copie sono inutili, piuttosto usiamo dei reference (ci sono in C++)....
-//     x1=segments[i][0];
-//     y1=segments[i][1];
-//     x2=segments[i][2];
-//     y2=segments[i][3];
-
-    // ... che non sono altro che una sorte di "rename"
-    // (devi dichiararli nel momento dell'assegnazione)
     
     double &x1=segments[i][0], &y1=segments[i][1],
            &x2=segments[i][2], &y2=segments[i][3];
@@ -64,41 +54,29 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d
 
     /*Line direction*/
     m=atan(-1/((y2-y1)/(x2-x1)));
-    // Inutile questo if, da documentazine di atan:
-    // ...the return value is in the range [-pi/2, pi/2].
-//     if ((m>(M_PI/2))||(m<-(M_PI/2)))
-//         m=m+M_PI;
-    
-    // Ora non possiamo usare push_back perché il vettore pwn
-    // ha già dimensione seg_size (definitie con resize())
-    //pwn.push_back(Vec3d(xc,yc,m));
-    // Possiamo tranquillamente assegnare i suoi elementi
+
     pwn[i] = Vec3d(xc,yc,m);
   }
 }
 
-// Portato step come argomento (con valore 10 di default)
-void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int step=10 )
+
+void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int length=10 )
 {
-//   double xc,yc,m,dx,dy,x1,y1,x2,y2;
   double m, dx,dy;
   Point p1, p2;
   int pwn_size = pwn.size();  
   for(int i = 0; i< pwn_size; i++)
   {
-    // Come sopra...
     double &xc = pwn[i][0], &yc = pwn[i][1];
     
     m=tan(pwn[i][2]);
-    dx=(step*2)/sqrt(1+m*m);// step=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of lines
+    dx=(length*2)/sqrt(1+m*m);// length=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of normales lines
     dy=m*dx;
     
     p1.x=xc-dx/2;
     p1.y=yc-dy/2;
     p2.x=xc+dx/2;
     p2.y=yc+dy/2;
-
-    //cv::line(img, Point(x1,y1) , Point(x2,y2), Scalar(0,255,0), 1, 8, 0);
     
     line(img, p1, p2, Scalar(0,255,0), 1, 8, 0);
   }
@@ -107,7 +85,7 @@ void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int step=10 )
 int main(int argc, char** argv)
 {
   Mat src_img = imread(argv[1], CV_LOAD_IMAGE_GRAYSCALE), scaled_img;
-
+  
   // Scale image (0.5)
   pyrDown(src_img, scaled_img);
 
