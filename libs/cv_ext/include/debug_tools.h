@@ -3,10 +3,6 @@
 
 #include <opencv2/opencv.hpp>
 
-
-
-
-
 namespace cv_ext
 {
   void showDebugImage( const cv::Mat &img, std::string win_name, bool normalize = true, int sleep = 0 );
