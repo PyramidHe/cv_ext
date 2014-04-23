@@ -1,18 +1,17 @@
 #include <iostream>
 #include <vector>
 #include <opencv2/opencv.hpp>
-#include "opencv2/imgproc/imgproc.hpp"
 
 #include "debug_tools.h"
+
+#define _USE_MATH_DEFINES
+#include <math.h>
+#include <limits.h>
 
 extern "C"
 {
 #include "lsd.h"
 }
-
-#ifndef CV_GRAY2BGR
-#define CV_GRAY2BGR 8
-#endif
 
 
 using namespace cv;
@@ -38,16 +37,48 @@ void drawSegments(Mat &img, std::vector< Vec4d > &segments )
   }
 }
 
-// TODO
-// void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d > &pwn )
-// {
-//  ...
-// }
+void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d > &pwn )
+{
+  double m,xc,yc,x1,x2,y1,y2;
+  for(int i=0;i<segments.size();i++)
+  {
+    x1=segments[i][0];
+    y1=segments[i][1];
+    x2=segments[i][2];
+    y2=segments[i][3];
 
-// void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn )
-// {
-//  ...
-// }
+    /*center of the line*/
+    xc=(x1+x2)/2;
+    yc=(y1+y2)/2;
+
+    /*Line direction*/
+    m=atan(-1/((y2-y1)/(x2-x1)));
+    if ((m>(M_PI/2))||(m<-(M_PI/2)))
+        m=m+M_PI;
+
+    pwn.push_back(Vec3d(xc,yc,m));
+  }
+}
+
+void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn )
+{
+  double xc,yc,m,dx,dy,x1,y1,x2,y2;
+  int step=10;
+  for(int i=0;i<pwn.size();i++)
+  {
+      xc=pwn[i][0];
+      yc=pwn[i][1];
+      m=tan(pwn[i][2]);
+      dx=(step*2)/sqrt(1+m*m);// step=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of lines
+      dy=m*dx;
+      x1=xc-dx/2;
+      y1=yc-dy/2;
+      x2=xc+dx/2;
+      y2=yc+dy/2;
+
+      cv::line(img, Point(x1,y1) , Point(x2,y2), Scalar(0,255,0), 1, 8, 0);
+  }
+}
 
 int main(int argc, char** argv)
 {
@@ -80,12 +111,12 @@ int main(int argc, char** argv)
     s[3] = dbl_segments[7*i + 3];
   }
 
+
   drawSegments(segments_img, segments );
 
-  // TODO
-//   std::vector< Vec3d > pwn;
-//   extractPointsWithNormals(segments, pwn );
-//   drawPointsWithNormals(segments_img, pwn );
+  std::vector< Vec3d > pwn;
+  extractPointsWithNormals(segments, pwn );
+  drawPointsWithNormals(segments_img, pwn );
 
 
   cv_ext::showDebugImage(segments_img, "Segments");
