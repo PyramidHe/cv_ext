@@ -37,21 +37,21 @@ void drawSegments(Mat &img, std::vector< Vec4d > &segments )
 
 void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d > &pwn )
 {
-  double m,xc,yc;
+  double m, xc, yc;
   int seg_size = segments.size();
   pwn.resize(seg_size);
   for(int i = 0; i < seg_size; i++)
   {
     
-    double &x1=segments[i][0], &y1=segments[i][1],
-           &x2=segments[i][2], &y2=segments[i][3];
+    double &x1 = segments[i][0], &y1 = segments[i][1],
+           &x2 = segments[i][2], &y2 = segments[i][3];
     
     /*center of the line*/
-    xc=(x1+x2)/2;
-    yc=(y1+y2)/2;
+    xc = (x1+x2)/2;
+    yc = (y1+y2)/2;
 
     /*Line direction*/
-    m=atan(-1/((y2-y1)/(x2-x1)));
+    m = atan(-1/((y2-y1)/(x2-x1)));
 
     pwn[i] = Vec3d(xc,yc,m);
   }
@@ -71,10 +71,10 @@ void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int length=10 )
     dx=(length*2)/sqrt(1+m*m);// length=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of normales lines
     dy=m*dx;
     
-    p1.x=xc-dx/2;
-    p1.y=yc-dy/2;
-    p2.x=xc+dx/2;
-    p2.y=yc+dy/2;
+    p1.x = xc-dx/2;
+    p1.y = yc-dy/2;
+    p2.x = xc+dx/2;
+    p2.y = yc+dy/2;
     
     line(img, p1, p2, Scalar(0,255,0), 1, 8, 0);
   }
