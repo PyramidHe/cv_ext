@@ -50,4 +50,11 @@ target_link_libraries( test_recognition
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES})
                        
-set_target_properties( test_recognition PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+add_executable(test_binary apps/test_binary.cpp)
+target_link_libraries( test_binary
+                       object_recogntion
+                       ${CV_EXT_LIBS}
+                       ${OpenCV_LIBS}
+                       ${PCL_LIBRARIES})
+                       
+set_target_properties( test_binary PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
