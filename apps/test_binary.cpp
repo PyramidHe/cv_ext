@@ -41,7 +41,7 @@ static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std:
 	    gy += pixel[xn] * kernel_y[b][a];	    
 	}
       }     
-      if (gx != 0 || gy != 0)//if both are igual from zero the point is not an edge
+      if (gx != 0 || gy != 0)//if both are igual to zero the point is not an edge
       {
 	normals[i]=(-atan(gy/gx));//Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
 	size++;
