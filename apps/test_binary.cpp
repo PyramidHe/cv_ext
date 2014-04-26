@@ -11,7 +11,7 @@
 using namespace cv;
 
 
-static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std::vector<double> normals)
+static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std::vector< Vec3d > normals)
 {  
   
   double kernel_x[3][3] = {{-1, 0, 1}, 
@@ -43,7 +43,7 @@ static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std:
       }     
       if (gx != 0 || gy != 0)//if both are igual to zero the point is not an edge
       {
-	normals[i]=(-atan(gy/gx));//Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
+	normals[i]=Vec3d(x,y,(-atan(gy/gx)));//Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
 	size++;
       }
   }
@@ -58,7 +58,7 @@ int main(int argc, char** argv)
   std::vector<Point2i> locations;
   findNonZero(img,locations);   
   
-  std::vector<double> normals;
+  std::vector< Vec3d > normals;
   normals.resize(locations.size());
   getNormalsNonZero(img,locations,normals);  
   
