@@ -28,7 +28,6 @@ static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std:
   {
       int &x=locations[i].x , &y=locations[i].y;
       double gx = 0 , gy = 0;
-    
       //Gradients X and Y
       for(int a = 0; a < 3; a++)
       {
@@ -43,7 +42,7 @@ static void getNormalsNonZero(Mat &img_gray,std::vector<Point2i> &locations,std:
       }     
       if (gx != 0 || gy != 0)//if both are igual to zero the point is not an edge
       {
-	normals[i]=Vec3d(x,y,(-atan(gy/gx)));//Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
+	normals[i]=Vec3d(x,y,atan(gx/gy));//Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
 	size++;
       }
   }
