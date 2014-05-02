@@ -1,5 +1,5 @@
-#ifndef SCENEPROJECTOR_H
-#define SCENEPROJECTOR_H
+#ifndef SCENE_PROJECTOR_H
+#define SCENE_PROJECTOR_H
 
 #include <omp.h>
 #include <stdexcept>
@@ -13,6 +13,10 @@
 
 namespace cv_ext
 {
+/**
+  * @brief Utility class used for perspective projection that deals with occlusions
+  * 
+  */
 template < typename T > class SceneProjector
 {
 public:
@@ -189,4 +193,4 @@ template < typename T > void SceneProjector<T> ::
 };
 
 };
-#endif // SCENEPROJECTOR_H
+#endif // SCENE_PROJECTOR_H
