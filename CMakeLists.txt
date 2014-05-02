@@ -40,7 +40,6 @@ link_directories(${CV_EXT_LIB_DIR}
                  ${PCL_LIBRARY_DIRS})
                       
 aux_source_directory( src RGBD_TRACKER_SRC )
-aux_source_directory( apps RGBD_TRACKER_APPS )
 
 add_library(rgbd_tracker STATIC ${RGBD_TRACKER_SRC})
 set_target_properties(rgbd_tracker PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
