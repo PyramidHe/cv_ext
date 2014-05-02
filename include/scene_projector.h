@@ -6,6 +6,8 @@
 #include <boost/concept_check.hpp>
 #include <opencv2/opencv.hpp>
 
+#include "conversions.h"
+
 /** TODO
  * 
  * SceneProjector : test  with distorsion coefficients!
@@ -14,12 +16,23 @@
 namespace cv_ext
 {
 /**
-  * @brief Utility class used for perspective projection that deals with occlusions
-  * 
+  * @brief Template utility class used for perspective projection (it can deals with occlusions). 
+  *        The template T is the 2D and 3D points type (i.e., float or double)
   */
 template < typename T > class SceneProjector
 {
 public:
+  
+  /**
+   * @brief Constructor: just checks inputs
+   * 
+   * @param camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
+   * @param img_width Width of the image where points will be projected
+   * @param img_height Height of the image where points will be projected
+   * @param dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
+   *                   of the camera: it could be a 4 to 8 by 1 matrix
+   * 
+   */
   SceneProjector( const cv::Mat &camera_matrix, int img_width, int img_height,
                   const cv::Mat &dist_coeff = cv::Mat() ) :
     img_width_(img_width), img_height_(img_height),
@@ -40,6 +53,13 @@ public:
     dist_coeff_ = dist_coeff.clone();
   };
   
+  /**
+   * @brief Set current rigid body transformation
+   * 
+   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axes)
+   * @param t_vec 3 by 1 translation vector, in exponential notation (angle-axes)
+   * 
+   */
   void setTransformation(cv::Mat &r_vec, cv::Mat &t_vec)
   {
     if( r_vec.channels() != 1 || r_vec.rows != 3 || r_vec.cols != 1 || 
@@ -47,16 +67,44 @@ public:
       throw std::invalid_argument("SceneProjector::setTransformation() : \
                                    r_vec and t_vec musthave size 3 X 1");
     
-    r_vec_ = r_vec.clone();
-    t_vec_ = t_vec.clone();
+    r_vec_ = cv::Mat_<double>(r_vec);
+    t_vec_ = cv::Mat_<double>(t_vec);
+  };
+
+  /**
+   * @brief Set current rigid body transformation
+   * 
+   * @param g_vec Rigid body transformation in SE(3)
+   * 
+   */
+  void setTransformation( Eigen::Matrix<double, 4, 4> &g_mat )
+  {
+    transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
   };
   
+  /**
+   * @brief Projects a vector of points given the camera intrinsic parameters
+   * 
+   * @param scene_pts Input 3D scene points
+   * @param img_pts Output 3D image points: if a points is projected outside the image, 
+   *                or if it is occluded, its coordinates are set to (-1, -1)
+   * @param check_occlusions If this flag is set, an (approximate) check on 
+   *                         occlusions is performed
+   */
   void projectPoints( const std::vector< cv::Point3_<T> > &scene_pts, 
                       std::vector< cv::Point_<T> > &img_pts, 
                       bool check_occlusions = false );
   
+  /**
+   * @brief After calling projectPoints() with check_occlusions = true, 
+   *        it is possible to query the positions (i.e., an image mask)
+   *        of the occluded points, 
+   * 
+   * @return The (binary) image mask with highlighted the current positions of 
+   *         the occlusions
+   */  
   const cv::Mat & getOcclusionsMask() { return occ_mask_; };
-  
+
 private:
   cv::Mat camera_matrix_, dist_coeff_;
   int img_width_, img_height_;
