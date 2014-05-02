@@ -27,8 +27,10 @@ if(NOT DEFINED EIGEN_INCLUDE_DIR)
   set(EIGEN_INCLUDE_DIR /usr/include/eigen3)
 endif(NOT DEFINED EIGEN_INCLUDE_DIR) 
 
+find_library(DIME_LIBS dime )
 
 include_directories(./include
+                      /usr/include
                       ${CV_EXT_INCLUDE_DIR}
                       ${OpenCV_INCLUDE_DIRS}
                       ${EIGEN_INCLUDE_DIR}
@@ -37,7 +39,7 @@ include_directories(./include
 link_directories(${CV_EXT_LIB_DIR}
                  ${OpenCV_LIB_DIR} 
                  ${PCL_LIBRARY_DIRS})
-     
+
 aux_source_directory( src OBJECT_RECOGNTION_SRC )
 
 add_library(object_recogntion STATIC ${OBJECT_RECOGNTION_SRC})
@@ -58,3 +60,13 @@ target_link_libraries( test_binary
                        ${PCL_LIBRARIES})
                        
 set_target_properties( test_binary PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+
+add_executable(test_dxf apps/test_dxf.cpp)
+target_link_libraries( test_dxf
+                       object_recogntion
+                       ${DIME_LIBS}
+                       ${CV_EXT_LIBS}
+                       ${OpenCV_LIBS}
+                       ${PCL_LIBRARIES})
+                       
+set_target_properties( test_dxf PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
