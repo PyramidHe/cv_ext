@@ -11,14 +11,14 @@ using namespace cv;
 
 
 static void getNormalsNonZero ( Mat &img_gray, std::vector<Point2i> &locations,
-                                std::vector< Vec3d > normals )
+                                std::vector< Vec3f > normals )
 {
 
-  const double kernel_x[3][3] = {{-1, 0, 1},
+  const float kernel_x[3][3] = {{-1, 0, 1},
                                  {-2, 0, 2},
                                  {-1, 0, 1}};
 
-  const double kernel_y[3][3] = {{-1, -2, -1},
+  const float kernel_y[3][3] = {{-1, -2, -1},
                                  {0,  0,  0},
                                  {1,  2,  1}};
 
@@ -27,7 +27,7 @@ static void getNormalsNonZero ( Mat &img_gray, std::vector<Point2i> &locations,
   for ( int i=0; i<locations.size(); i++ )
   {
     int &x=locations[i].x , &y=locations[i].y;
-    double gx = 0 , gy = 0;
+    float gx = 0 , gy = 0;
     //Gradients X and Y
     for ( int a = 0; a < 3; a++ )
     {
@@ -42,7 +42,7 @@ static void getNormalsNonZero ( Mat &img_gray, std::vector<Point2i> &locations,
     }
     if ( gx != 0 || gy != 0 ) //if both are igual to zero the point is not an edge
     {
-      normals[i]=Vec3d ( x,y,atan ( gx/gy ) ); //Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
+      normals[i]=Vec3f ( x,y,atan ( gx/gy ) ); //Nota personale: atan(gx/gy) direzione del cambiamento di intensità, -atan direzione del bordo
       size++;
     }
   }
@@ -57,7 +57,7 @@ int main ( int argc, char** argv )
   std::vector<Point2i> locations;
   findNonZero ( img,locations );
 
-  std::vector< Vec3d > normals;
+  std::vector< Vec3f > normals;
   normals.resize ( locations.size() );
   getNormalsNonZero ( img,locations,normals );
 
