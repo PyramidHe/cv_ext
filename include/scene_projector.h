@@ -92,7 +92,7 @@ public:
    * @param g_vec Rigid body transformation in SE(3)
    * 
    */
-  void setTransformation( Eigen::Matrix<double, 4, 4> &g_mat )
+  void setTransformation( const Eigen::Matrix4d &g_mat )
   {
     transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
   };
