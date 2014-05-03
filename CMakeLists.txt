@@ -53,4 +53,11 @@ target_link_libraries( test_skeleton
                        
 set_target_properties( test_skeleton PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_projector examples/test_projector.cpp)
+target_link_libraries( test_projector
+                       cv_ext
+                       ${OpenCV_LIBS})
+                       
+set_target_properties( test_projector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 endif( BUILD_EXAMPLES )

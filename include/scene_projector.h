@@ -8,11 +8,6 @@
 
 #include "conversions.h"
 
-/** TODO
- * 
- * SceneProjector : test  with distorsion coefficients!
- */
-
 namespace cv_ext
 {
 /**
@@ -42,7 +37,7 @@ public:
     if( camera_matrix.channels() != 1 || 
         camera_matrix.rows != 3 || camera_matrix.cols != 3 || 
         ( !dist_coeff.empty() && (dist_coeff.channels() != 1 ||
-          dist_coeff.rows < 4 || dist_coeff.rows != 1 )))
+          dist_coeff.rows < 4 || dist_coeff.cols != 1 )))
       throw std::invalid_argument("SceneProjector::camera_matrix or dist_coeff wrong size");
     
     if( img_width <= 0 || img_height <= 0 )
@@ -145,18 +140,22 @@ template < typename T > void SceneProjector<T> ::
   
   cv::Mat_<double>cam_mat(camera_matrix_);
   double fx = cam_mat(0,0), fy = cam_mat(1,1),
-          cx = cam_mat(0,2), cy = cam_mat(1,2);
+         cx = cam_mat(0,2), cy = cam_mat(1,2);
   
   std::vector<T> scene_pts_z;
   scene_pts_z.resize(pts_size);
   
+  // Hugly workaround to prevent OpenMP overhead issue for small data
+  if( pts_size < 50000)
+    omp_set_num_threads(1); 
+    
   if(!dist_coeff_.empty())
   {
     cv::Mat_<double>dist_coeff(dist_coeff_);
 
     double dist_k_0 = dist_coeff(0,0), dist_k_1 = dist_coeff(1,0), 
-            dist_k_2 = 0.0f, dist_k_3 = 0.0f, dist_k_4 = 0.0f, dist_k_5 = 0.0f, 
-            dist_px = dist_coeff(2,0), dist_py = dist_coeff(3,0);
+           dist_k_2 = 0.0f, dist_k_3 = 0.0f, dist_k_4 = 0.0f, dist_k_5 = 0.0f, 
+           dist_px = dist_coeff(2,0), dist_py = dist_coeff(3,0);
     if( dist_coeff.rows > 4 )
       dist_k_2 = dist_coeff(4,0);
     if( dist_coeff.rows > 5 )
@@ -169,35 +168,36 @@ template < typename T > void SceneProjector<T> ::
     #pragma omp parallel for
     for( int i = 0; i < pts_size; i++)
     {
-      const cv::Point3f &scene_pt = scene_pts[i];
+      const cv::Point3_<T> &scene_pt = scene_pts[i];
       double x = r_mat_00*scene_pt.x + r_mat_01*scene_pt.y + r_mat_02*scene_pt.z + t_0,
-              y = r_mat_10*scene_pt.x + r_mat_11*scene_pt.y + r_mat_12*scene_pt.z + t_1,
-              z = r_mat_20*scene_pt.x + r_mat_21*scene_pt.y + r_mat_22*scene_pt.z + t_2;
+             y = r_mat_10*scene_pt.x + r_mat_11*scene_pt.y + r_mat_12*scene_pt.z + t_1,
+             z = r_mat_20*scene_pt.x + r_mat_21*scene_pt.y + r_mat_22*scene_pt.z + t_2;
             
       if( z == 0 )
       {
-        img_pts[i] = cv::Point2f( -1, -1 );
+        img_pts[i] = cv::Point_<T>( -1, -1 );
         scene_pts_z[i] = -1 ;
         continue;
       }
-      x /= z; y /= z;
+      // Safer division
+      double inv_z = 1.0/z;
+      x *= inv_z; y *= inv_z;
       
       double x2_x = x * x, x2_y = y * y,
-              xyd, r2, r4, r6, kr, h_kr, delta_x, delta_y, xd, yd;
+             xyd, r2, r4, r6, kr, h_kr, delta_x, delta_y, xd, yd;
             
       r2 = x2_x + x2_y;
       r6 = r2 * ( r4 = r2 * r2 );
       
-      kr = 1.0f + dist_k_0 * r2 + dist_k_1 * r4 + dist_k_2 * r6;
-      h_kr = 1.0f/(1 + dist_k_3*r2 + dist_k_4*r4 + dist_k_5*r6);
+      kr = 1.0 + dist_k_0 * r2 + dist_k_1 * r4 + dist_k_2 * r6;
+      h_kr = 1.0/(1 + dist_k_3*r2 + dist_k_4*r4 + dist_k_5*r6);
       xyd = 2 * x * y;
-      
       delta_x = xyd * dist_px + dist_py * ( r2 + 2 * x2_x );
       delta_y = xyd * dist_py + dist_px * ( r2 + 2 * x2_y );
   
-      xd = x * kr * h_kr + delta_x, yd = y * kr + delta_y;
+      xd = x * kr * h_kr + delta_x, yd = y * kr * h_kr + delta_y;
       
-      img_pts[i] = cv::Point2f(xd * fx + cx, yd * fy + cy);
+      img_pts[i] = cv::Point_<T>(xd * fx + cx, yd * fy + cy);
       scene_pts_z[i] = z;
     }
   }
@@ -206,20 +206,22 @@ template < typename T > void SceneProjector<T> ::
     #pragma omp parallel for
     for( int i = 0; i < pts_size; i++)
     {
-      const cv::Point3f &scene_pt = scene_pts[i];
+      const cv::Point3_<T> &scene_pt = scene_pts[i];
       double x = r_mat_00*scene_pt.x + r_mat_01*scene_pt.y + r_mat_02*scene_pt.z + t_0,
              y = r_mat_10*scene_pt.x + r_mat_11*scene_pt.y + r_mat_12*scene_pt.z + t_1,
              z = r_mat_20*scene_pt.x + r_mat_21*scene_pt.y + r_mat_22*scene_pt.z + t_2;
             
       if( z == 0 )
       {
-        img_pts[i] = cv::Point2f( -1, -1 );
-        scene_pts_z[i] = -1 ;
+        img_pts[i] = cv::Point_<T>( -1, -1 );
+        scene_pts_z[i] = -1;
         continue;
       }
-      x /= z; y /= z;
+      // Safer division
+      double inv_z = 1.0/z;
+      x *= inv_z; y *= inv_z;
             
-      img_pts[i] = cv::Point2f(x * fx + cx, y * fy + cy);
+      img_pts[i] = cv::Point_<T>(x * fx + cx, y * fy + cy);
       scene_pts_z[i] = z;
     }
   }
@@ -241,17 +243,17 @@ template < typename T > void SceneProjector<T> ::
           // Occlusion
           if( scene_pts_z[i] < scene_pts_z[selected_idx] )
           {
-            img_pts[selected_idx] = cv::Point2f( -1, -1 );
+            img_pts[selected_idx] = cv::Point_<T>( -1, -1 );
             index_mask.at<int>(y,x) = i;
           }
           else
-            img_pts[i] = cv::Point2f( -1, -1 );
+            img_pts[i] = cv::Point_<T>( -1, -1 );
           
           occ_mask_.at<uchar>(y,x) = 255;
         }
       }
       else
-        img_pts[i] = cv::Point2f( -1, -1 );
+        img_pts[i] = cv::Point_<T>( -1, -1 );
     }
   }
 };
