@@ -16,7 +16,6 @@
 
 #include "debug_tools.h"
 
-
 class RasterObjectModel::CadModel 
 {
 public:
