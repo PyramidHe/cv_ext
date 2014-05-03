@@ -24,7 +24,7 @@ template < typename T > class SceneProjector
 public:
   
   /**
-   * @brief Constructor: just checks inputs
+   * @brief Constructor: just checks and stores inputs
    * 
    * @param camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
    * @param img_width Width of the image where points will be projected
@@ -54,6 +54,21 @@ public:
   };
   
   /**
+   * @brief Provide a copy of the 3 by 3 camera matrix
+   */
+  cv::Mat getCameraMatrix(){ return camera_matrix_.clone(); };
+  
+  /**
+   * @brief Provide a copy of the (4 to 8 by 1) distortion coefficients matrix
+   */
+  cv::Mat getDistorsionCoeff(){ return camera_matrix_.clone(); };
+  
+  /**
+   * @brief Provide the size (width, height) of the image where points will be projected
+   */  
+  cv::Size getImageSize(){ return cv::Size(img_width_, img_height_); }
+  
+  /**
    * @brief Set current rigid body transformation
    * 
    * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axes)
@@ -77,7 +92,7 @@ public:
    * @param g_vec Rigid body transformation in SE(3)
    * 
    */
-  void setTransformation( Eigen::Matrix<double, 4, 4> &g_mat )
+  void setTransformation( const Eigen::Matrix4d &g_mat )
   {
     transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
   };
@@ -89,16 +104,17 @@ public:
    * @param img_pts Output 3D image points: if a points is projected outside the image, 
    *                or if it is occluded, its coordinates are set to (-1, -1)
    * @param check_occlusions If this flag is set, an (approximate) check on 
-   *                         occlusions is performed
+   *                         occlusions is performed.
    */
   void projectPoints( const std::vector< cv::Point3_<T> > &scene_pts, 
                       std::vector< cv::Point_<T> > &img_pts, 
                       bool check_occlusions = false );
   
   /**
-   * @brief After calling projectPoints() with check_occlusions = true, 
+   * @brief Provide a reference to the occlusion mask.
+   *        After calling projectPoints() with check_occlusions = true, 
    *        it is possible to query the positions (i.e., an image mask)
-   *        of the occluded points, 
+   *        of the occluded points.
    * 
    * @return The (binary) image mask with highlighted the current positions of 
    *         the occlusions
