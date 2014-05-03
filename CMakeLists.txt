@@ -3,8 +3,10 @@ project( object_recogntion )
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
+set(BUILD_EXAMPLES "ON")
+
 if(NOT DEFINED CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE "Debug")
+  set(CMAKE_BUILD_TYPE "Release")
 endif(NOT DEFINED CMAKE_BUILD_TYPE) 
 
 set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
