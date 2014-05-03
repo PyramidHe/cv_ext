@@ -32,8 +32,8 @@ RasterObjectModel::RasterObjectModel() :
 {
   cad_ptr_ = boost::shared_ptr< CadModel > ( new CadModel () );
   // (Dummy) default scene projector
-  proj_ptr_ = SceneProjectorPtr( new SceneProjector( cv::Mat::eye(3, 3, cv::DataType<uchar>::type), 
-                                                     640,480));
+  proj_ptr_ = SceneProjectorPtr( new cv_ext::SceneProjector<float>( cv::Mat::eye(3, 3, cv::DataType<uchar>::type), 
+                                                            640,480));
 }
 
 bool RasterObjectModel::setDxfFile( const std::string &dxf_filename )
@@ -97,12 +97,12 @@ void RasterObjectModel::computeRaster()
   int n_entities = entity_sec->getNumEntities();
   for(int i = 0; i < n_entities; i++)
   {
-    const dimeEntity *entity = entity_sec->getEntity(i);
+    dimeEntity *entity = entity_sec->getEntity(i);
     const std::string ent_name(entity->getEntityName());
     
     if(!ent_name.compare("LINE"))
     {
-      dimeLine *line_entity = dynamic_cast<dimeLine*>(entity);
+      dimeLine *line_entity = dynamic_cast<dimeLine*>( entity );
       if( line_entity )
       {
         const dimeVec3f &c0 = line_entity->getCoords(0),

@@ -34,7 +34,7 @@ public:
   SceneProjectorPtr getSceneProjector(){ return proj_ptr_; }
   
   void setDxfUnitOfMeasure( UoM val ) { unit_meas_ = val; };
-  void setOrigOffset( float offset ){ orig_offset_ = offset; }
+  void setOrigOffset( cv::Point3f offset ){ orig_offset_ = offset; }
   void setStep( float s ){ step_ = s; };
   
   /**
@@ -60,7 +60,7 @@ private:
   void computeRaster();
   
   inline void discretizeLine( cv::Point3f &p0, cv::Point3f &p1 );
-  inline void discretizeCircleArc( cv::Point3f &center, float radius );
+  inline void discretizeCircleArc( cv::Point3f &center, float radius, float start_ang, float end_ang );
   inline void discretizeEllipseArc( cv::Point3f &center, cv::Point3f &major_axis_ep, 
                                     float minor_major_ratio, float start_ang, float end_ang );
   
