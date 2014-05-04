@@ -54,19 +54,28 @@ bool RasterObjectModel::setDxfFile( const std::string &dxf_filename )
   computeRaster();
   return true;
 }
-
-void RasterObjectModel::projectRaster( const Eigen::Matrix4d &transformation, 
+    
+void RasterObjectModel::projectRaster( const cv::Mat &r_vec, const cv::Mat &t_vec, 
                                        std::vector<cv::Point2f> &raster,
                                        bool discard_occlusions ) const
 {    
   if( discard_occlusions )
     throw std::invalid_argument("RasterObjectModel::Sorry, discard occlusion option not yet implemented");
   
-  proj_ptr_->setTransformation( transformation );
+  proj_ptr_->setTransformation( r_vec, t_vec );
   proj_ptr_->projectPoints( pts_, raster );
 }
 
-void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transformation, 
+void RasterObjectModel::projectRaster( const Eigen::Matrix4d &transformation, 
+                                       std::vector<cv::Point2f> &raster,
+                                       bool discard_occlusions ) const
+{
+  cv::Mat r_vec, t_vec;
+  cv_ext::transfMat2Exp<double>( transformation, r_vec, t_vec );
+  projectRaster( r_vec, t_vec, raster, discard_occlusions );
+}
+
+void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv::Mat &t_vec, 
                                                   std::vector<cv::Point2f> &raster,
                                                   std::vector<float> &normal_directions, 
                                                   bool discard_occlusions ) const
@@ -76,7 +85,7 @@ void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transfo
   
   std::vector<cv::Point2f> d_raster;
   
-  proj_ptr_->setTransformation( transformation );
+  proj_ptr_->setTransformation( r_vec, t_vec );
   proj_ptr_->projectPoints( pts_, raster );
   proj_ptr_->projectPoints( d_pts_, d_raster );
   
@@ -97,6 +106,16 @@ void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transfo
     else
       raster[i] = cv::Point2f(-1,-1);
   }
+}
+
+void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transformation, 
+                                                  std::vector<cv::Point2f> &raster,
+                                                  std::vector<float> &normal_directions, 
+                                                  bool discard_occlusions ) const
+{
+  cv::Mat r_vec, t_vec;
+  cv_ext::transfMat2Exp<double>( transformation, r_vec, t_vec );
+  projectRasterWithNormals( r_vec, t_vec, raster, normal_directions, discard_occlusions );
 }
 
 void RasterObjectModel::computeRaster()

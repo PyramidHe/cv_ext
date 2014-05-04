@@ -8,10 +8,12 @@ int main(int argc, char **argv)
   if( argc < 2 )
     fprintf(stderr,"Provide a DXF input file\n");
   
-//   std::string dxf_file(argv[1]);
-//   RasterObjectModel obj_model;
-//   if(!obj_model.setDxfFile(dxf_file))
-//     return -1;
+  std::string dxf_file(argv[1]);
+  RasterObjectModel obj_model;
+  if(!obj_model.setDxfFile(dxf_file))
+    return -1;
+  
+  
 //   
 //   obj_model.drawModel();
 //   

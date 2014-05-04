@@ -48,8 +48,16 @@ public:
   const std::vector<cv::Point3f> &getPoints(){ return pts_; };
   const std::vector<cv::Point3f> &getNormals() { return normals_;};
   
+  void projectRaster( const cv::Mat &r_vec, const cv::Mat &t_vec, 
+                      std::vector<cv::Point2f> &raster,
+                      bool discard_occlusions ) const;
   void projectRaster( const Eigen::Matrix4d &transformation, std::vector<cv::Point2f> &raster,
                       bool discard_occlusions = false ) const;
+                      
+  void projectRasterWithNormals( const cv::Mat &r_vec, const cv::Mat &t_vec, 
+                                 std::vector<cv::Point2f> &raster,
+                                 std::vector<float> &normal_directions, 
+                                 bool discard_occlusions ) const;          
   void projectRasterWithNormals( const Eigen::Matrix4d &transformation, 
                                     std::vector<cv::Point2f> &raster,
                                     std::vector<float> &normal_directions, 
