@@ -84,7 +84,7 @@ public:
    * @param t_vec 3 by 1 translation vector, in exponential notation (angle-axes)
    * 
    */
-  void setTransformation(cv::Mat &r_vec, cv::Mat &t_vec)
+  void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
   {
     if( r_vec.channels() != 1 || r_vec.rows != 3 || r_vec.cols != 1 || 
         t_vec.channels() != 1 || t_vec.rows != 3 || t_vec.cols != 1 )
