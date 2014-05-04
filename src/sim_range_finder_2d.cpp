@@ -4,7 +4,8 @@
 #include <omp.h>
 
 #include "sim_range_finder_2d.h"
-#include "cv_img_inspection_primitives.h"
+#include "image_inspection_primitives.h"
+#include "misc_utils.h"
 #include "quadratic_fitting.h"
 
 /** TODO
@@ -85,22 +86,6 @@ void SimRangeFinder2D::update()
     angles_[i] = ang;
 }
 
-double normalizeAngle ( double ang )
-{
-  if ( ang >= -M_PI && ang < M_PI )
-    return ang;
-
-  double multiplier = floor ( ang / ( 2*M_PI ) );
-  ang = ang - 2*M_PI*multiplier;
-  if ( ang >= M_PI )
-    ang = ang - 2*M_PI;
-
-  if ( ang < -M_PI )
-    ang = ang + 2*M_PI;
-
-  return ang;
-}
-
 boost::shared_ptr< std::vector<double> >  SimRangeFinder2D::getScanAngles()
 {
   boost::shared_ptr< std::vector<double> > angles_ptr ( new std::vector<double> ( angles_ ) );
@@ -175,7 +160,7 @@ getScan ( cv::Point position, double orientation )
 #pragma omp parallel for
   for ( int i = 0; i < n_beams; i++ )
   {
-    double ang = normalizeAngle ( angles_[i] - orientation );
+    double ang = cv_ext::normalizeAngle ( angles_[i] - orientation );
     double cos_ang = cos ( ang ), sin_ang = sin ( ang );
 
     cv::Point2d cur_p;

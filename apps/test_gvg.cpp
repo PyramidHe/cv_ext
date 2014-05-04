@@ -1,6 +1,6 @@
 #include <opencv2/opencv.hpp>
 
-#include <cv_img_inspection_primitives.h>
+#include "image_inspection_primitives.h"
 #include "sim_range_finder_2d.h"
 #include "scan_2d_proc.h"
 
