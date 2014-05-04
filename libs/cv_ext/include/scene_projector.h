@@ -1,5 +1,5 @@
-#ifndef SCENE_PROJECTOR_H
-#define SCENE_PROJECTOR_H
+#ifndef CV_EXT_SCENE_PROJECTOR_H
+#define CV_EXT_SCENE_PROJECTOR_H
 
 #include <omp.h>
 #include <stdexcept>
@@ -270,4 +270,4 @@ template < typename T > void SceneProjector<T> ::
 };
 
 };
-#endif // SCENE_PROJECTOR_H
+#endif // CV_EXT_SCENE_PROJECTOR_H

@@ -1,5 +1,5 @@
-#ifndef CV_CONVERSIONS_H
-#define CV_CONVERSIONS_H
+#ifndef CV_EXT_CONVERSIONS_H
+#define CV_EXT_CONVERSIONS_H
 
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
@@ -200,4 +200,4 @@ namespace cv_ext
   }
 }
 
-#endif // CV_CONVERSIONS_H
+#endif // CV_EXT_CONVERSIONS_H
