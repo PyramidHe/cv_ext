@@ -13,7 +13,8 @@ class RasterObjectModel
 {
 public:
   
-  typedef boost::shared_ptr< cv_ext::SceneProjector<float> > SceneProjectorPtr;
+  typedef cv_ext::SceneProjector<float> ModelProjector;
+  typedef boost::shared_ptr< ModelProjector > ModelProjectorPtr;
   
   RasterObjectModel();
   ~RasterObjectModel(){};
@@ -31,7 +32,7 @@ public:
    * @brief Get a pointer to the used projector object used to project the raster points to an
    *        image plane
    */
-  SceneProjectorPtr getSceneProjector(){ return proj_ptr_; }
+  ModelProjectorPtr getSceneProjector(){ return proj_ptr_; }
   
   void setDxfUnitOfMeasure( UoM val ) { unit_meas_ = val; };
   void setOrigOffset( cv::Point3f offset ){ orig_offset_ = offset; }
@@ -43,7 +44,7 @@ public:
    * 
    * @param projector Pointer to the projector object.
    */
-  void setSceneProjector( SceneProjectorPtr  projector ) { proj_ptr_ = projector; };
+  void setSceneProjector( ModelProjectorPtr  projector ) { proj_ptr_ = projector; };
   
   const std::vector<cv::Point3f> &getPoints(){ return pts_; };
   const std::vector<cv::Point3f> &getNormals() { return normals_;};
@@ -75,7 +76,7 @@ private:
   /* Pimpl idiom */
   class CadModel; 
   boost::shared_ptr< CadModel > cad_ptr_;
-  SceneProjectorPtr proj_ptr_;
+  ModelProjectorPtr proj_ptr_;
   std::vector<cv::Point3f> pts_;
   std::vector<cv::Point3f> normals_;
   std::vector<cv::Point3f> d_pts_;

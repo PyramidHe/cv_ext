@@ -7,13 +7,24 @@ int main(int argc, char **argv)
 {
   if( argc < 2 )
     fprintf(stderr,"Provide a DXF input file\n");
+
+  cv::Mat r_vec(cv::Mat_<double>(3,1, 0.0)),
+        t_vec(cv::Mat_<double>(3,1, 0.0));
+    
+  double fx = 517.30, fy = 516.50, 
+        cx = 318.60, cy = 255.30;
+        
+  cv::Mat camera_matrix = (cv::Mat_<double>(3,3) << fx, 0, cx, 0, fy, cy, 0, 0, 1);
+  cv::Mat dist_coeff = (cv::Mat_<double>(8,1) <<   -4.18023e-1, 5.07152440636e-1, 9.7214487e-4, 2.44e-5, -5.7843597214487474e-1, 
+                        -2e-5, 4e-6, 1e-7);
   
   std::string dxf_file(argv[1]);
   RasterObjectModel obj_model;
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
   
-  
+  RasterObjectModel::ModelProjectorPtr model_proj( new RasterObjectModel::ModelProjector( 
+    camera_matrix, 640,480, dist_coeff ));
 //   
 //   obj_model.drawModel();
 //   
