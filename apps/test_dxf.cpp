@@ -2,8 +2,33 @@
 #include <string>
 
 #include "debug_tools.h"
-
 #include "raster_object_model.h"
+
+void drawPointsWithNormals(cv::Mat &img, std::vector< cv::Point2f > &pts, 
+                           std::vector< float > &normals, int length=10 )
+{
+  float m, dx,dy;
+  cv::Point p1, p2;
+  int pts_size = pts.size();  
+  for(int i = 0; i< pts_size; i++)
+  {
+    float &xc = pts[i].x, &yc = pts[i].y;
+    
+//     m=tan(normals[i]);
+//     dx=(length*2)/sqrt(1+m*m);// length=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of normals lines
+//     dy=m*dx;
+    dx = length*cos(normals[i]);
+    dy = length*sin(normals[i]);
+    
+    p1.x = round(xc+dx/2);
+    p1.y = round(yc-dy/2);
+    p2.x = round(xc-dx/2);
+    p2.y = round(yc+dy/2);
+    
+    cv::line(img, p1, p2, cv::Scalar(0,255,0), 1, 8, 0);
+    img.at<cv::Vec3b>(round(yc),round(xc)) = cv::Vec3b(255,255,255);
+  }
+}
 
 int main(int argc, char **argv)
 {
@@ -18,11 +43,15 @@ int main(int argc, char **argv)
         
   cv::Mat camera_matrix = (cv::Mat_<double>(3,3) << fx, 0, cx, 0, fy, cy, 0, 0, 1);
   cv::Mat dist_coeff = (cv::Mat_<double>(5,1) << -1.2443582147768216e-001, 
-                        3.2200918758435065e-001,-1.3077331614450378e-003, 
-                        2.3675378418680513e-003,-3.8484928781012356e-001);
+                                                  3.2200918758435065e-001,
+                                                 -1.3077331614450378e-003, 
+                                                  2.3675378418680513e-003,
+                                                 -3.8484928781012356e-001);
   
   std::string dxf_file(argv[1]);
   RasterObjectModel obj_model;
+
+  obj_model.setStepMeters(0.003);
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
   
@@ -32,13 +61,17 @@ int main(int argc, char **argv)
   
   cv::Mat dbg_img = cv::Mat(cv::Size(2592,1944), cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
   std::vector<cv::Point2f> raster_pts;
-  obj_model.projectRaster(r_vec, t_vec, raster_pts);
+  std::vector<float> raster_normals;
   
-  for(int i = 0; i < raster_pts.size(); i++)
-  {
-    cv::Point2f p(round(raster_pts[i].x), round(raster_pts[i].y));
-    dbg_img.at<cv::Vec3b>(p.y, p.x) = cv::Vec3b( 255,0,0);
-  }
+  obj_model.projectRasterWithNormals(r_vec, t_vec, raster_pts, raster_normals);
+  
+  drawPointsWithNormals(dbg_img, raster_pts, raster_normals);
+  
+//   for(int i = 0; i < raster_pts.size(); i++)
+//   {
+//     cv::Point2f p(round(raster_pts[i].x), round(raster_pts[i].y));
+//     dbg_img.at<cv::Vec3b>(p.y, p.x) = cv::Vec3b( 255,255,255);
+//   }
   
   cv_ext::showDebugImage(dbg_img, "test_dxf");
   

@@ -99,7 +99,7 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
     {
       cv::Point2f diff(d_raster[i] - raster_pts[i]);
       if( diff.y )
-        normal_directions[i] = atan(diff.y/ diff.x );
+        normal_directions[i] = atan(diff.x/ diff.y );
       else
         normal_directions[i] = M_PI/2;
     }
@@ -176,8 +176,8 @@ void RasterObjectModel::computeRaster()
         center *= multiplier;
         center += orig_offset_;
         float radius = multiplier*arc_entity->getRadius(), 
-              s_ang = arc_entity->getStartAngle(),
-              e_ang = arc_entity->getEndAngle();
+              s_ang = M_PI*arc_entity->getStartAngle()/180,
+              e_ang = M_PI*arc_entity->getEndAngle()/180;
         discretizeCircleArc( center, radius, s_ang, e_ang );
       }
     }
@@ -196,8 +196,8 @@ void RasterObjectModel::computeRaster()
         major_axis_ep += orig_offset_;
         
         float minor_major_ratio = ellipse_entity->getMinorMajorRatio(), 
-              s_ang = ellipse_entity->getStartParam(),
-              e_ang = ellipse_entity->getEndParam();
+              s_ang = M_PI*ellipse_entity->getStartParam()/180,
+              e_ang = M_PI*ellipse_entity->getEndParam()/180;
               
         discretizeEllipseArc( center, major_axis_ep, minor_major_ratio, s_ang, e_ang );
       }
@@ -209,17 +209,19 @@ inline void RasterObjectModel::discretizeLine( cv::Point3f &p0, cv::Point3f &p1 
 {
   cv::Point3f dir = p1 - p0;
   float dist = sqrt(dir.dot(dir));
+  if(!dist)
+    return;
+    
   int n_steps = dist/step_;
   float dist_step = 1.0/n_steps;
   float eps_step = epsilon_/dist;
   
-  // Push at least the first point
-  pts_.push_back(p0);
-  d_pts_.push_back(p0 + eps_step*dir);
+//   // Push at least the first point
+//   pts_.push_back(p0);
+//   d_pts_.push_back(p0 + eps_step*dir);
   
-  for(int i = 1; i < n_steps; i++)
+  for(int i = 0; i <= n_steps; i++)
   {
-    std::cout<<i*step_<<std::endl;
     pts_.push_back(p0 + (i*dist_step)*dir);
     d_pts_.push_back(p0 + (i*dist_step + eps_step)*dir);
   }
@@ -228,20 +230,29 @@ inline void RasterObjectModel::discretizeLine( cv::Point3f &p0, cv::Point3f &p1 
 inline void RasterObjectModel::discretizeCircleArc( cv::Point3f &center, float radius,
                                                     float start_ang, float end_ang )
 {
-  float ang_step = step_/radius, ang_eps = epsilon_/radius, 
-        ang = start_ang < end_ang ? start_ang : end_ang;
-  int n_ang_step = fabs(end_ang - start_ang)/ang_step;
+  float ang_step = step_/radius, ang_eps = epsilon_/radius;
   
-  // Push at least the first point
-  cv::Point3f p(radius*cos(ang),radius*sin(ang), 0), 
-              dp(radius*cos(ang + ang_eps),radius*sin(ang + ang_eps), 0);
-  pts_.push_back(p + center);
-  d_pts_.push_back(dp + center);
-  ang += ang_step;
-  
-  for(int i = 1; i < n_ang_step; i++)
+  if(start_ang == end_ang)
+    return;
+  else if(start_ang > end_ang)
   {
-    cv::Point3f p(radius*cos(ang),radius*sin(ang), 0), 
+    float tmp_ang = start_ang;
+    start_ang = end_ang;
+    end_ang = tmp_ang;
+  }
+  float ang = start_ang;
+  int n_ang_step = (end_ang - start_ang)/ang_step;
+  
+//   // Push at least the first point
+//   cv::Point3f p(radius*cos(ang),radius*sin(ang), 0), 
+//               dp(radius*cos(ang + ang_eps),radius*sin(ang + ang_eps), 0);
+//   pts_.push_back(p + center);
+//   d_pts_.push_back(dp + center);
+//   ang += ang_step;
+  
+  for(int i = 0; i <= n_ang_step; i++)
+  {
+    cv::Point3f p (radius*cos(ang),radius*sin(ang), 0), 
                 dp(radius*cos(ang + ang_eps),radius*sin(ang + ang_eps), 0);
     pts_.push_back(p + center);
     d_pts_.push_back(dp + center);

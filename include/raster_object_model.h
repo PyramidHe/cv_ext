@@ -26,7 +26,7 @@ public:
 
   UoM getDxfUnitOfMeasure() { return unit_meas_; };
   cv::Point3f getOrigOffset(){ return orig_offset_; }
-  float getStep(){ return step_; };
+  float getStepMeters(){ return step_; };
   
   /**
    * @brief Get a pointer to the used projector object used to project the raster points to an
@@ -36,7 +36,7 @@ public:
   
   void setDxfUnitOfMeasure( UoM val ) { unit_meas_ = val; };
   void setOrigOffset( cv::Point3f offset ){ orig_offset_ = offset; }
-  void setMetersStep( float s ){ step_ = s; };
+  void setStepMeters( float s ){ step_ = s; };
   
   /**
    * @brief Provide a pointer to the projector object used to project the raster points to an
@@ -82,8 +82,8 @@ private:
   std::vector<cv::Point3f> d_pts_;
   UoM unit_meas_;
   cv::Point3f orig_offset_;
-  float step_;
-  float epsilon_;
+  double step_;
+  double epsilon_;
 };
 
 #endif // RASTER_OBJECT_MODEL_H
