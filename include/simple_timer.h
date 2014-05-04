@@ -1,5 +1,5 @@
-#ifndef _SIMPLE_TIMER_H_
-#define _SIMPLE_TIMER_H_
+#ifndef CV_EXT_SIMPLE_TIMER_H
+#define SIMPLE_TIMER_H
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -43,4 +43,4 @@ private:
 };
 }
 
-#endif
+#endif // CV_EXT_SIMPLE_TIMER_H
