@@ -78,7 +78,25 @@ void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transfo
   
   proj_ptr_->setTransformation( transformation );
   proj_ptr_->projectPoints( pts_, raster );
-  proj_ptr_->projectPoints( d_pts_, d_raster );  
+  proj_ptr_->projectPoints( d_pts_, d_raster );
+  
+  int pts_size = pts_.size();
+  normal_directions.resize(pts_size);
+  
+  for( int i = 0; i < pts_size; i++)
+  {
+    // Check if the point has been correclty projected inside the image
+    if( raster[i].x != -1 && d_raster[i].x != -1)
+    {
+      cv::Point2f diff(d_raster[i] - raster[i]);
+      if( diff.y )
+        normal_directions[i] = atan(diff.y/ diff.x );
+      else
+        normal_directions[i] = M_PI/2;
+    }
+    else
+      raster[i] = cv::Point2f(-1,-1);
+  }
 }
 
 void RasterObjectModel::computeRaster()
@@ -161,6 +179,8 @@ void RasterObjectModel::computeRaster()
         float minor_major_ratio = ellipse_entity->getMinorMajorRatio(), 
               s_ang = ellipse_entity->getStartParam(),
               e_ang = ellipse_entity->getEndParam();
+              
+        discretizeEllipseArc( center, major_axis_ep, minor_major_ratio, s_ang, e_ang );
       }
     }
   }
@@ -211,7 +231,7 @@ inline void RasterObjectModel::discretizeEllipseArc( cv::Point3f &center, cv::Po
                                                      float minor_major_ratio, float start_ang, float end_ang )
 {
 
-  // Implement me!!!
+  throw "RasterObjectModel::discretizeEllipseArc() Implement me!!";
   
 // int ModelEntityEllipseArc::ComputeRaster(vector<Vector3>* raster, int startindex, double scale)
 // {
