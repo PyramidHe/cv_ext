@@ -1,5 +1,5 @@
-#ifndef CV_INTERPOLATIONS_H
-#define CV_INTERPOLATIONS_H
+#ifndef CV_EXT_INTERPOLATIONS_H
+#define CV_EXT_INTERPOLATIONS_H
 
 #include <cmath>
 #include <opencv2/opencv.hpp>
@@ -55,4 +55,4 @@ template <typename T> inline float bicubicInterp ( const cv::Mat &img, float x, 
 };
 }
 
-#endif // CVINTERPOLATIONS_H
+#endif // CV_EXT_INTERPOLATIONS_H
