@@ -1,5 +1,5 @@
-#ifndef SCENE_PROJECTOR_H
-#define SCENE_PROJECTOR_H
+#ifndef CV_EXT_SCENE_PROJECTOR_H
+#define CV_EXT_SCENE_PROJECTOR_H
 
 #include <omp.h>
 #include <stdexcept>
@@ -84,7 +84,7 @@ public:
    * @param t_vec 3 by 1 translation vector, in exponential notation (angle-axes)
    * 
    */
-  void setTransformation(cv::Mat &r_vec, cv::Mat &t_vec)
+  void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
   {
     if( r_vec.channels() != 1 || r_vec.rows != 3 || r_vec.cols != 1 || 
         t_vec.channels() != 1 || t_vec.rows != 3 || t_vec.cols != 1 )
@@ -270,4 +270,4 @@ template < typename T > void SceneProjector<T> ::
 };
 
 };
-#endif // SCENE_PROJECTOR_H
+#endif // CV_EXT_SCENE_PROJECTOR_H

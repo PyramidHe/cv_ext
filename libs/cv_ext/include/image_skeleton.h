@@ -1,5 +1,5 @@
-#ifndef CV_IMG_SKELETON_H
-#define CV_IMG_SKELETON_H
+#ifndef CV_EXT_IMAGE_SKELETON_H
+#define CV_EXT_IMAGE_SKELETON_H
 
 #include <opencv2/opencv.hpp>
 
@@ -38,4 +38,4 @@ void graphExtraction( cv::Mat &skeleton, std::vector<cv::Point2f> &nodes,
 
 }
 
-#endif // CV_IMG_SKELETON_H
+#endif // CV_EXT_IMAGE_SKELETON_H
