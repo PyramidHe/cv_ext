@@ -32,11 +32,11 @@ public:
    * @brief Get a pointer to the used projector object used to project the raster points to an
    *        image plane
    */
-  ModelProjectorPtr getSceneProjector(){ return proj_ptr_; }
+  ModelProjectorPtr getProjector(){ return proj_ptr_; }
   
   void setDxfUnitOfMeasure( UoM val ) { unit_meas_ = val; };
   void setOrigOffset( cv::Point3f offset ){ orig_offset_ = offset; }
-  void setStep( float s ){ step_ = s; };
+  void setMetersStep( float s ){ step_ = s; };
   
   /**
    * @brief Provide a pointer to the projector object used to project the raster points to an
@@ -44,23 +44,23 @@ public:
    * 
    * @param projector Pointer to the projector object.
    */
-  void setSceneProjector( ModelProjectorPtr  projector ) { proj_ptr_ = projector; };
+  void setProjector( ModelProjectorPtr  projector ) { proj_ptr_ = projector; };
   
   const std::vector<cv::Point3f> &getPoints(){ return pts_; };
   const std::vector<cv::Point3f> &getNormals() { return normals_;};
   
   void projectRaster( const cv::Mat &r_vec, const cv::Mat &t_vec, 
-                      std::vector<cv::Point2f> &raster,
-                      bool discard_occlusions ) const;
-  void projectRaster( const Eigen::Matrix4d &transformation, std::vector<cv::Point2f> &raster,
+                      std::vector<cv::Point2f> &raster_pts,
+                      bool discard_occlusions = false ) const;
+  void projectRaster( const Eigen::Matrix4d &transformation, std::vector<cv::Point2f> &raster_pts,
                       bool discard_occlusions = false ) const;
                       
   void projectRasterWithNormals( const cv::Mat &r_vec, const cv::Mat &t_vec, 
-                                 std::vector<cv::Point2f> &raster,
+                                 std::vector<cv::Point2f> &raster_pts,
                                  std::vector<float> &normal_directions, 
-                                 bool discard_occlusions ) const;          
+                                 bool discard_occlusions = false ) const;          
   void projectRasterWithNormals( const Eigen::Matrix4d &transformation, 
-                                    std::vector<cv::Point2f> &raster,
+                                    std::vector<cv::Point2f> &raster_pts,
                                     std::vector<float> &normal_directions, 
                                     bool discard_occlusions = false ) const;
                                     

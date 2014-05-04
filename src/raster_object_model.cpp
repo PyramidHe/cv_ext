@@ -56,27 +56,27 @@ bool RasterObjectModel::setDxfFile( const std::string &dxf_filename )
 }
     
 void RasterObjectModel::projectRaster( const cv::Mat &r_vec, const cv::Mat &t_vec, 
-                                       std::vector<cv::Point2f> &raster,
+                                       std::vector<cv::Point2f> &raster_pts,
                                        bool discard_occlusions ) const
 {    
   if( discard_occlusions )
     throw std::invalid_argument("RasterObjectModel::Sorry, discard occlusion option not yet implemented");
   
   proj_ptr_->setTransformation( r_vec, t_vec );
-  proj_ptr_->projectPoints( pts_, raster );
+  proj_ptr_->projectPoints( pts_, raster_pts );
 }
 
 void RasterObjectModel::projectRaster( const Eigen::Matrix4d &transformation, 
-                                       std::vector<cv::Point2f> &raster,
+                                       std::vector<cv::Point2f> &raster_pts,
                                        bool discard_occlusions ) const
 {
   cv::Mat r_vec, t_vec;
   cv_ext::transfMat2Exp<double>( transformation, r_vec, t_vec );
-  projectRaster( r_vec, t_vec, raster, discard_occlusions );
+  projectRaster( r_vec, t_vec, raster_pts, discard_occlusions );
 }
 
 void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv::Mat &t_vec, 
-                                                  std::vector<cv::Point2f> &raster,
+                                                  std::vector<cv::Point2f> &raster_pts,
                                                   std::vector<float> &normal_directions, 
                                                   bool discard_occlusions ) const
 {
@@ -86,7 +86,7 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
   std::vector<cv::Point2f> d_raster;
   
   proj_ptr_->setTransformation( r_vec, t_vec );
-  proj_ptr_->projectPoints( pts_, raster );
+  proj_ptr_->projectPoints( pts_, raster_pts );
   proj_ptr_->projectPoints( d_pts_, d_raster );
   
   int pts_size = pts_.size();
@@ -95,27 +95,27 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
   for( int i = 0; i < pts_size; i++)
   {
     // Check if the point has been correclty projected inside the image
-    if( raster[i].x != -1 && d_raster[i].x != -1)
+    if( raster_pts[i].x != -1 && d_raster[i].x != -1)
     {
-      cv::Point2f diff(d_raster[i] - raster[i]);
+      cv::Point2f diff(d_raster[i] - raster_pts[i]);
       if( diff.y )
         normal_directions[i] = atan(diff.y/ diff.x );
       else
         normal_directions[i] = M_PI/2;
     }
     else
-      raster[i] = cv::Point2f(-1,-1);
+      raster_pts[i] = cv::Point2f(-1,-1);
   }
 }
 
 void RasterObjectModel::projectRasterWithNormals( const Eigen::Matrix4d &transformation, 
-                                                  std::vector<cv::Point2f> &raster,
+                                                  std::vector<cv::Point2f> &raster_pts,
                                                   std::vector<float> &normal_directions, 
                                                   bool discard_occlusions ) const
 {
   cv::Mat r_vec, t_vec;
   cv_ext::transfMat2Exp<double>( transformation, r_vec, t_vec );
-  projectRasterWithNormals( r_vec, t_vec, raster, normal_directions, discard_occlusions );
+  projectRasterWithNormals( r_vec, t_vec, raster_pts, normal_directions, discard_occlusions );
 }
 
 void RasterObjectModel::computeRaster()
@@ -208,17 +208,20 @@ void RasterObjectModel::computeRaster()
 inline void RasterObjectModel::discretizeLine( cv::Point3f &p0, cv::Point3f &p1 )
 {
   cv::Point3f dir = p1 - p0;
-  float dist = sqrt(p0.dot(p1));
-
+  float dist = sqrt(dir.dot(dir));
   int n_steps = dist/step_;
+  float dist_step = 1.0/n_steps;
+  float eps_step = epsilon_/dist;
+  
   // Push at least the first point
   pts_.push_back(p0);
-  d_pts_.push_back(p0 + epsilon_*dir);
+  d_pts_.push_back(p0 + eps_step*dir);
   
   for(int i = 1; i < n_steps; i++)
   {
-    pts_.push_back(p0 + (i*step_)*dir);
-    d_pts_.push_back(p0 + (i*step_ + epsilon_)*dir);
+    std::cout<<i*step_<<std::endl;
+    pts_.push_back(p0 + (i*dist_step)*dir);
+    d_pts_.push_back(p0 + (i*dist_step + eps_step)*dir);
   }
 }
 
