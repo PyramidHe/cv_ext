@@ -51,7 +51,11 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d
     yc = (y1+y2)/2;
 
     /*Line direction*/
-    m = atan(-1/((y2-y1)/(x2-x1)));
+    double cos_ang = x2-x1, sin_ang = y2-y1;
+    if( sin_ang )
+      m = atan(cos_ang/sin_ang);
+    else
+      m = M_PI/2;
 
     pwn[i] = Vec3d(xc,yc,m);
   }
