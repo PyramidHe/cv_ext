@@ -32,7 +32,8 @@ public:
                   const cv::Mat &dist_coeff = cv::Mat() ) :
     img_width_(img_width), img_height_(img_height),
     r_vec_(cv::Mat_<double>(3,1, 0.0)),
-    t_vec_(cv::Mat_<double>(3,1, 0.0))
+    t_vec_(cv::Mat_<double>(3,1, 0.0)),
+    parallelism_enabled_(false)
   {
     if( camera_matrix.channels() != 1 || 
         camera_matrix.rows != 3 || camera_matrix.cols != 3 || 
@@ -62,6 +63,19 @@ public:
    * @brief Provide the size (width, height) of the image where points will be projected
    */  
   cv::Size getImageSize(){ return cv::Size(img_width_, img_height_); }
+  
+  /**
+   * @brief Enable/disable parallelism for the projected algorithm
+   * 
+   * @param enable If true, projection algorithm is run in a parallel region,
+   *               otherwise it is run as a single thread
+   */
+  void enableParallelism( bool enable ){ parallelism_enabled_ = enable; };
+  
+  /**
+   * @brief Return true is the projection algorithm is run in a parallel region
+   */
+  bool isParallelismEnabled(){ return parallelism_enabled_; };
   
   /**
    * @brief Set current rigid body transformation
@@ -121,6 +135,7 @@ private:
   int img_width_, img_height_;
   cv::Mat r_vec_, t_vec_;
   cv::Mat occ_mask_;
+  bool parallelism_enabled_;
 };
 
 template < typename T > void SceneProjector<T> :: 
@@ -144,10 +159,6 @@ template < typename T > void SceneProjector<T> ::
   
   std::vector<T> scene_pts_z;
   scene_pts_z.resize(pts_size);
-  
-  // Hugly workaround to prevent OpenMP overhead issue for small data
-  if( pts_size < 50000)
-    omp_set_num_threads(1); 
     
   if(!dist_coeff_.empty())
   {
@@ -165,7 +176,7 @@ template < typename T > void SceneProjector<T> ::
     if( dist_coeff.rows > 7 )
       dist_k_5 = dist_coeff(7,0);
     
-    #pragma omp parallel for
+    #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
     {
       const cv::Point3_<T> &scene_pt = scene_pts[i];
@@ -203,7 +214,7 @@ template < typename T > void SceneProjector<T> ::
   }
   else
   {
-    #pragma omp parallel for
+    #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
     {
       const cv::Point3_<T> &scene_pt = scene_pts[i];
