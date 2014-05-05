@@ -52,10 +52,10 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d
 
     /*Line direction*/
     double cos_ang = x2-x1, sin_ang = y2-y1;
-    if( sin_ang )
-      m = atan(cos_ang/sin_ang);
+    if( cos_ang )
+      m = atan(sin_ang/cos_ang);
     else
-      m = M_PI/2;
+      m = 0;
 
     pwn[i] = Vec3d(xc,yc,m);
   }
@@ -71,14 +71,13 @@ void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int length=10 )
   {
     double &xc = pwn[i][0], &yc = pwn[i][1];
     
-    m=tan(pwn[i][2]);
-    dx=(length*2)/sqrt(1+m*m);// length=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of normales lines
-    dy=m*dx;
+    dx = length*cos(pwn[i][2]);
+    dy = length*sin(pwn[i][2]);
     
-    p1.x = xc-dx/2;
-    p1.y = yc-dy/2;
-    p2.x = xc+dx/2;
-    p2.y = yc+dy/2;
+    p1.x = round(xc-dx/2);
+    p1.y = round(yc-dy/2);
+    p2.x = round(xc+dx/2);
+    p2.y = round(yc+dy/2);
     
     line(img, p1, p2, Scalar(0,255,0), 1, 8, 0);
   }

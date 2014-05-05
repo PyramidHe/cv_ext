@@ -16,6 +16,10 @@
 
 #include "debug_tools.h"
 
+/* TODO
+ * 
+ * Implement discretizeEllipseArc() (and actually function for the other entities)
+ */
 class RasterObjectModel::CadModel 
 {
 public:
@@ -83,11 +87,11 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
   if( discard_occlusions )
     throw std::invalid_argument("RasterObjectModel::Sorry, discard occlusion option not yet implemented");
   
-  std::vector<cv::Point2f> d_raster;
+  std::vector<cv::Point2f> d_raster_pts;
   
   proj_ptr_->setTransformation( r_vec, t_vec );
   proj_ptr_->projectPoints( pts_, raster_pts );
-  proj_ptr_->projectPoints( d_pts_, d_raster );
+  proj_ptr_->projectPoints( d_pts_, d_raster_pts );
   
   int pts_size = pts_.size();
   normal_directions.resize(pts_size);
@@ -95,13 +99,18 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
   for( int i = 0; i < pts_size; i++)
   {
     // Check if the point has been correclty projected inside the image
-    if( raster_pts[i].x != -1 && d_raster[i].x != -1)
+    if( raster_pts[i].x != -1 && d_raster_pts[i].x != -1)
     {
-      cv::Point2f diff(d_raster[i] - raster_pts[i]);
-      if( diff.y )
-        normal_directions[i] = atan(diff.x/ diff.y );
+      cv::Point2f diff(d_raster_pts[i] - raster_pts[i]);
+      if( diff.x )
+      {
+        float n_dir = atan( diff.y/diff.x ) + M_PI/2;
+        if( n_dir > M_PI/2 )
+          n_dir -= M_PI;
+        normal_directions[i] = n_dir;
+      }
       else
-        normal_directions[i] = M_PI/2;
+        normal_directions[i] = 0;
     }
     else
       raster_pts[i] = cv::Point2f(-1,-1);
@@ -223,7 +232,7 @@ inline void RasterObjectModel::discretizeLine( cv::Point3f &p0, cv::Point3f &p1 
   for(int i = 0; i <= n_steps; i++)
   {
     pts_.push_back(p0 + (i*dist_step)*dir);
-    d_pts_.push_back(p0 + (i*dist_step + eps_step)*dir);
+    d_pts_.push_back(p0 + (i*(dist_step + eps_step))*dir);
   }
 }
 

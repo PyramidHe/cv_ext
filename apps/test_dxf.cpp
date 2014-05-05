@@ -14,15 +14,12 @@ void drawPointsWithNormals(cv::Mat &img, std::vector< cv::Point2f > &pts,
   {
     float &xc = pts[i].x, &yc = pts[i].y;
     
-//     m=tan(normals[i]);
-//     dx=(length*2)/sqrt(1+m*m);// length=sqrt(dx^2+dy^2) where dy=tan(alfa)*dx, to get a fix length of normals lines
-//     dy=m*dx;
     dx = length*cos(normals[i]);
     dy = length*sin(normals[i]);
     
-    p1.x = round(xc+dx/2);
+    p1.x = round(xc-dx/2);
     p1.y = round(yc-dy/2);
-    p2.x = round(xc-dx/2);
+    p2.x = round(xc+dx/2);
     p2.y = round(yc+dy/2);
     
     cv::line(img, p1, p2, cv::Scalar(0,255,0), 1, 8, 0);
