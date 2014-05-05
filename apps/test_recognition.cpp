@@ -52,15 +52,14 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d
 
     /*Line direction*/
     double cos_ang = x2-x1, sin_ang = y2-y1;
-    if( cos_ang )
-      m = atan(sin_ang/cos_ang);
+    if( sin_ang )
+      m = -atan(cos_ang/sin_ang);
     else
-      m = 0;
+      m = -M_PI/2;
 
     pwn[i] = Vec3d(xc,yc,m);
   }
 }
-
 
 void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int length=10 )
 {
@@ -115,10 +114,11 @@ int main(int argc, char** argv)
   }
 
 
-  drawSegments(segments_img, segments );
 
   std::vector< Vec3d > pwn;
   extractPointsWithNormals(segments, pwn );
+  
+  drawSegments(segments_img, segments );
   drawPointsWithNormals(segments_img, pwn );
 
 

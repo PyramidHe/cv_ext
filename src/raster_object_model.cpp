@@ -102,15 +102,10 @@ void RasterObjectModel::projectRasterWithNormals( const cv::Mat &r_vec, const cv
     if( raster_pts[i].x != -1 && d_raster_pts[i].x != -1)
     {
       cv::Point2f diff(d_raster_pts[i] - raster_pts[i]);
-      if( diff.x )
-      {
-        float n_dir = atan( diff.y/diff.x ) + M_PI/2;
-        if( n_dir > M_PI/2 )
-          n_dir -= M_PI;
-        normal_directions[i] = n_dir;
-      }
+      if( diff.y )
+        normal_directions[i] = -atan( diff.x/diff.y );
       else
-        normal_directions[i] = 0;
+        normal_directions[i] = -M_PI/2;
     }
     else
       raster_pts[i] = cv::Point2f(-1,-1);

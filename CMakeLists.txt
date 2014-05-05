@@ -53,6 +53,7 @@ target_link_libraries( test_recognition
                        ${CV_EXT_LIBS}
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES})
+set_target_properties( test_recognition PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
                        
 add_executable(test_binary apps/test_binary.cpp)
 target_link_libraries( test_binary
@@ -60,7 +61,6 @@ target_link_libraries( test_binary
                        ${CV_EXT_LIBS}
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES})
-                       
 set_target_properties( test_binary PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
 add_executable(test_dxf apps/test_dxf.cpp)
@@ -70,5 +70,4 @@ target_link_libraries( test_dxf
                        ${CV_EXT_LIBS}
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES})
-                       
 set_target_properties( test_dxf PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
