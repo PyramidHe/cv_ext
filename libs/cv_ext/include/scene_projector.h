@@ -14,7 +14,7 @@ namespace cv_ext
   * @brief Template utility class used for perspective projection (it can deals with occlusions). 
   *        The template types _TPoint3D and _TPoint2D represents the 3D scene points and 
   *        2D projected points types (i.e., XXX ). The should have x and y (and z for _TPoint3D) 
-  *        fileds.
+  *        fields, and basic constructor like _TPoint3D(T _x, T _y, T _z)
   */
 template < typename _TPoint3D, typename _TPoint2D > class SceneProjector
 {
