@@ -259,8 +259,8 @@ template< typename T > boost::shared_ptr< std::vector<cv::Point2f> >
   cv::Mat r_vec, t_vec;
   cv_ext::transfMat2Exp<double>(transformation, r_vec, t_vec );
   
-  cv_ext::SceneProjector<float> scene_projector(cv_cam_mat, org_opencv_cloud_mat_.cols, 
-                                                org_opencv_cloud_mat_.rows );
+  cv_ext::SceneProjector<cv::Point3f, cv::Point2f > scene_projector(cv_cam_mat, org_opencv_cloud_mat_.cols, 
+                                                                    org_opencv_cloud_mat_.rows );
   scene_projector.setTransformation( r_vec, t_vec );
   
   if( !cloud_mask.empty() )
