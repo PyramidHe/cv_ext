@@ -1,5 +1,5 @@
-#ifndef IMAGESTATISTICS_H
-#define IMAGESTATISTICS_H
+#ifndef CV_EXT_IMAGE_STATISTICS_H
+#define CV_EXT_IMAGE_STATISTICS_H
 
 #include <boost/shared_ptr.hpp>
 #include <vector>
@@ -93,4 +93,4 @@ private:
 };
 }
 
-#endif // IMAGESTATISTICS_H
+#endif // CV_EXT_IMAGE_STATISTICS_H
