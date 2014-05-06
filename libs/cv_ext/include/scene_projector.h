@@ -12,9 +12,11 @@ namespace cv_ext
 {
 /**
   * @brief Template utility class used for perspective projection (it can deals with occlusions). 
-  *        The template T is the 2D and 3D points type (i.e., float or double)
+  *        The template types _TPoint3D and _TPoint2D represents the 3D scene points and 
+  *        2D projected points types (i.e., XXX ). The should have x and y (and z for _TPoint3D) 
+  *        fileds.
   */
-template < typename T > class SceneProjector
+template < typename _TPoint3D, typename _TPoint2D > class SceneProjector
 {
 public:
   
@@ -115,8 +117,8 @@ public:
    * @param check_occlusions If this flag is set, an (approximate) check on 
    *                         occlusions is performed.
    */
-  void projectPoints( const std::vector< cv::Point3_<T> > &scene_pts, 
-                      std::vector< cv::Point_<T> > &img_pts, 
+  void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
+                      std::vector< _TPoint2D > &img_pts, 
                       bool check_occlusions = false );
   
   /**
@@ -138,9 +140,9 @@ private:
   bool parallelism_enabled_;
 };
 
-template < typename T > void SceneProjector<T> :: 
-  projectPoints( const std::vector< cv::Point3_<T> > &scene_pts, 
-                  std::vector< cv::Point_<T> > &img_pts, 
+template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3D, _TPoint2D > :: 
+  projectPoints( const std::vector< _TPoint3D > &scene_pts, 
+                  std::vector< _TPoint2D > &img_pts, 
                   bool check_occlusions )
 { 
   cv::Mat_<double>tmp_r_vec(r_vec_), r_mat, t(t_vec_);
@@ -157,7 +159,7 @@ template < typename T > void SceneProjector<T> ::
   double fx = cam_mat(0,0), fy = cam_mat(1,1),
          cx = cam_mat(0,2), cy = cam_mat(1,2);
   
-  std::vector<T> scene_pts_z;
+  std::vector<double> scene_pts_z;
   scene_pts_z.resize(pts_size);
     
   if(!dist_coeff_.empty())
@@ -179,14 +181,14 @@ template < typename T > void SceneProjector<T> ::
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
     {
-      const cv::Point3_<T> &scene_pt = scene_pts[i];
+      const _TPoint3D &scene_pt = scene_pts[i];
       double x = r_mat_00*scene_pt.x + r_mat_01*scene_pt.y + r_mat_02*scene_pt.z + t_0,
              y = r_mat_10*scene_pt.x + r_mat_11*scene_pt.y + r_mat_12*scene_pt.z + t_1,
              z = r_mat_20*scene_pt.x + r_mat_21*scene_pt.y + r_mat_22*scene_pt.z + t_2;
             
       if( z == 0 )
       {
-        img_pts[i] = cv::Point_<T>( -1, -1 );
+        img_pts[i] = _TPoint2D( -1, -1 );
         scene_pts_z[i] = -1 ;
         continue;
       }
@@ -208,7 +210,7 @@ template < typename T > void SceneProjector<T> ::
   
       xd = x * kr * h_kr + delta_x, yd = y * kr * h_kr + delta_y;
       
-      img_pts[i] = cv::Point_<T>(xd * fx + cx, yd * fy + cy);
+      img_pts[i] = _TPoint2D(xd * fx + cx, yd * fy + cy);
       scene_pts_z[i] = z;
     }
   }
@@ -217,14 +219,14 @@ template < typename T > void SceneProjector<T> ::
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
     {
-      const cv::Point3_<T> &scene_pt = scene_pts[i];
+      const _TPoint3D &scene_pt = scene_pts[i];
       double x = r_mat_00*scene_pt.x + r_mat_01*scene_pt.y + r_mat_02*scene_pt.z + t_0,
              y = r_mat_10*scene_pt.x + r_mat_11*scene_pt.y + r_mat_12*scene_pt.z + t_1,
              z = r_mat_20*scene_pt.x + r_mat_21*scene_pt.y + r_mat_22*scene_pt.z + t_2;
             
       if( z == 0 )
       {
-        img_pts[i] = cv::Point_<T>( -1, -1 );
+        img_pts[i] = _TPoint2D( -1, -1 );
         scene_pts_z[i] = -1;
         continue;
       }
@@ -232,7 +234,7 @@ template < typename T > void SceneProjector<T> ::
       double inv_z = 1.0/z;
       x *= inv_z; y *= inv_z;
             
-      img_pts[i] = cv::Point_<T>(x * fx + cx, y * fy + cy);
+      img_pts[i] = _TPoint2D(x * fx + cx, y * fy + cy);
       scene_pts_z[i] = z;
     }
   }
@@ -254,17 +256,17 @@ template < typename T > void SceneProjector<T> ::
           // Occlusion
           if( scene_pts_z[i] < scene_pts_z[selected_idx] )
           {
-            img_pts[selected_idx] = cv::Point_<T>( -1, -1 );
+            img_pts[selected_idx] = _TPoint2D( -1, -1 );
             index_mask.at<int>(y,x) = i;
           }
           else
-            img_pts[i] = cv::Point_<T>( -1, -1 );
+            img_pts[i] = _TPoint2D( -1, -1 );
           
           occ_mask_.at<uchar>(y,x) = 255;
         }
       }
       else
-        img_pts[i] = cv::Point_<T>( -1, -1 );
+        img_pts[i] = _TPoint2D( -1, -1 );
     }
   }
 };
