@@ -2,35 +2,8 @@
 #include <string>
 
 #include "debug_tools.h"
+#include "drawing_functions.h"
 #include "raster_object_model.h"
-
-void drawPointsWithNormals(cv::Mat &img, std::vector< cv::Point2f > &pts, 
-                           std::vector< float > &normals, int length=10 )
-{
-  float m, dx,dy;
-  cv::Point p1, p2;
-  int pts_size = pts.size(), width = img.cols, height = img.rows;  
-  for(int i = 0; i< pts_size; i++)
-  {
-    float &xc = pts[i].x, &yc = pts[i].y;
-    
-    dx = length*cos(normals[i]);
-    dy = length*sin(normals[i]);
-    
-    p1.x = round(xc-dx/2);
-    p1.y = round(yc-dy/2);
-    p2.x = round(xc+dx/2);
-    p2.y = round(yc+dy/2);
-
-    if( p1.x >= 0 && p1.y >= 0 && p2.x >= 0 && p2.y >= 0 &&
-        p1.x < width && p1.y < height && p2.x < width && p2.y < height )
-    {
-  
-      cv::line(img, p1, p2, cv::Scalar(0,255,0), 1, 8, 0);
-      img.at<cv::Vec3b>(round(yc),round(xc)) = cv::Vec3b(255,255,255);
-    }
-  }
-}
 
 int main(int argc, char **argv)
 {
@@ -79,7 +52,7 @@ int main(int argc, char **argv)
   {
     cv::Mat dbg_img = cv::Mat(cv::Size(2592,1944), cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
     obj_model.projectRasterWithNormals(r_vec, t_vec, raster_pts, raster_normals);
-    drawPointsWithNormals(dbg_img, raster_pts, raster_normals);
+    drawPointsWithNormals< cv::Point2f, float >(dbg_img, raster_pts, raster_normals);
     cv::imshow("test_dxf", dbg_img);
     
     int key = cv::waitKey();

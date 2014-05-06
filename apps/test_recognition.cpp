@@ -5,6 +5,7 @@
 #include <opencv2/opencv.hpp>
 
 #include "debug_tools.h"
+#include "drawing_functions.h"
 
 extern "C"
 {
@@ -15,70 +16,31 @@ extern "C"
 using namespace cv;
 
 
-void drawSegments(Mat &img, std::vector< Vec4d > &segments )
-{
-  Point2i pt1, pt2;
-  int seg_size = segments.size();
-
-  for(int i = 0; i < seg_size; i++)
-  {
-    Vec4d &s = segments[i];
-    pt1 = Point2i(round(s[0]),round(s[1]));
-    pt2 = Point2i(round(s[2]),round(s[3]));
-
-    if(img.channels() == 3)
-    {
-      line(img, pt1, pt2, CV_RGB( 255,0,255 ), 2);
-    }
-    else
-      line(img, pt1, pt2, CV_RGB( 255,255,255 ), 2);
-  }
-}
-
-void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector< Vec3d > &pwn )
+void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector<cv::Point2f> &pts, 
+                              std::vector<float> &normals )
 {
   double m, xc, yc;
   int seg_size = segments.size();
-  pwn.resize(seg_size);
+  pts.resize(seg_size);
+  normals.resize(seg_size);
+  
   for(int i = 0; i < seg_size; i++)
   {
     
     double &x1 = segments[i][0], &y1 = segments[i][1],
            &x2 = segments[i][2], &y2 = segments[i][3];
     
-    /*center of the line*/
-    xc = (x1+x2)/2;
-    yc = (y1+y2)/2;
+    // center of the line
+    pts[i] = cv::Point2f((x1+x2)/2, (y1+y2)/2);
 
-    /*Line direction*/
+    // Normal direction
     double cos_ang = x2-x1, sin_ang = y2-y1;
     if( sin_ang )
       m = -atan(cos_ang/sin_ang);
     else
       m = -M_PI/2;
 
-    pwn[i] = Vec3d(xc,yc,m);
-  }
-}
-
-void drawPointsWithNormals(Mat &img, std::vector< Vec3d > &pwn, int length=10 )
-{
-  double m, dx,dy;
-  Point p1, p2;
-  int pwn_size = pwn.size();  
-  for(int i = 0; i< pwn_size; i++)
-  {
-    double &xc = pwn[i][0], &yc = pwn[i][1];
-    
-    dx = length*cos(pwn[i][2]);
-    dy = length*sin(pwn[i][2]);
-    
-    p1.x = round(xc-dx/2);
-    p1.y = round(yc-dy/2);
-    p2.x = round(xc+dx/2);
-    p2.y = round(yc+dy/2);
-    
-    line(img, p1, p2, Scalar(0,255,0), 1, 8, 0);
+    normals[i] = m;
   }
 }
 
@@ -114,13 +76,12 @@ int main(int argc, char** argv)
   }
 
 
-
-  std::vector< Vec3d > pwn;
-  extractPointsWithNormals(segments, pwn );
+  std::vector<cv::Point2f> pts;
+  std::vector<float> normals;
   
-  drawSegments(segments_img, segments );
-  drawPointsWithNormals(segments_img, pwn );
-
+  extractPointsWithNormals(segments, pts, normals );
+  drawSegments< cv::Vec4d >(segments_img, segments );
+  drawPointsWithNormals< cv::Point2f, float >(segments_img, pts, normals );
 
   cv_ext::showDebugImage(segments_img, "Segments");
 
@@ -129,21 +90,3 @@ int main(int argc, char** argv)
 
   return 0;
 }
-
-// camera:
-//    Intrinsics: !!opencv-matrix
-//       rows: 3
-//       cols: 3
-//       dt: d
-//       data: [ 3.7836102046931178e+003, 0., 1.3511979719904882e+003, 0.,
-//           3.7897374966115935e+003, 1.0490633089191706e+003, 0., 0., 1. ]
-//    Distortion: !!opencv-matrix
-//       rows: 1
-//       cols: 5
-//       dt: d
-//       data: [ -1.2443582147768216e-001, 3.2200918758435065e-001,
-//           -1.3077331614450378e-003, 2.3675378418680513e-003,
-//           -3.8484928781012356e-001 ]
-//
-
-
