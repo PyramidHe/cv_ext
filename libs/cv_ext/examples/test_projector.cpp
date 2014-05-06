@@ -3,13 +3,15 @@
 
 int main(int argc, char** argv)
 {
-  typedef double point_type;
+  typedef double point_3Dtype;
+  typedef float point_2Dtype;
 
   int num_samples = 1000;  
   if( argc > 1)
     num_samples = atoi(argv[1]);
 
-  std::cout<<"Using "<<num_samples<<" sample points, precision "<<sizeof(point_type)<<" bits\n";
+  std::cout<<"Using "<<num_samples<<" sample points, precision 3D: "<<sizeof(point_3Dtype)
+           <<" bits, precision 2D: "<<sizeof(point_2Dtype)<<" bits"<<std::endl;
   
   cv::Mat r_vec(cv::Mat_<double>(3,1, 0.0)),
           t_vec(cv::Mat_<double>(3,1, 0.0));
@@ -22,8 +24,10 @@ int main(int argc, char** argv)
                         -2e-5, 4e-6, 1e-7);
   
   //dist_coeff = cv::Mat::zeros(8,1,CV_64F);
-  std::vector< cv::Point3_<point_type> > sample_pts;
-  std::vector< cv::Point_<point_type> > proj_pts_sp_single, proj_pts_sp_parallel, proj_pts_cv;
+  std::vector< cv::Point3_<point_3Dtype> > sample_pts;
+  std::vector< cv::Point_<point_2Dtype> > proj_pts_sp_single, proj_pts_sp_parallel;
+  // OpenCV does not support different types
+  std::vector< cv::Point_<point_3Dtype> >proj_pts_cv;
  
   sample_pts.reserve(num_samples);
   double r1 , r2 , r3;
@@ -32,12 +36,12 @@ int main(int argc, char** argv)
     r1 = -0.5 + static_cast <double> (rand()) / static_cast <double> (RAND_MAX);
     r2 = -0.5 + static_cast <double> (rand()) / static_cast <double> (RAND_MAX);
     r3 = -0.5 + static_cast <double> (rand()) / static_cast <double> (RAND_MAX);        
-    sample_pts.push_back(cv::Point3_<point_type>(r1, r2, 1.0 + r3));
+    sample_pts.push_back(cv::Point3_<point_3Dtype>(r1, r2, 1.0 + r3));
   }
   
   cv_ext::SimpleTimer timer;
   
-  cv_ext::SceneProjector<point_type> s_proj( camera_matrix, 640, 480,  dist_coeff );
+  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > s_proj( camera_matrix, 640, 480,  dist_coeff );
   
   // SceneProjector parallel
   s_proj.enableParallelism( true );
@@ -60,13 +64,14 @@ int main(int argc, char** argv)
   
   for(int i = 0; i < num_samples; i++)
   {
-    cv::Point_<point_type> diff1(proj_pts_sp_parallel[i] - proj_pts_cv[i]);
-    cv::Point_<point_type> diff2(proj_pts_sp_single[i] - proj_pts_cv[i]);
+    cv::Point_<point_2Dtype> pt_cv = proj_pts_cv[i];
+    cv::Point_<point_2Dtype> diff1(proj_pts_sp_parallel[i] - pt_cv);
+    cv::Point_<point_2Dtype> diff2(proj_pts_sp_single[i] - pt_cv);
     double dist1 = sqrt(diff1.ddot(diff1)), dist2 = sqrt(diff2.ddot(diff2));
     if( dist1 > 1e-7 || dist2 > 1e-7)
       std::cout<<"Warning!!! SceneProjector vs OpenCV projected points difference :"<<std::endl
-               <<"parallel : "<<std::endl<<proj_pts_sp_parallel[i] - proj_pts_cv[i]<<std::endl
-               <<"single thread : "<<std::endl<<proj_pts_sp_single[i] - proj_pts_cv[i]<<std::endl;
+               <<"parallel : "<<std::endl<<proj_pts_sp_parallel[i] - pt_cv<<std::endl
+               <<"single thread : "<<std::endl<<proj_pts_sp_single[i] - pt_cv<<std::endl;
   }
   
   return 0;
