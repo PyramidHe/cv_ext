@@ -18,6 +18,7 @@
 
 /* TODO
  * 
+ * Deals with shared end/start points normal orientations
  * Implement discretizeEllipseArc() (and actually function for the other entities)
  */
 class RasterObjectModel::CadModel 
@@ -227,7 +228,7 @@ inline void RasterObjectModel::discretizeLine( cv::Point3f &p0, cv::Point3f &p1 
   for(int i = 0; i <= n_steps; i++)
   {
     pts_.push_back(p0 + (i*dist_step)*dir);
-    d_pts_.push_back(p0 + (i*(dist_step + eps_step))*dir);
+    d_pts_.push_back(p0 + (i*dist_step + eps_step)*dir);
   }
 }
 
@@ -236,16 +237,16 @@ inline void RasterObjectModel::discretizeCircleArc( cv::Point3f &center, float r
 {
   float ang_step = step_/radius, ang_eps = epsilon_/radius;
   
-  if(start_ang == end_ang)
+  if( start_ang == end_ang )
     return;
-  else if(start_ang > end_ang)
+  else if( start_ang > end_ang )
   {
     float tmp_ang = start_ang;
     start_ang = end_ang;
     end_ang = tmp_ang;
   }
   float ang = start_ang;
-  int n_ang_step = (end_ang - start_ang)/ang_step;
+  int n_ang_step = ( end_ang - start_ang )/ang_step;
   
 //   // Push at least the first point
 //   cv::Point3f p(radius*cos(ang),radius*sin(ang), 0), 

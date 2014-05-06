@@ -9,7 +9,7 @@ void drawPointsWithNormals(cv::Mat &img, std::vector< cv::Point2f > &pts,
 {
   float m, dx,dy;
   cv::Point p1, p2;
-  int pts_size = pts.size();  
+  int pts_size = pts.size(), width = img.cols, height = img.rows;  
   for(int i = 0; i< pts_size; i++)
   {
     float &xc = pts[i].x, &yc = pts[i].y;
@@ -21,9 +21,14 @@ void drawPointsWithNormals(cv::Mat &img, std::vector< cv::Point2f > &pts,
     p1.y = round(yc-dy/2);
     p2.x = round(xc+dx/2);
     p2.y = round(yc+dy/2);
-    
-    cv::line(img, p1, p2, cv::Scalar(0,255,0), 1, 8, 0);
-    img.at<cv::Vec3b>(round(yc),round(xc)) = cv::Vec3b(255,255,255);
+
+    if( p1.x >= 0 && p1.y >= 0 && p2.x >= 0 && p2.y >= 0 &&
+        p1.x < width && p1.y < height && p2.x < width && p2.y < height )
+    {
+  
+      cv::line(img, p1, p2, cv::Scalar(0,255,0), 1, 8, 0);
+      img.at<cv::Vec3b>(round(yc),round(xc)) = cv::Vec3b(255,255,255);
+    }
   }
 }
 
@@ -56,13 +61,11 @@ int main(int argc, char **argv)
     camera_matrix, 2592,1944, dist_coeff ));
   obj_model.setProjector( model_proj_ptr );
   
-  cv::Mat dbg_img = cv::Mat(cv::Size(2592,1944), cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
   std::vector<cv::Point2f> raster_pts;
   std::vector<float> raster_normals;
   
-  obj_model.projectRasterWithNormals(r_vec, t_vec, raster_pts, raster_normals);
   
-  drawPointsWithNormals(dbg_img, raster_pts, raster_normals);
+ 
   
 //   for(int i = 0; i < raster_pts.size(); i++)
 //   {
@@ -70,7 +73,65 @@ int main(int argc, char **argv)
 //     dbg_img.at<cv::Vec3b>(p.y, p.x) = cv::Vec3b( 255,255,255);
 //   }
   
-  cv_ext::showDebugImage(dbg_img, "test_dxf");
+  std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl;
+  bool exit_now = false;
+  while( !exit_now )
+  {
+    cv::Mat dbg_img = cv::Mat(cv::Size(2592,1944), cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
+    obj_model.projectRasterWithNormals(r_vec, t_vec, raster_pts, raster_normals);
+    drawPointsWithNormals(dbg_img, raster_pts, raster_normals);
+    cv::imshow("test_dxf", dbg_img);
+    
+    int key = cv::waitKey();
+    switch(key)
+    {
+      case 65362:
+        t_vec.at<double>(1,0) -= 0.01;
+        break;
+      case 65364:
+        t_vec.at<double>(1,0) += 0.01;
+        break;
+      case 65361:
+        t_vec.at<double>(0,0) -= 0.01;
+        break;
+      case 65363:
+        t_vec.at<double>(0,0) += 0.01;
+        break;
+      case 65365:
+        t_vec.at<double>(2,0) -= 0.01;
+        break;
+      case 65366:
+        t_vec.at<double>(2,0) += 0.01;
+        break;
+      case 'a':
+      case 'A':
+        r_vec.at<double>(1,0) += 0.01;
+        break;  
+      case 's':
+      case 'S':
+        r_vec.at<double>(1,0) -= 0.01;
+        break;  
+      case 'w':
+      case 'W':
+        r_vec.at<double>(0,0) += 0.01;
+        break;  
+      case 'z':
+      case 'Z':
+        r_vec.at<double>(0,0) -= 0.01;
+        break;  
+      case 'q':
+      case 'Q':
+        r_vec.at<double>(2,0) += 0.01;
+        break;  
+      case 'e':
+      case 'E':
+        r_vec.at<double>(2,0) -= 0.01;
+        break;  
+      case 27:
+        exit_now = true;
+        break;
+    }
+  }
   
   return 0;
 }
