@@ -13,7 +13,7 @@ class RasterObjectModel
 {
 public:
   
-  typedef cv_ext::SceneProjector<float> ModelProjector;
+  typedef cv_ext::SceneProjector< cv::Point3f, cv::Point2f > ModelProjector;
   typedef boost::shared_ptr< ModelProjector > ModelProjectorPtr;
   
   RasterObjectModel();
