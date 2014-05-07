@@ -52,7 +52,7 @@ int main(int argc, char **argv)
   {
     cv::Mat dbg_img = cv::Mat(cv::Size(2592,1944), cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
     obj_model.projectRasterWithNormals(r_vec, t_vec, raster_pts, raster_normals);
-    drawPointsWithNormals< cv::Point2f, float >(dbg_img, raster_pts, raster_normals);
+    drawPointsWithNormals< cv::Point2f, float >(dbg_img, raster_pts, raster_normals );
     cv::imshow("test_dxf", dbg_img);
     
     int key = cv::waitKey();

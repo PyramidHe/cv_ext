@@ -33,7 +33,7 @@ RasterObjectModel::RasterObjectModel() :
   unit_meas_( MILLIMETER ),
   orig_offset_(0.0f, 0.0f, 0.0f),
   step_(0.001),
-  epsilon_(1e-6)
+  epsilon_(1e-3)
 {
   cad_ptr_ = boost::shared_ptr< CadModel > ( new CadModel () );
   // (Dummy) default scene projector
@@ -132,9 +132,6 @@ void RasterObjectModel::computeRaster()
     return;
   
   float multiplier = 1.0f/unit_meas_;
-  // TODO Check size in advance!!
-  cv::Mat debug_img = cv::Mat(cv::Size_<int>(1500,1000), 
-                              cv::DataType<cv::Vec3b>::type, CV_RGB( 0,0,0));
   
   int n_entities = entity_sec->getNumEntities();
   for(int i = 0; i < n_entities; i++)
