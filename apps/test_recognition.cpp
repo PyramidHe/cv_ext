@@ -46,13 +46,13 @@ void extractPointsWithNormals(std::vector< Vec4d > &segments, std::vector<cv::Po
 
 int main(int argc, char** argv)
 {
-  Mat src_img = imread(argv[1], CV_LOAD_IMAGE_GRAYSCALE), scaled_img;
+  Mat src_img = imread(argv[1], cv::IMREAD_GRAYSCALE), scaled_img;
   
   // Scale image (0.5)
   pyrDown(src_img, scaled_img);
 
   Mat segments_img = cv::Mat(scaled_img.size(), cv::DataType<cv::Vec3b>::type);
-  cv::cvtColor(scaled_img, segments_img, CV_GRAY2BGR);
+  cv::cvtColor(scaled_img, segments_img, cv::COLOR_GRAY2BGR);
 
   double *dbl_img = new double[scaled_img.cols*scaled_img.rows];
 

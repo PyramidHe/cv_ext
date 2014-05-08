@@ -14,7 +14,7 @@ endif(NOT DEFINED BUILD_EXAMPLES)
 set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
 set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
 
-find_package(OpenMP REQUIRED)
+find_package(OpenMP 3.0 REQUIRED)
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 

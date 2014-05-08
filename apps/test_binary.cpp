@@ -53,7 +53,7 @@ static void getNormalsNonZero ( Mat &img_gray, std::vector<Point2i> &locations,
 
 int main ( int argc, char** argv )
 {
-  Mat img = imread ( argv[1], CV_LOAD_IMAGE_GRAYSCALE );
+  Mat img = imread ( argv[1], cv::IMREAD_GRAYSCALE );
   std::vector<Point2i> locations;
   findNonZero ( img,locations );
 
