@@ -24,7 +24,7 @@ void plotGraph( cv::Mat &img, std::vector<cv::Point2f> &nodes,
 
 int main(int argc, char** argv)
 {
-  cv::Mat input_img = cv::imread(argv[1], CV_LOAD_IMAGE_GRAYSCALE), 
+  cv::Mat input_img = cv::imread(argv[1], cv::IMREAD_GRAYSCALE), 
                       dilated_input_img, skeleton, graph, graph2X;
   
   cv::Mat element = cv::getStructuringElement( cv::MORPH_RECT,cv::Size( 7,7),cv::Point(3,3));  
@@ -44,7 +44,7 @@ int main(int argc, char** argv)
   std::cout<<"Time graphExtraction : "<<(unsigned long)timer.elapsedTimeUs()<<std::endl;
  
   graph = cv::Mat(skeleton.size(), cv::DataType<cv::Vec3b>::type);
-  cv::cvtColor(skeleton, graph, CV_GRAY2BGR);
+  cv::cvtColor(skeleton, graph, cv::COLOR_GRAY2BGR);
   plotGraph( graph, nodes, edges,true );
   cv::resize(graph, graph2X, cv::Size(2*graph.cols, 2*graph.rows));
   plotGraph( graph2X, nodes, edges,true, 2.0f );

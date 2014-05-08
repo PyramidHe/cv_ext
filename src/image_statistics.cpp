@@ -22,7 +22,7 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img )
 void ImageStatistics :: setImage( const cv::Mat& img )
 {
   if( img.channels() == 3 )
-    cv::cvtColor( img, gl_img_, CV_RGB2GRAY);
+    cv::cvtColor( img, gl_img_, cv::COLOR_RGB2GRAY);
   else
     gl_img_ = img.clone();
 }
