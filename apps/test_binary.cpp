@@ -15,12 +15,12 @@ static void getNormalsNonZero ( Mat &img_gray, std::vector<Point2i> &locations,
 {
 
   const float kernel_x[3][3] = {{-1, 0, 1},
-                                 {-2, 0, 2},
-                                 {-1, 0, 1}};
+                                {-2, 0, 2},
+                                {-1, 0, 1}};
 
   const float kernel_y[3][3] = {{-1, -2, -1},
-                                 {0,  0,  0},
-                                 {1,  2,  1}};
+                                {0,  0,  0},
+                                {1,  2,  1}};
 
   int size = 0;
 

@@ -22,7 +22,6 @@ public:
   enum UoM{ MILLIMETER = 1000, CENTIMETER = 100, METER = 1 };
     
   bool setDxfFile( const std::string &dxf_filename );
-  void drawModel();
 
   UoM getDxfUnitOfMeasure() { return unit_meas_; };
   cv::Point3f getOrigOffset(){ return orig_offset_; }

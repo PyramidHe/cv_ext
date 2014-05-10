@@ -54,6 +54,9 @@ int main(int argc, char** argv)
   Mat segments_img = cv::Mat(scaled_img.size(), cv::DataType<cv::Vec3b>::type);
   cv::cvtColor(scaled_img, segments_img, cv::COLOR_GRAY2BGR);
 
+#define OPENCV_LSD
+#ifndef OPENCV_LSD
+  
   double *dbl_img = new double[scaled_img.cols*scaled_img.rows];
 
   for(int y = 0; y < scaled_img.rows; y++)
@@ -61,8 +64,20 @@ int main(int argc, char** argv)
       dbl_img[ x + y * scaled_img.cols ] = (double)scaled_img.at<uchar>(y,x);
 
   int n_segments;
-  double *dbl_segments = lsd(&n_segments, dbl_img, scaled_img.cols, scaled_img.rows);
+  
+  // double *dbl_segments = lsd(&n_segments, dbl_img, scaled_img.cols, scaled_img.rows);
+  
+  double *dbl_segments = LineSegmentDetection( &n_segments, dbl_img, scaled_img.cols, scaled_img.rows,
+                                                1.0 /*scale*/, 
+                                                1.0 /*sigma_scale*/, 
+                                                0.5 /* quant*/,
+                                                22.5 /* ang_th */, 
+                                                0.0 /* log_eps */, 
+                                                0.5 /* density_th */,
+                                                1024 /* n_bins */,
+                                                NULL, NULL, NULL );
 
+  delete [] dbl_img;  
   std::vector< Vec4d > segments;
   segments.resize(n_segments);
 
@@ -74,7 +89,23 @@ int main(int argc, char** argv)
     s[2] = dbl_segments[7*i + 2];
     s[3] = dbl_segments[7*i + 3];
   }
+  delete dbl_segments;
+  
+#else
+  cv::Ptr<LineSegmentDetector> lsd_ptr = createLineSegmentDetector( LSD_REFINE_STD /*_refine*/, 
+                                                                    1.0 /*scale*/, 
+                                                                    1.0 /*sigma_scale*/, 
+                                                                    0.5 /* quant*/,
+                                                                    22.5 /* ang_th */, 
+                                                                    0.0 /* log_eps */, 
+                                                                    0.5 /* density_th */,
+                                                                    1024 /* n_bins */);
+  
+  std::vector< Vec4d > segments;
+  lsd_ptr->detect(scaled_img, segments);
 
+#endif
+ 
 
   std::vector<cv::Point2f> pts;
   std::vector<float> normals;
@@ -84,9 +115,6 @@ int main(int argc, char** argv)
   drawPointsWithNormals< cv::Point2f, float >(segments_img, pts, normals );
 
   cv_ext::showDebugImage(segments_img, "Segments");
-
-  delete [] dbl_img;
-  delete dbl_segments;
 
   return 0;
 }
