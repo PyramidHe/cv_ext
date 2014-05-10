@@ -59,15 +59,19 @@ int main(int argc, char **argv)
     switch(key)
     {
       case 65362:
+      case 1113938:
         t_vec.at<double>(1,0) -= 0.01;
         break;
       case 65364:
+      case 1113940:
         t_vec.at<double>(1,0) += 0.01;
         break;
       case 65361:
+      case 1113937:
         t_vec.at<double>(0,0) -= 0.01;
         break;
       case 65363:
+      case 1113939:
         t_vec.at<double>(0,0) += 0.01;
         break;
       case 65365:
@@ -78,29 +82,36 @@ int main(int argc, char **argv)
         break;
       case 'a':
       case 'A':
+      case 1048673 :
         r_vec.at<double>(1,0) += 0.01;
         break;  
       case 's':
       case 'S':
+      case 1048691 :
         r_vec.at<double>(1,0) -= 0.01;
         break;  
       case 'w':
       case 'W':
+      case 1048695 :
         r_vec.at<double>(0,0) += 0.01;
         break;  
       case 'z':
       case 'Z':
+      case 1048698 :
         r_vec.at<double>(0,0) -= 0.01;
         break;  
       case 'q':
       case 'Q':
+      case 1048689 :
         r_vec.at<double>(2,0) += 0.01;
         break;  
       case 'e':
       case 'E':
+      case 1048677 :
         r_vec.at<double>(2,0) -= 0.01;
         break;  
       case 27:
+      case 1048603:
         exit_now = true;
         break;
     }
