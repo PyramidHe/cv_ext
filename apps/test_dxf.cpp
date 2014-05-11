@@ -56,6 +56,7 @@ int main(int argc, char **argv)
     cv::imshow("test_dxf", dbg_img);
     
     int key = cv::waitKey();
+    std::cout << key << std::endl;
     switch(key)
     {
       case 65362:
@@ -75,9 +76,11 @@ int main(int argc, char **argv)
         t_vec.at<double>(0,0) += 0.01;
         break;
       case 65365:
+      case 1114027:
         t_vec.at<double>(2,0) -= 0.01;
         break;
       case 65366:
+      case 1114029:
         t_vec.at<double>(2,0) += 0.01;
         break;
       case 'a':
