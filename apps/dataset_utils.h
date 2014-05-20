@@ -5,8 +5,39 @@
 #include <QString>
 #include <QPair>
 #include <QFile>
+#include <QDir>
 #include <QTextStream>
 #include <QStringList>
+
+void loadStandardFilenames( const QString &base_dir, QVector< QPair<QString, QString> > &filenames )
+{
+  QString tmp_base_dir(base_dir);
+  if( !tmp_base_dir.endsWith("/") )
+    tmp_base_dir +="/"; 
+  
+  QDir directory(tmp_base_dir);
+  QStringList filenames_list = directory.entryList();
+  
+  int i = 0;
+  
+  while(true)
+  {
+    QString img_name = QString("img%1.png").arg ( i, 6, 10, QLatin1Char('0')) ;
+    QString depth_name = QString("depth%1.png").arg ( i++, 6, 10, QLatin1Char('0'));
+    
+    if(filenames_list.contains(img_name) && filenames_list.contains(depth_name))
+    {
+      QString img_str(tmp_base_dir);
+      QString depth_str(tmp_base_dir);
+      img_str += img_name;
+      depth_str += depth_name;
+      
+      filenames.append(QPair<QString, QString>(img_str, depth_str));
+    }
+    else
+      break;
+  }
+}
 
 void loadTUMDatasetFilenames( const QString &base_dir, QVector< QPair<QString, QString> > &filenames )
 {

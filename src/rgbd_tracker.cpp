@@ -7,8 +7,10 @@
 #include "rgbd_optimizer.h"
 #include "interpolations.h"
 #include "debug_tools.h"
+#include "simple_timer.h"
 
 #include "posit_solver.h"
+
 
 using namespace DenseRGBDAligner;
 
@@ -172,11 +174,16 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
   cv::Mat1d cv_cam_mat(3,3);
   cv_ext::eigen2openCv<double>( camera_matrix_, cv_cam_mat );
 
-//#define GIORGIO
+
+  cv_ext::SimpleTimer timer;
+  timer.reset();
+  
+#define GIORGIO
 #ifndef GIORGIO
   // NOTE It seems to work better with CV_ITERATIVE flag and NO ransac (i.e., solvePnPRansac)
   cv::solvePnP/*Ransac*/(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_, true );
-#else
+  std::cout<<"NON GIORGIO :"<<timer.elapsedTimeMs()<<std::endl;;
+ #else
   
   PositSolver solver;
   solver.maxError = 50;
@@ -213,7 +220,7 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
 
   g_mat = solver.T.matrix().cast<double>();
   cv_ext::transfMat2Exp<double>(g_mat, r_vec_, t_vec_);
-  
+  std::cout<<"GIORGIO :"<<timer.elapsedTimeMs()<<std::endl;
 #endif
   
 }
@@ -321,16 +328,16 @@ void RGBDTracker :: track( bool use_prev_transformation )
                                 ref_stat_mask( ref_grad_mag.rows, ref_grad_mag.cols, cv::DataType<uchar>::type); 
   
   // TODO : export the threshold
-  cv::threshold( ref_grad_mag, ref_stat_mask, /*threshold*/ 10, 255, cv::THRESH_BINARY );
+  cv::threshold( ref_grad_mag, ref_stat_mask, /*threshold*/ 20, 255, cv::THRESH_BINARY );
   
   cv::Mat flow_mask = ref_depth_mask & ref_stat_mask;
   
-//   cv_debug::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
-//   cv_debug::showDebugImage(flow_mask, "flow_mask");
+  cv_ext::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
+  cv_ext::showDebugImage(flow_mask, "flow_mask");
   
-//   cv::Mat debug_flow = cv_debug::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
-//                                                   cv::Scalar(0,0,255), flow_mask);
-//   cv_debug::showDebugImage(debug_flow, "optical_flow");
+  cv::Mat debug_flow = cv_ext::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
+                                                  cv::Scalar(0,0,255), flow_mask);
+  cv_ext::showDebugImage(debug_flow, "optical_flow");
   
   computeInitialGuess( optical_flow, ref_organized_cloud, flow_mask );
   

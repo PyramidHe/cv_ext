@@ -48,8 +48,10 @@ int main(int argc, char **argv)
   }
     
   QVector< QPair<QString, QString> > filenames;
-  loadTUMDatasetFilenames( base_dir, filenames );
   
+  //loadTUMDatasetFilenames( base_dir, filenames );
+  loadStandardFilenames( base_dir, filenames );
+    
 //   cv::Mat ref_img, cur_img, ref_depth, cur_depth;
 //   QList<cv::Mat> img_list, depth_list;
   
