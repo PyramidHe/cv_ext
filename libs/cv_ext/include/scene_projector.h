@@ -328,7 +328,7 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
   
   double u = xd * fx_ + cx_, v = yd * fy_ + cy_;
   int r_u = round(u), r_v = round(v);
-  if(r_u < 0 && r_v < 0 && r_u >= img_width_ && r_v >= img_height_ )
+  if( r_u < 0 || r_v < 0 || r_u > img_width_ - 1 || r_v > img_height_ - 1 )
   {
     point2D[0] =  -1;
     point2D[1] =  -1;
@@ -368,7 +368,7 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
   
   double u = x * fx_ + cx_, v = y * fy_ + cy_;
   int r_u = round(u), r_v = round(v);
-  if(r_u < 0 && r_v < 0 && r_u >= img_width_ && r_v >= img_height_ )
+  if( r_u < 0 || r_v < 0 || r_u > img_width_ - 1 || r_v > img_height_ - 1 )
   {
     point2D[0] =  -1;
     point2D[1] =  -1;
