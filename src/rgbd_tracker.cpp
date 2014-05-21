@@ -328,16 +328,16 @@ void RGBDTracker :: track( bool use_prev_transformation )
                                 ref_stat_mask( ref_grad_mag.rows, ref_grad_mag.cols, cv::DataType<uchar>::type); 
   
   // TODO : export the threshold
-  cv::threshold( ref_grad_mag, ref_stat_mask, /*threshold*/ 20, 255, cv::THRESH_BINARY );
+  cv::threshold( ref_grad_mag, ref_stat_mask, /*threshold*/ 10, 255, cv::THRESH_BINARY );
   
   cv::Mat flow_mask = ref_depth_mask & ref_stat_mask;
   
-  cv_ext::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
-  cv_ext::showDebugImage(flow_mask, "flow_mask");
-  
-  cv::Mat debug_flow = cv_ext::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
-                                                  cv::Scalar(0,0,255), flow_mask);
-  cv_ext::showDebugImage(debug_flow, "optical_flow");
+//   cv_ext::showDebugImage(ref_img_gl, "ref_img_gl", true, 10);
+//   cv_ext::showDebugImage(flow_mask, "flow_mask");
+//   
+//   cv::Mat debug_flow = cv_ext::drawDenseOptFlow(optical_flow, ref_img_gl, 8,
+//                                                   cv::Scalar(0,0,255), flow_mask);
+//   cv_ext::showDebugImage(debug_flow, "optical_flow");
   
   computeInitialGuess( optical_flow, ref_organized_cloud, flow_mask );
   
