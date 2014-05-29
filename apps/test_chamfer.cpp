@@ -67,7 +67,7 @@ int main(int argc, char** argv)
   cv::distanceTransform(seg_img, dist_img, cv::DIST_L2, cv::DIST_MASK_PRECISE );
   //cv::distanceTransform(seg_img, dist_img, cv::DIST_L2, 3);
   std::cout<<"Dist transform "<<timer.elapsedTimeMs()<<std::endl;
-  cv_ext::showDebugImage(seg_img, "Segments");
+  //cv_ext::showDebugImage(seg_img, "Segments");
   cv_ext::showDebugImage(dist_img, "Dist");
 
   return 0;
