@@ -23,7 +23,7 @@ namespace cv_ext
 {
 
 //! @brief Infinetesimal used for computed interpolated image derivatives
-static const double IMG_DERIVS_EPS = 1.0e-6;
+static const double IMG_DERIVS_EPS = 1.0e-3;
 
 
 template < typename _Ti , typename _To  > inline 
@@ -78,17 +78,17 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   
   // Compute the numerical derivatives in the image
   
-//   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
-//                    bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) /
-//                    _Tj(2*IMG_DERIVS_EPS);
-//   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
-//                    bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) /
-//                    _Tj(2*IMG_DERIVS_EPS);
-
   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
-                   real_out) / _Tj(IMG_DERIVS_EPS);
+                   bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) /
+                   _Tj(2*IMG_DERIVS_EPS);
   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
-                   real_out) / _Tj(IMG_DERIVS_EPS);
+                   bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) /
+                   _Tj(2*IMG_DERIVS_EPS);
+
+//   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
+//                    real_out) / _Tj(IMG_DERIVS_EPS);
+//   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
+//                    real_out) / _Tj(IMG_DERIVS_EPS);
                    
   ceres::Jet<_Tj, _Nj> out;
   out.a = real_out;
