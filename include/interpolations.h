@@ -7,6 +7,7 @@
 
 /* TODO
  *
+ * IMPORTNAT: Check derivatives computation
  * Implement in SSE
 */
 
@@ -116,7 +117,6 @@ template < typename _Ti > inline float bicubicInterp ( const cv::Mat &img, const
   }
 
   return cubicInterp ( dy, v[0],v[1],v[2],v[3] );
-
 };
 
 }
