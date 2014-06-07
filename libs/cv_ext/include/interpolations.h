@@ -3,13 +3,15 @@
 
 #include <cmath>
 #include <opencv2/opencv.hpp>
+#include <ceres/jet.h>
 
 /* TODO
  *
  * Implement in SSE
 */
 
-static inline float cubicInterp ( float offset, float v0,float v1, float v2, float v3 )
+static inline float cubicInterp ( const float &offset, const float &v0, const float &v1, 
+                                  const float &v2, const float &v3 )
 {
   return ( ( ( ( -7.0f * v0 + 21.0f * v1 - 21.0f * v2 + 7.0f * v3 ) * offset +
                ( 15.0f * v0 - 36.0f * v1 + 27.0f * v2 - 6.0f * v3 ) ) * offset +
@@ -18,22 +20,77 @@ static inline float cubicInterp ( float offset, float v0,float v1, float v2, flo
 
 namespace cv_ext
 {
-template <typename T> inline float bilinearInterp ( const cv::Mat &img, float x, float y )
+
+//! @brief Infinetesimal used for computed interpolated image derivatives
+static const double IMG_DERIVS_EPS = 1.0;
+
+
+template < typename _Ti , typename _To  > inline 
+  _To bilinearInterp ( const cv::Mat &img, const _To &x, const _To &y )
 {
   int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) );
   int x1 = x0 + 1, y1 = y0 + 1;
 
-  float bilienar_mat[] = { float ( img.at<T> ( y0, x0 ) ), float ( img.at<T> ( y1, x0 ) ),
-                           float ( img.at<T> ( y0, x1 ) ), float ( img.at<T> ( y1, x1 ) )
+  _To bilienar_mat[] = { _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
+                         _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) )
                          };
-  float x_mat[] = { 1.0f- ( x- ( float ) x0 ) , ( x- ( float ) x0 ) };
-  float y_mat[] = { 1.0f- ( y- ( float ) y0 ) , ( y- ( float ) y0 ) };
+  _To x_mat[] = { 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) };
+  _To y_mat[] = { 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) };
 
   return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
          + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
 };
 
-template <typename T> inline float bicubicInterp ( const cv::Mat &img, float x, float y )
+/* 
+ * Pixel coordinates depends on the _Nj input (optimization) parameters x, y, z, t, ...:
+ * 
+ * u( x, y, z, t, ...) -> i.e., the "x" coordinate in the image
+ * v( x, y, z, t, .. ) -> i.e., the "y" coordinate in the image
+ * 
+ * As Jet input, we also have the following Jacobian ( through the infinitesimal parts):
+ * 
+ *       | du/dx  du/dy  du/dz  du/dz ... | 
+ * J_g = |                                |
+ *       | dv/dx  dv/dy  dv/dz  dv/dz ... | 
+ * 
+ * We should sample in the input image a pixel value f(u,v), 
+ * so we need to compute the following derivatives:
+ * 
+ * J = | df/dx  df/dy  df/dz  df/dt  ... |
+ * 
+ * J = J_f * J_g
+ * 
+ * where:
+ * 
+ * J_f = | df/du  df/dv |
+ * 
+ */
+template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
+  ceres::Jet<_Tj, _Nj> bilinearInterp ( const cv::Mat &img,
+                                      const ceres::Jet<_Tj, _Nj> &x, 
+                                      const ceres::Jet<_Tj, _Nj> &y )
+{
+  _Tj real_x = x.a, real_y = y.a, real_out;
+  real_out = bilinearInterp< _Ti , _Tj >( img, real_x, real_y );
+  
+  _Tj img_derivs[2];
+  
+  // Compute the numerical derivatives in the image
+  img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) 
+                    - real_out);
+  img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) 
+                    - real_out);  
+
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = real_out;
+  
+  for( int i = 0; i < _Nj; i++)
+    out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
+  
+  return out;
+};
+
+template < typename _Ti > inline float bicubicInterp ( const cv::Mat &img, const float &x, const float &y )
 {
   int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) );
   float dx = x - x0, dy = y - y0;
@@ -43,16 +100,17 @@ template <typename T> inline float bicubicInterp ( const cv::Mat &img, float x, 
   for ( int i = 0; i < 4; i++ )
   {
 
-    v[i] = cubicInterp ( dx, float ( img.at<T> ( ty, tx ) ),
-                         float ( img.at<T> ( ty, tx + 1 ) ),
-                         float ( img.at<T> ( ty, tx + 2 ) ),
-                         float ( img.at<T> ( ty, tx + 3 ) ) );
+    v[i] = cubicInterp ( dx, float ( img.at<_Ti> ( ty, tx ) ),
+                         float ( img.at<_Ti> ( ty, tx + 1 ) ),
+                         float ( img.at<_Ti> ( ty, tx + 2 ) ),
+                         float ( img.at<_Ti> ( ty, tx + 3 ) ) );
     ty++;
   }
 
   return cubicInterp ( dy, v[0],v[1],v[2],v[3] );
 
 };
+
 }
 
 #endif // CV_EXT_INTERPOLATIONS_H
