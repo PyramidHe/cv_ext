@@ -23,6 +23,8 @@ find_package(Eigen REQUIRED)
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
 
+find_package(Ceres REQUIRED)
+    
 add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
 
 if(NOT DEFINED EIGEN_INCLUDE_DIR)
@@ -36,7 +38,8 @@ include_directories(./include
                       ${CV_EXT_INCLUDE_DIR}
                       ${OpenCV_INCLUDE_DIRS}
                       ${EIGEN_INCLUDE_DIR}
-                      ${PCL_INCLUDE_DIRS})
+                      ${PCL_INCLUDE_DIRS}
+                      ${CERES_INCLUDE_DIRS})
 
 link_directories(${CV_EXT_LIB_DIR}
                  ${OpenCV_LIB_DIR} 
@@ -78,5 +81,6 @@ target_link_libraries( test_chamfer
                        ${DIME_LIBS}
                        ${CV_EXT_LIBS}
                        ${OpenCV_LIBS}
-                       ${PCL_LIBRARIES})
+                       ${PCL_LIBRARIES}
+                       ${CERES_LIBRARIES})
 set_target_properties( test_chamfer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)

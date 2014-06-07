@@ -30,8 +30,8 @@ int main(int argc, char **argv)
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
   
-  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( 
-    camera_matrix, 2592,1944, dist_coeff ));
+  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 2592,1944, 1.0, dist_coeff );
+  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( i_params ));
   obj_model.setProjector( model_proj_ptr );
   
   std::vector<cv::Point2f> raster_pts;
@@ -56,7 +56,6 @@ int main(int argc, char **argv)
     cv::imshow("test_dxf", dbg_img);
     
     int key = cv::waitKey();
-    std::cout << key << std::endl;
     switch(key)
     {
       case 65362:

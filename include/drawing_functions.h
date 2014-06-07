@@ -24,15 +24,27 @@ template <typename TVec4_> void drawSegments( cv::Mat &img, std::vector< TVec4_ 
   }
 }
 
-template < typename TPoint2_, typename Tp_ > void drawPointsWithNormals(cv::Mat &img, std::vector< TPoint2_ > &pts, 
-                                                                        std::vector< Tp_ > &normals, int length = 10 )
+template < typename TPoint2_ > void drawPoints(cv::Mat &img, const std::vector< TPoint2_ > &pts )
+{
+  int pts_size = pts.size(), width = img.cols, height = img.rows;
+  for(int i = 0; i< pts_size; i++)
+  {
+    const float &xc = pts[i].x, &yc = pts[i].y;
+    
+    if( xc >= 0 && yc >= 0 && xc <= width - 1 && yc <= height - 1)
+      img.at<cv::Vec3b>(round(yc),round(xc)) = cv::Vec3b(0, 0, 255);
+  }
+}
+
+template < typename TPoint2_, typename Tp_ > void drawPointsWithNormals(cv::Mat &img, const std::vector< TPoint2_ > &pts, 
+                                                                        const std::vector< Tp_ > &normals, int length = 10 )
 {
   float m, dx,dy;
   cv::Point p1, p2;
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
   {
-    float &xc = pts[i].x, &yc = pts[i].y;
+    const float &xc = pts[i].x, &yc = pts[i].y;
     
     dx = length*cos(normals[i]);
     dy = length*sin(normals[i]);

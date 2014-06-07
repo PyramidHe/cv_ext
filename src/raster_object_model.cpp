@@ -37,8 +37,8 @@ RasterObjectModel::RasterObjectModel() :
 {
   cad_ptr_ = boost::shared_ptr< CadModel > ( new CadModel () );
   // (Dummy) default scene projector
-  proj_ptr_ = ModelProjectorPtr( new ModelProjector( cv::Mat::eye(3, 3, cv::DataType<uchar>::type), 
-                                                     640,480));
+  cv_ext::CameraIntrinsicParameters i_params( cv::Mat::eye(3, 3, cv::DataType<double>::type), 640,480 );
+  proj_ptr_ = ModelProjectorPtr( new ModelProjector( i_params ) );
 }
 
 bool RasterObjectModel::setDxfFile( const std::string &dxf_filename )
