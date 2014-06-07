@@ -15,7 +15,8 @@ int main(int argc, char** argv)
   
   cv::Mat r_vec(cv::Mat_<double>(3,1, 0.0)),
           t_vec(cv::Mat_<double>(3,1, 0.0));
-    
+  t_vec.at<double>(2) = 1.0;
+  
   double fx = 517.30, fy = 516.50, 
         cx = 318.60, cy = 255.30;
         
@@ -25,7 +26,9 @@ int main(int argc, char** argv)
   
   //dist_coeff = cv::Mat::zeros(8,1,CV_64F);
   std::vector< cv::Point3_<point_3Dtype> > sample_pts;
-  std::vector< cv::Point_<point_2Dtype> > proj_pts_sp_single, proj_pts_sp_parallel;
+  std::vector< cv::Point_<point_2Dtype> > proj_pts_sp_single, 
+                                          proj_pts_sp_parallel,
+                                          proj_pts_sp_scaled;
   // OpenCV does not support different types
   std::vector< cv::Point_<point_3Dtype> >proj_pts_cv;
  
@@ -40,12 +43,15 @@ int main(int argc, char** argv)
   }
   
   cv_ext::SimpleTimer timer;
+  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 640, 480, 1.0, dist_coeff ),
+                                    i_params_scaled( camera_matrix, 640, 480, 2.0, dist_coeff );
+  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > s_proj( i_params );
   
-  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > s_proj( camera_matrix, 640, 480,  dist_coeff );
+  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > scaled_s_proj( i_params_scaled );
   
   // SceneProjector parallel
   s_proj.enableParallelism( true );
-  
+  s_proj.setTransformation(r_vec, t_vec );
   timer.reset();
   s_proj.projectPoints( sample_pts, proj_pts_sp_parallel );
   std::cout<<"SceneProjector parallel: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
@@ -62,17 +68,45 @@ int main(int argc, char** argv)
   cv::projectPoints(sample_pts, r_vec, t_vec, camera_matrix,  dist_coeff, proj_pts_cv );
   std::cout<<"OpenCV: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
   
+  bool test_passed = test_passed;
   for(int i = 0; i < num_samples; i++)
   {
     cv::Point_<point_2Dtype> pt_cv = proj_pts_cv[i];
     cv::Point_<point_2Dtype> diff1(proj_pts_sp_parallel[i] - pt_cv);
     cv::Point_<point_2Dtype> diff2(proj_pts_sp_single[i] - pt_cv);
+    
     double dist1 = sqrt(diff1.ddot(diff1)), dist2 = sqrt(diff2.ddot(diff2));
     if( dist1 > 1e-7 || dist2 > 1e-7)
+    {
       std::cout<<"Warning!!! SceneProjector vs OpenCV projected points difference :"<<std::endl
                <<"parallel : "<<std::endl<<proj_pts_sp_parallel[i] - pt_cv<<std::endl
                <<"single thread : "<<std::endl<<proj_pts_sp_single[i] - pt_cv<<std::endl;
+    
+      test_passed = false;
+    }
   }
+  
+  scaled_s_proj.setTransformation(r_vec, t_vec );
+  scaled_s_proj.projectPoints( sample_pts, proj_pts_sp_scaled );
+  for(int i = 0; i < num_samples; i++)
+  {
+    cv::Point_<point_2Dtype> pt_scaled = proj_pts_sp_single[i];
+    pt_scaled.x /= 2.0; pt_scaled.y /= 2.0;
+    cv::Point_<point_2Dtype> diff(pt_scaled - proj_pts_sp_scaled[i]);
+    double dist = sqrt(diff.ddot(diff));
+    if( dist > 1e-7)
+    {
+      std::cout<<"Warning!!! SceneProjector scale factor does not work properly :"<<std::endl
+               <<"defference : "<<std::endl<<pt_scaled - proj_pts_sp_scaled[i]<<std::endl;
+    
+      test_passed = false;
+    }
+  }
+  
+  if( test_passed )
+    std::cout<<"Warning!!! Test NOT passed!"<<std::endl;
+  else
+    std::cout<<"OK: Test passed"<<std::endl;
   
   return 0;
 }
