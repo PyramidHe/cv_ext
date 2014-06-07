@@ -35,13 +35,13 @@ struct ChamferResidual
   bool operator()(const _T* const pos, _T* residuals) const 
   {
 //     std::cout<<"operator() : ";
-    const _T r_vec[3] = {_T(0), _T(0), pos[3]}, t_vec[3] = { pos[0], pos[1], pos[2] };
+//    const _T r_vec[3] = { pos[0], pos[1], pos[2] }, t_vec[3] = { pos[4], pos[5], pos[6] };
     
     _T model_pt[3] = { _T(model_pt_[0]), _T(model_pt_[1]), _T(model_pt_[2]) };
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::projectPointWithDistortion<_T>( i_params_, r_vec, t_vec, model_pt, proj_pt, depth);
+    cv_ext::projectPointWithDistortion<_T>( i_params_, pos, pos + 3, model_pt, proj_pt, depth);
         
     if( proj_pt[0] < _T(0) )
     {
@@ -61,7 +61,7 @@ struct ChamferResidual
   static ceres::CostFunction* Create( const cv_ext::CameraIntrinsicParameters &i_params, 
                                       const cv::Mat &chamfer_map,
                                       const cv::Point3f &model_pt) {
-    return (new ceres::AutoDiffCostFunction<ChamferResidual, 1, 4 >( 
+    return (new ceres::AutoDiffCostFunction<ChamferResidual, 1, 6 >( 
                         new ChamferResidual(i_params, chamfer_map, model_pt)));
   }
   
@@ -75,7 +75,8 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
                       const std::vector<cv::Point3f> &raster_pts,
                       cv::Mat &dist_img )
 {
-  double transf[4] = {t_vec(0,0), t_vec(1,0), t_vec(2,0), r_vec(2,0) };
+  double transf[6] = { r_vec(0,0), r_vec(1,0), r_vec(2,0), 
+                       t_vec(0,0), t_vec(1,0), t_vec(2,0) };
   
   ceres::Problem problem;
   for (int i = 0; i < raster_pts.size(); ++i) 
@@ -91,7 +92,7 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
   }
   
   ceres::Solver::Options options;
-  //  options.linear_solver_type = ceres::DENSE_SCHUR;
+  options.linear_solver_type = ceres::DENSE_SCHUR;
   //options.linear_solver_type = ceres::SPARSE_NORMAL_CHOLESKY;
   options.minimizer_progress_to_stdout = true;
 
@@ -99,11 +100,14 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
   ceres::Solve(options, &problem, &summary);
   std::cout << summary.FullReport() << "\n";
   
-  t_vec(0,0) = transf[0];
-  t_vec(1,0) = transf[1];
-  t_vec(2,0) = transf[2];
+  r_vec(0,0) = transf[0];
+  r_vec(1,0) = transf[1];
+  r_vec(2,0) = transf[2];
   
-  r_vec(2,0) = transf[3];
+  t_vec(0,0) = transf[3];
+  t_vec(1,0) = transf[4];
+  t_vec(2,0) = transf[5];
+  
 }
 
 int main(int argc, char** argv)
@@ -197,7 +201,9 @@ int main(int argc, char** argv)
   {
     if( optimize )
     {
+      timer.reset();
       optimizeChamfer(r_vec, t_vec, i_params, raster_pts, dist_img );
+      std::cout<<"optimizeChamfer "<<timer.elapsedTimeMs()<<std::endl;
       optimize = false;
     }
     cv::Mat dbg_img = cv::Mat(cv::Size(scaled_img.rows,scaled_img.cols), 
@@ -235,26 +241,26 @@ int main(int argc, char** argv)
       case 1114029:
         t_vec.at<double>(2,0) += 0.01;
         break;
-//       case 'a':
-//       case 'A':
-//       case 1048673 :
-//         r_vec.at<double>(1,0) += 0.01;
-//         break;  
-//       case 's':
-//       case 'S':
-//       case 1048691 :
-//         r_vec.at<double>(1,0) -= 0.01;
-//         break;  
-//       case 'w':
-//       case 'W':
-//       case 1048695 :
-//         r_vec.at<double>(0,0) += 0.01;
-//         break;  
-//       case 'z':
-//       case 'Z':
-//       case 1048698 :
-//         r_vec.at<double>(0,0) -= 0.01;
-//         break;  
+      case 'a':
+      case 'A':
+      case 1048673 :
+        r_vec.at<double>(1,0) += 0.01;
+        break;  
+      case 's':
+      case 'S':
+      case 1048691 :
+        r_vec.at<double>(1,0) -= 0.01;
+        break;  
+      case 'w':
+      case 'W':
+      case 1048695 :
+        r_vec.at<double>(0,0) += 0.01;
+        break;  
+      case 'z':
+      case 'Z':
+      case 1048698 :
+        r_vec.at<double>(0,0) -= 0.01;
+        break;  
       case 'q':
       case 'Q':
       case 1048689 :
