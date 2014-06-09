@@ -191,8 +191,8 @@ int main(int argc, char** argv)
   //cv::distanceTransform(seg_img, dist_img, cv::DIST_L2, 3);
   
 //   std::cout<<"Dist transform "<<timer.elapsedTimeMs()<<std::endl;
-  cv_ext::showDebugImage(seg_img, "Segments");
-  cv_ext::showDebugImage(dist_img, "Dist");
+//   cv_ext::showDebugImage(seg_img, "Segments");
+//   cv_ext::showDebugImage(dist_img, "Dist");
 
   
   std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl;
