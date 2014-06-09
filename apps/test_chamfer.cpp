@@ -195,7 +195,8 @@ int main(int argc, char** argv)
 //   cv_ext::showDebugImage(dist_img, "Dist");
 
   
-  std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl;
+  std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl
+           <<"Return to optimize with chamfer distance"<<std::endl;
   bool exit_now = false, optimize = false;
   while( !exit_now )
   {
