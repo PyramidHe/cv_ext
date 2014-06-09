@@ -73,7 +73,7 @@ struct ChamferResidual
 void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec, 
                       cv_ext::CameraIntrinsicParameters &i_params,
                       const std::vector<cv::Point3f> &raster_pts,
-                      cv::Mat &dist_img )
+                      const cv::Mat &dist_img )
 {
   double transf[6] = { r_vec(0,0), r_vec(1,0), r_vec(2,0), 
                        t_vec(0,0), t_vec(1,0), t_vec(2,0) };
@@ -184,15 +184,15 @@ int main(int argc, char** argv)
   }
   delete dbl_segments;
     
-  drawSegments< cv::Vec4d >(seg_img, segments, cv::Scalar(0) );
+  drawSegments< cv::Vec4d >(seg_img, segments, cv::Scalar(0), 1 );
   cv_ext::SimpleTimer timer;
   timer.reset();
   cv::distanceTransform(seg_img, dist_img, cv::DIST_L2, cv::DIST_MASK_PRECISE );
   //cv::distanceTransform(seg_img, dist_img, cv::DIST_L2, 3);
   
 //   std::cout<<"Dist transform "<<timer.elapsedTimeMs()<<std::endl;
-//   cv_ext::showDebugImage(seg_img, "Segments");
-//   cv_ext::showDebugImage(dist_img, "Dist");
+  cv_ext::showDebugImage(seg_img, "Segments");
+  cv_ext::showDebugImage(dist_img, "Dist");
 
   
   std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl;
@@ -281,8 +281,6 @@ int main(int argc, char** argv)
         break;
     }
   }
-  
-  return 0;
   
   return 0;
 }

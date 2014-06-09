@@ -84,3 +84,13 @@ target_link_libraries( test_chamfer
                        ${PCL_LIBRARIES}
                        ${CERES_LIBRARIES})
 set_target_properties( test_chamfer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+
+add_executable(test_chamfer_stack apps/test_chamfer_stack.cpp)
+target_link_libraries( test_chamfer_stack
+                       object_recogntion
+                       ${DIME_LIBS}
+                       ${CV_EXT_LIBS}
+                       ${OpenCV_LIBS}
+                       ${PCL_LIBRARIES}
+                       ${CERES_LIBRARIES})
+set_target_properties( test_chamfer_stack PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)

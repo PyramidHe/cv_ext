@@ -4,7 +4,8 @@
 #include <opencv2/opencv.hpp>
 
 template <typename TVec4_> void drawSegments( cv::Mat &img, std::vector< TVec4_ > &segments,
-                                              const cv::Scalar color = CV_RGB( 255,0,255 ))
+                                              const cv::Scalar color = CV_RGB( 255,0,255 ), 
+                                              int tickness = 2)
 {
   cv::Point2i pt1, pt2;
   int seg_size = segments.size();
@@ -17,10 +18,10 @@ template <typename TVec4_> void drawSegments( cv::Mat &img, std::vector< TVec4_ 
 
     if(img.channels() == 3)
     {
-      cv::line(img, pt1, pt2, color, 2);
+      cv::line(img, pt1, pt2, color, tickness);
     }
     else
-      cv::line(img, pt1, pt2, color, 2);
+      cv::line(img, pt1, pt2, color, tickness);
   }
 }
 
