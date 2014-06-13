@@ -41,7 +41,7 @@ struct ChamferResidual
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::projectPointWithDistortion<_T>( i_params_, pos, pos + 3, model_pt, proj_pt, depth);
+    cv_ext::PointProjector< _T, cv_ext::ANGLE_AXIS >::project( i_params_, pos, pos + 3, model_pt, proj_pt, depth);
         
     if( proj_pt[0] < _T(0) )
     {
@@ -63,6 +63,58 @@ struct ChamferResidual
                                       const cv::Point3f &model_pt) {
     return (new ceres::AutoDiffCostFunction<ChamferResidual, 1, 6 >( 
                         new ChamferResidual(i_params, chamfer_map, model_pt)));
+  }
+  
+  const cv_ext::CameraIntrinsicParameters &i_params_;
+  const cv::Mat &chamfer_map_;
+  double model_pt_[3];
+};
+
+struct ChamferResidualQuaternions
+{
+  ChamferResidualQuaternions( const cv_ext::CameraIntrinsicParameters &i_params, 
+                              const cv::Mat &chamfer_map,
+                              const cv::Point3f &model_pt ) : 
+      i_params_(i_params),
+      chamfer_map_(chamfer_map)
+  { 
+    model_pt_[0] = model_pt.x;
+    model_pt_[1] = model_pt.y;
+    model_pt_[2] = model_pt.z;
+  }
+
+  template <typename _T>
+  bool operator()(const _T* const pos, _T* residuals) const 
+  {
+//     std::cout<<"operator() : ";
+//    const _T r_vec[3] = { pos[0], pos[1], pos[2] }, t_vec[3] = { pos[4], pos[5], pos[6] };
+    
+    _T model_pt[3] = { _T(model_pt_[0]), _T(model_pt_[1]), _T(model_pt_[2]) };
+    _T proj_pt[2];
+    _T depth;
+    
+    cv_ext::PointProjector< _T, cv_ext::QUATERNIONS >::project( i_params_, pos, pos + 4, model_pt, proj_pt, depth);
+        
+    if( proj_pt[0] < _T(0) )
+    {
+      residuals[0] = _T(0);
+//       std::cout<<"failed!"<<std::endl;
+      return false;
+    }
+
+    
+    _T x = proj_pt[0], y = proj_pt[1];
+//     std::cout<<"x : "<<x<<" y : "<<y<<" residual : ";
+    residuals[0] = cv_ext::bilinearInterp<float, _T>( chamfer_map_, x, y );
+//     std::cout<<residuals[0]<<std::endl;
+    return true;
+  }
+
+  static ceres::CostFunction* Create( const cv_ext::CameraIntrinsicParameters &i_params, 
+                                      const cv::Mat &chamfer_map,
+                                      const cv::Point3f &model_pt) {
+    return (new ceres::AutoDiffCostFunction<ChamferResidualQuaternions, 1, 7 >( 
+                        new ChamferResidualQuaternions(i_params, chamfer_map, model_pt)));
   }
   
   const cv_ext::CameraIntrinsicParameters &i_params_;
@@ -110,13 +162,55 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
   
 }
 
+void optimizeChamferQuaternions( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec, 
+                                 cv_ext::CameraIntrinsicParameters &i_params,
+                                 const std::vector<cv::Point3f> &raster_pts,
+                                 const cv::Mat &dist_img )
+{
+  double *axes_angle = (double *)r_vec.data;
+  double quat[4];
+  ceres::AngleAxisToQuaternion<double>(axes_angle, quat);
+  double transf[7] = { quat[0], quat[1], quat[2], quat[3], 
+                       t_vec(0,0), t_vec(1,0), t_vec(2,0) };
+  
+  ceres::Problem problem;
+  for (int i = 0; i < raster_pts.size(); ++i) 
+  {
+    // Each Residual block takes a point and a camera as input and outputs a 2
+    // dimensional residual. Internally, the cost function stores the observed
+    // image location and compares the reprojection against the observation.
+    std::cout<<"added point "<<i<<std::endl;
+    ceres::CostFunction* cost_function =
+      ChamferResidualQuaternions::Create( i_params, dist_img, raster_pts[i] );
+      
+    problem.AddResidualBlock(cost_function, NULL /* squared loss */, transf );
+  }
+  
+  ceres::Solver::Options options;
+  options.linear_solver_type = ceres::DENSE_SCHUR;
+  //options.linear_solver_type = ceres::SPARSE_NORMAL_CHOLESKY;
+  options.minimizer_progress_to_stdout = true;
+
+  ceres::Solver::Summary summary;
+  ceres::Solve(options, &problem, &summary);
+  std::cout << summary.FullReport() << "\n";
+  
+  ceres::QuaternionToAngleAxis<double>(transf, axes_angle);
+    
+  t_vec(0,0) = transf[4];
+  t_vec(1,0) = transf[5];
+  t_vec(2,0) = transf[6];
+  
+}
+
 int main(int argc, char** argv)
 {
   if( argc < 3 )
     fprintf(stderr,"Provide a DXF file and an input imag\n");
   
   cv::Mat_<double> r_vec = (cv::Mat_<double>(3,1) << 0,0,0),
-                   t_vec = (cv::Mat_<double>(3,1) << 0,0,1.0);
+                   t_vec = (cv::Mat_<double>(3,1) << 0,0,1.0),
+                   prev_r_vec, prev_t_vec;
           
   double fx = 3.7836102046931178e+003, fy = 3.7897374966115935e+003, 
         cx = 1.3511979719904882e+003, cy = 1.0490633089191706e+003;
@@ -196,16 +290,29 @@ int main(int argc, char** argv)
 
   
   std::cout<<"Move with arrow and page up/down keys, rotate with a, s, w, z, q, e keys"<<std::endl
-           <<"Return to optimize with chamfer distance"<<std::endl;
-  bool exit_now = false, optimize = false;
+           <<"F1 to optimize with chamfer distance and axis-angle rotation"<<std::endl
+           <<"F2 to optimize with chamfer distance and quaternion rotation"<<std::endl
+           <<"F1 to optimize with chamfer distance and axis-angle rotation"<<std::endl;
+  bool exit_now = false, optimize_axis_angle = false, optimize_quaternion;
   while( !exit_now )
   {
-    if( optimize )
+    prev_r_vec = r_vec.clone();
+    prev_t_vec = t_vec.clone();
+
+    if( optimize_axis_angle )
     {
       timer.reset();
       optimizeChamfer(r_vec, t_vec, i_params, raster_pts, dist_img );
-      std::cout<<"optimizeChamfer "<<timer.elapsedTimeMs()<<std::endl;
-      optimize = false;
+      std::cout<<"optimizeChamfer axis angle : "<<timer.elapsedTimeMs()<<std::endl;
+      optimize_axis_angle = false;
+    }
+    
+    if( optimize_quaternion )
+    {
+      timer.reset();
+      optimizeChamferQuaternions(r_vec, t_vec, i_params, raster_pts, dist_img );
+      std::cout<<"optimizeChamfer quaternion :  "<<timer.elapsedTimeMs()<<std::endl;
+      optimize_quaternion = false;
     }
     cv::Mat dbg_img = cv::Mat(cv::Size(scaled_img.rows,scaled_img.cols), 
                               cv::DataType<cv::Vec3b>::type);
@@ -216,6 +323,7 @@ int main(int argc, char** argv)
     
 
     int key = cv::waitKey();
+    // std::cout<< key <<std::endl;
     switch(key)
     {
       case 65362:
@@ -272,9 +380,18 @@ int main(int argc, char** argv)
       case 1048677 :
         r_vec.at<double>(2,0) -= 0.01;
         break;  
-      case '\n':
-        std::cout<<"Optimize\n";
-        optimize = true;     
+      case 65470:
+        std::cout<<"Optimize with axes-angle\n";
+        optimize_axis_angle = true;     
+        break;
+      case 65471:
+        std::cout<<"Optimize with quternions\n";
+        optimize_quaternion = true;     
+        break;
+      case 65288:
+        std::cout<<"Undo\n";
+        r_vec = prev_r_vec.clone();
+        t_vec = prev_t_vec.clone();
         break;
       case 27:
       case 1048603:

@@ -40,7 +40,7 @@ struct ChamferResidual
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::projectPointWithDistortion<_T>( i_params_, r_vec, t_vec, model_pt, proj_pt, depth);
+    cv_ext::PointProjector< _T, cv_ext::ANGLE_AXIS >::project( i_params_, r_vec, t_vec, model_pt, proj_pt, depth);
     
     int res_size = chamfer_map_.size();
     if( proj_pt[0] < _T(0) )
@@ -178,7 +178,10 @@ int main(int argc, char** argv)
   cv_ext::SimpleTimer timer;
   timer.reset();
   
+  cv::Mat global_seg_img = cv::Mat(scaled_img.size(), cv::DataType<uchar>::type, cv::Scalar(255));
   std::cout<<"n_segments : "<<n_segments<<std::endl;
+  
+  int tmp_n_segments = 0;
   for(int i = 0; i < n_segments; i++)
   {
     std::cout<<i<<std::endl;
@@ -194,10 +197,17 @@ int main(int argc, char** argv)
     cv::Point2i pt1 = cv::Point2i(round(s[0]),round(s[1])),
 		pt2 = cv::Point2i(round(s[2]),round(s[3]));
 
-    cv::line(seg_img, pt1, pt2, cv::Scalar(0), 2);
-    cv::distanceTransform(seg_img, dist_img[i], cv::DIST_L2, cv::DIST_MASK_PRECISE );
-    //cv_ext::showDebugImage(dist_img[i], "Dist");
+    if(pt1.x < 300 && pt1.y < 300 && pt2.x < 300 && pt2.y < 300 )
+    {
+      cv::line(seg_img, pt1, pt2, cv::Scalar(0), 1);
+      cv::line(global_seg_img, pt1, pt2, cv::Scalar(0), 1);
+      cv::distanceTransform(seg_img, dist_img[tmp_n_segments], cv::DIST_L2, cv::DIST_MASK_PRECISE );
+      //cv_ext::showDebugImage(dist_img[i], "Dist");
+      tmp_n_segments++;
+    }
   }
+  n_segments = tmp_n_segments;
+  cv_ext::showDebugImage(global_seg_img, "Segments");
   
   std::cout<<"ChamferStack "<<timer.elapsedTimeMs()<<std::endl;
 	
