@@ -10,6 +10,10 @@
 
 #include "conversions.h"
 
+/* TODO
+ * 
+ * In scene projector, use quaternions
+ */
 namespace cv_ext
 {
 /**
@@ -136,14 +140,13 @@ private:
   int img_width_, img_height_;
 };
 
+
 /**
-  * @brief Projects a single point given the camera intrinsic parameters and a
-  *        transformation provided in input. 
+  * @brief Projects a single point given the camera intrinsic parameters assuming
+  *        the point in the camera reference frame
   *        Typename _T represents the data type (e.g., double)
   * 
   * @param i_params The camera intrinsic parameters object 
-  * @param r_vec rotation vector, in exponential notation (angle-axes)
-  * @param t_vec translation vector, in exponential notation (angle-axes)
   * @param point3D Input 3D scene point
   * @param point2D Output 2D image point: if the point is projected outside the image,
   *                or it is not possible to project the point or it is occluded, 
@@ -151,18 +154,16 @@ private:
   * @param depth Output z coordinate of the point in the camera reference frame
   */    
 template < typename _T > inline void projectPointWithDistortion( const CameraIntrinsicParameters &i_params, 
-                                                                 const _T r_vec[3], const _T t_vec[3], 
                                                                  const _T point3D[3], _T point2D[2], 
                                                                  _T &depth );
 
+
 /**
-  * @brief Projects a single point given the camera intrinsic parameters and a
-  *        transformation provided in input. The distortion parameters are not used. 
+  * @brief Projects a single point given the camera intrinsic parameters assuming
+  *        the point in the camera reference frame. The distortion parameters are not used. 
   *        Typename _T represents the data type (e.g., double)
   *
   * @param i_params The camera intrinsic parameters object 
-  * @param r_vec rotation vector, in exponential notation (angle-axes)
-  * @param t_vec translation vector, in exponential notation (angle-axes)
   * @param point3D Input 3D scene point
   * @param point2D Output 2D image point: if the point is projected outside the image,
   *                or it is not possible to project the point or it is occluded, 
@@ -170,10 +171,131 @@ template < typename _T > inline void projectPointWithDistortion( const CameraInt
   * @param depth Output z coordinate of the point in the camera reference frame
   */  
 template < typename _T > inline void projectPointWithoutDistortion( const CameraIntrinsicParameters &i_params, 
-                                                                    const _T r_vec[3], const _T t_vec[3], 
                                                                     const _T point3D[3], _T point2D[2], 
                                                                     _T &depth );
-                                            
+
+/** @brief Rotation type used for PointProjector object partial specialization */
+enum RotationType
+{
+  ANGLE_AXIS = 3,
+  QUATERNIONS = 4
+};
+
+/** @brief Basic template struct used for partial specialization.
+ *         Typename _T represents the data type (e.g., double), _RTYPE the rotation type.
+ */
+template< typename _T, enum RotationType _RTYPE > struct PointProjector
+{
+  static inline  void projectPointWithDistortion( const CameraIntrinsicParameters &i_params, 
+                                                  const _T rot[_RTYPE], const _T t_vec[3], 
+                                                  const _T point3D[3], _T point2D[2], 
+                                                  _T &depth );
+  
+  static inline  void projectPointWithoutDistortion( const CameraIntrinsicParameters &i_params, 
+                                                     const _T rot[_RTYPE], const _T t_vec[3], 
+                                                     const _T point3D[3], _T point2D[2], 
+                                                     _T &depth );
+};
+
+
+/** @brief Partial specialization of the PointProjector basic struct for transformations that represent
+ *         rotations with the angle-axis notation. Typename _T represents the data type.
+ * 
+ *  Example of usage of the functions:
+ *  
+ *  PointProjector<double, ANGLE_AXIS>::project( i_params, r_vec, t_vec, scene_pt, proj_pt, depth );
+ */
+template< typename _T> struct PointProjector< _T, ANGLE_AXIS >
+{
+  /**
+    * @brief Projects a single point given the camera intrinsic parameters and a
+    *        transformation provided in input. 
+    * 
+    * @param i_params The camera intrinsic parameters object 
+    * @param r_vec Rotation vector, in exponential notation (angle-axis)
+    * @param t_vec Translation vector
+    * @param point3D Input 3D scene point
+    * @param point2D Output 2D image point: if the point is projected outside the image,
+    *                or it is not possible to project the point or it is occluded, 
+    *                coordinates are set to (-1, -1)
+    * @param depth Output z coordinate of the point in the camera reference frame
+    */    
+  static inline void project( const CameraIntrinsicParameters &i_params, 
+                                            const _T r_vec[3], const _T t_vec[3], 
+                                            const _T point3D[3], _T point2D[2], 
+                                            _T &depth );
+
+  /**
+    * @brief Projects a single point given the camera intrinsic parameters and a
+    *        transformation provided in input. The distortion parameters are not used. 
+    *        Typename _T represents the data type (e.g., double)
+    *
+    * @param i_params The camera intrinsic parameters object 
+    * @param r_vec Rotation vector, in exponential notation (angle-axis)
+    * @param t_vec Translation vector
+    * @param point3D Input 3D scene point
+    * @param point2D Output 2D image point: if the point is projected outside the image,
+    *                or it is not possible to project the point or it is occluded, 
+    *                coordinates are set to (-1, -1)
+    * @param depth Output z coordinate of the point in the camera reference frame
+    */  
+  static inline void projectWithoutDistortion( const CameraIntrinsicParameters &i_params, 
+                                               const _T r_vec[3], const _T t_vec[3], 
+                                               const _T point3D[3], _T point2D[2], 
+                                               _T &depth );
+
+};
+
+/** @brief Partial specialization of the PointProjector basic struct for transformations that represent
+ *         rotations with quaternions. Typename _T represents the data type.
+ * 
+ *  Example of usage of the functions:
+ *  
+ *  PointProjector<double, QUATERNIONS>::project( i_params, quaternion, t_vec, scene_pt, proj_pt, depth );
+ */
+template< typename _T> struct PointProjector< _T, QUATERNIONS >
+{
+  /**
+    * @brief Projects a single point given the camera intrinsic parameters and a
+    *        transformation provided in input. 
+    *        Typename _T represents the data type (e.g., double)
+    * 
+    * @param i_params The camera intrinsic parameters object 
+    * @param r_q Quaternion that represents the rotation. It is not assumed that r_q has unit norm, but
+    *            it is assumed that the norm is non-zero.
+    * @param t_vec Translation vector
+    * @param point3D Input 3D scene point
+    * @param point2D Output 2D image point: if the point is projected outside the image,
+    *                or it is not possible to project the point or it is occluded, 
+    *                coordinates are set to (-1, -1)
+    * @param depth Output z coordinate of the point in the camera reference frame
+    */    
+  static inline void project( const CameraIntrinsicParameters &i_params, 
+                              const _T r_q[4], const _T t_vec[3], 
+                              const _T point3D[3], _T point2D[2], 
+                              _T &depth );
+
+  /**
+    * @brief Projects a single point given the camera intrinsic parameters and a
+    *        transformation provided in input. The distortion parameters are not used. 
+    *        Typename _T represents the data type (e.g., double)
+    *
+    * @param i_params The camera intrinsic parameters object 
+    * @param r_q Quaternion that represents the rotation. It is not assumed that r_q has unit norm, but
+    *            it is assumed that the norm is non-zero.
+    * @param t_vec translation vector
+    * @param point3D Input 3D scene point
+    * @param point2D Output 2D image point: if the point is projected outside the image,
+    *                or it is not possible to project the point or it is occluded, 
+    *                coordinates are set to (-1, -1)
+    * @param depth Output z coordinate of the point in the camera reference frame
+    */  
+  static inline void projectWithoutDistortion( const CameraIntrinsicParameters &i_params, 
+                                               const _T r_q[4], const _T t_vec[3], 
+                                               const _T point3D[3], _T point2D[2], 
+                                               _T &depth );
+};
+
 /**
   * @brief Template utility class used for perspective projection (it can deals with occlusions). 
   *        The template types _TPoint3D and _TPoint2D represents the 3D scene points and 
@@ -191,10 +313,12 @@ public:
    */
   SceneProjector( CameraIntrinsicParameters &params ) :
     i_params_(params),
-    r_vec_(cv::Mat_<double>(3,1, 0.0)),
-    t_vec_(cv::Mat_<double>(3,1, 0.0)),
-    parallelism_enabled_(false) {};
-  
+    parallelism_enabled_(false) 
+    {
+      r_quat_[0] = 1.0; r_quat_[1] = r_quat_[2] = r_quat_[3] = 1.0;
+      t_vec_[0] = t_vec_[1] = t_vec_[2];
+    };
+
   /**
    * @brief Provide the camera intrinsic parameters object used for projection
    */
@@ -212,12 +336,26 @@ public:
    * @brief Return true is the projection algorithm is run in a parallel region
    */
   bool isParallelismEnabled(){ return parallelism_enabled_; };
+
+  /**
+   * @brief Set current rigid body transformation (quaternion rotation + translation)
+   * 
+   * @param r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
+    *              it is assumed that the norm is non-zero.
+   * @param t_vec Translation vector
+   * 
+   */
+  void setTransformation(const double r_quat[4], const double t_vec[3] )
+  {
+    r_quat_[0] = r_quat[0]; r_quat_[1] = r_quat[1]; r_quat_[2] = r_quat[2]; r_quat_[3] = r_quat[3];
+    t_vec_[0] = t_vec[0]; t_vec_[1] = t_vec[1]; t_vec_[2] = t_vec[2];
+  };
   
   /**
-   * @brief Set current rigid body transformation
+   * @brief Set current rigid body transformation (angle-axis rotation + translation)
    * 
-   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axes)
-   * @param t_vec 3 by 1 translation vector, in exponential notation (angle-axes)
+   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axis)
+   * @param t_vec 3 by 1 translation vector
    * 
    */
   void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
@@ -226,22 +364,14 @@ public:
         t_vec.channels() != 1 || t_vec.rows != 3 || t_vec.cols != 1 )
       throw std::invalid_argument("SceneProjector::setTransformation() : \
                                    r_vec and t_vec musthave size 3 X 1");
-    
-    r_vec_ = cv::Mat_<double>(r_vec);
-    t_vec_ = cv::Mat_<double>(t_vec);
+
+    cv::Mat_<double> angle_axis = cv::Mat_<double>(r_vec);
+    ceres::AngleAxisToQuaternion((const double*)angle_axis.data, r_quat_);
+    cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
+    t_vec.convertTo(translation, translation.type());
   };
 
-  /**
-   * @brief Set current rigid body transformation
-   * 
-   * @param g_vec Rigid body transformation in SE(3)
-   * 
-   */
-  void setTransformation( const Eigen::Matrix4d &g_mat )
-  {
-    transfMat2Exp<double>( g_mat, r_vec_, t_vec_ );
-  };
-  
+ 
   /**
    * @brief Projects a vector of points given the camera intrinsic parameters and the 
    *        transformation previously provided with setTransformation()
@@ -271,7 +401,8 @@ public:
 private:
   
   CameraIntrinsicParameters i_params_;
-  cv::Mat r_vec_, t_vec_;
+  double r_quat_[4]; 
+  double t_vec_[3];
   cv::Mat occ_mask_;
   bool parallelism_enabled_;
 };
@@ -283,10 +414,7 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
   projectPoints( const std::vector< _TPoint3D > &scene_pts, 
                   std::vector< _TPoint2D > &img_pts, 
                   bool check_occlusions )
-{ 
-  const double r_vec[3] = { r_vec_.at<double>(0), r_vec_.at<double>(1), r_vec_.at<double>(2) },
-               t_vec[3] = { t_vec_.at<double>(0), t_vec_.at<double>(1), t_vec_.at<double>(2) };
-  
+{   
   int pts_size = scene_pts.size();
   img_pts.resize(pts_size);
   
@@ -300,7 +428,8 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
-      projectPointWithDistortion<double>( i_params_, r_vec, t_vec, scene_pt, proj_pt, depth );
+      PointProjector< double, QUATERNIONS >::project( i_params_, r_quat_, t_vec_, 
+                                                    scene_pt, proj_pt, depth );
       img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       scene_pts_z[i] = depth;
     }
@@ -312,7 +441,8 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
-      projectPointWithoutDistortion<double>( i_params_, r_vec, t_vec, scene_pt, proj_pt, depth );
+      PointProjector< double, QUATERNIONS >::projectWithoutDistortion( i_params_, r_quat_, t_vec_,
+                                                                       scene_pt, proj_pt, depth );
       img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       scene_pts_z[i] = depth;
     }
@@ -349,17 +479,10 @@ template < typename _TPoint3D, typename _TPoint2D > void SceneProjector<_TPoint3
 
                             
 template < typename _T > inline void projectPointWithDistortion( const CameraIntrinsicParameters &i_params, 
-                                                                 const _T r_vec[3], const _T t_vec[3], 
                                                                  const _T point3D[3], _T point2D[2], 
                                                                  _T &depth )
 {
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
-  ceres::AngleAxisRotatePoint(r_vec, point3D, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
+  _T x = point3D[0], y = point3D[1], z = point3D[2];
   
   if( z == _T(0) )
   {
@@ -403,17 +526,10 @@ template < typename _T > inline void projectPointWithDistortion( const CameraInt
 }
 
 template < typename _T > inline void projectPointWithoutDistortion( const CameraIntrinsicParameters &i_params, 
-                                                                    const _T r_vec[3], const _T t_vec[3], 
                                                                     const _T point3D[3], _T point2D[2], 
                                                                     _T &depth )
 {
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
-  ceres::AngleAxisRotatePoint(r_vec, point3D, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
+  _T x = point3D[0], y = point3D[1], z = point3D[2];
   
   if( z == _T(0) )
   {
@@ -440,6 +556,73 @@ template < typename _T > inline void projectPointWithoutDistortion( const Camera
     point2D[1] =  _T(v);
     depth = _T(z);
   }
+}
+
+
+template < typename _T > inline 
+  void PointProjector< _T, ANGLE_AXIS >::project( const CameraIntrinsicParameters &i_params, 
+                                                  const _T r_vec[3], const _T t_vec[3], 
+                                                  const _T point3D[3], _T point2D[2], 
+                                                  _T &depth )
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, point3D, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectPointWithDistortion<_T>( i_params, transf_pt, point2D, depth );
+}
+
+template < typename _T > inline 
+  void PointProjector< _T, ANGLE_AXIS >::projectWithoutDistortion( const CameraIntrinsicParameters &i_params, 
+                                                                   const _T r_vec[3], const _T t_vec[3], 
+                                                                   const _T point3D[3], _T point2D[2], 
+                                                                   _T &depth )
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, point3D, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectPointWithoutDistortion<_T>( i_params, transf_pt, point2D, depth );
+}
+
+template < typename _T > inline 
+  void PointProjector< _T, QUATERNIONS >::project( const CameraIntrinsicParameters &i_params, 
+                                                   const _T r_q[4], const _T t_vec[3], 
+                                                   const _T point3D[3], _T point2D[2], 
+                                                   _T &depth )
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_q, point3D, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectPointWithDistortion<_T>( i_params, transf_pt, point2D, depth );
+}
+
+template < typename _T > inline 
+  void PointProjector< _T, QUATERNIONS >::projectWithoutDistortion( const CameraIntrinsicParameters &i_params, 
+                                                                    const _T r_q[4], const _T t_vec[3], 
+                                                                    const _T point3D[3], _T point2D[2], 
+                                                                    _T &depth )
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_q, point3D, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectPointWithoutDistortion<_T>( i_params, transf_pt, point2D, depth );
 }
 
 };
