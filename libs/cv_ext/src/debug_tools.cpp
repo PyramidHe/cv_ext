@@ -31,7 +31,7 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
  
   cv::Mat flow_img(flow.rows, flow.cols, cv::DataType< cv::Vec< uchar, 3 > >::type );
   if( img.channels() == 1 )
-    cv::cvtColor(img, flow_img, CV_GRAY2BGR );
+    cv::cvtColor(img, flow_img, cv::COLOR_GRAY2BGR );
   else
     img.copyTo(flow_img);
   
