@@ -48,10 +48,10 @@ int main(int argc, char **argv)
   }
     
   QVector< QPair<QString, QString> > filenames;
-  
-  loadTUMDatasetFilenames( base_dir, filenames );
+  QVector< Eigen::Matrix4d > priors;
+  //loadTUMDatasetFilenames( base_dir, filenames );
   //loadStandardFilenames( base_dir, filenames );
-    
+  loadFilenamesOdom(base_dir, filenames, priors );
 //   cv::Mat ref_img, cur_img, ref_depth, cur_depth;
 //   QList<cv::Mat> img_list, depth_list;
   
@@ -96,7 +96,12 @@ int main(int argc, char **argv)
         depth_img = cv::imread(filenames[i].second.toAscii().data(), CV_LOAD_IMAGE_ANYDEPTH );
       
       rgbd_tracker.appendData(rgb_img, depth_img);
-      rgbd_tracker.track(true);
+//       if( !priors.empty() )
+//       {
+//         Eigen::Matrix4d prior = priors[i - data_step].inverse()*priors[i];
+//         rgbd_tracker.setPriorTransormation(prior);
+//       }
+      rgbd_tracker.track(false);
       Eigen::Matrix4d g_cur = rgbd_tracker.getTransormation(); 
       const pcl::PointCloud< pcl::PointXYZRGB >::Ptr 
         pcl_cloud_p = rgbd_tracker.getCurrentPCLCloud(), transf_cloud(new pcl::PointCloud< pcl::PointXYZRGB >);

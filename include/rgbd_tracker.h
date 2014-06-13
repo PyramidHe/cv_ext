@@ -30,13 +30,13 @@ public:
     resetData();
   };
   
-  double getSizeScaleFactor() const { return size_scale_; };
-  double getDepthScaleFactor() const { return depth_scale_; };
-  int getImageSampleStep() const { return sample_step_; };
-  double getCameraFocalX() const { return fx_; };
-  double getCameraFocalY() const { return fy_; };
-  double getCameraCenterX() const { return cx_; };
-  double getCameraCenterY() const { return cy_; };
+  double sizeScaleFactor() const { return size_scale_; };
+  double depthScaleFactor() const { return depth_scale_; };
+  int imageSampleStep() const { return sample_step_; };
+  double cameraFocalX() const { return fx_; };
+  double cameraFocalY() const { return fy_; };
+  double cameraCenterX() const { return cx_; };
+  double cameraCenterY() const { return cy_; };
   
   void setReferenceData( const cv::Mat &rgb_img, const cv::Mat &depth );
   void setCurrentData( const cv::Mat &rgb_img, const cv::Mat &depth );

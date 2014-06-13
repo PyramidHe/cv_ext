@@ -177,8 +177,8 @@ void RGBDTracker :: computeInitialGuess(const cv::Mat &flow,
 
   cv_ext::SimpleTimer timer;
   timer.reset();
-  
-#define GIORGIO
+
+//#define GIORGIO
 #ifndef GIORGIO
   // NOTE It seems to work better with CV_ITERATIVE flag and NO ransac (i.e., solvePnPRansac)
   cv::solvePnP/*Ransac*/(pts_3D, img_pts, cv_cam_mat, cv::Mat(), r_vec_, t_vec_, true );
@@ -319,6 +319,11 @@ void RGBDTracker :: track( bool use_prev_transformation )
 
 //   cv::Ptr<cv::DenseOpticalFlow> tvl1 = cv::createOptFlow_DualTVL1();
 //   tvl1->calc(ref_img_gl, cur_img_gl, optical_flow);
+
+//     cv::calcOpticalFlowSF(cv::Mat(ref_img_gl), cv::Mat(cur_img_gl), optical_flow, 3, 2, 4);//, 4.1, 25.5, 18, 55.0, 25.5, 0.35, 18, 55.0, 25.5, 10);
+    
+//   cv::Mat mat1 = ref_img_gl, mat2 = cur_img_gl;
+//     cv::calcOpticalFlowSF(mat1,mat2, optical_flow, 3, 4, 8);
     
   const cv::Mat &ref_organized_cloud = ref_cloud_proj_ptr_->getOrganizedOpenCvCloud();
   const cv::Mat &ref_depth_mask =  ref_cloud_proj_ptr_->getDepthMask(),
