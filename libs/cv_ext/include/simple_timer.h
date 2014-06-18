@@ -1,5 +1,4 @@
-#ifndef CV_EXT_SIMPLE_TIMER_H
-#define SIMPLE_TIMER_H
+#pragma once
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -42,5 +41,3 @@ private:
   uint64_t time;
 };
 }
-
-#endif // CV_EXT_SIMPLE_TIMER_H
