@@ -1,51 +1,67 @@
-project(gvg_exploration)
+project( cv_ext )
 
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
 if(NOT DEFINED CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE "Debug")
+  set(CMAKE_BUILD_TYPE "Release")
 endif(NOT DEFINED CMAKE_BUILD_TYPE) 
 
+if(NOT DEFINED BUILD_EXAMPLES)
+  set(BUILD_EXAMPLES "OFF")
+endif(NOT DEFINED BUILD_EXAMPLES)
 
-set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -pthread")
+set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
 set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
 
-FIND_PACKAGE( Boost REQUIRED )
-INCLUDE_DIRECTORIES( ${Boost_INCLUDE_DIR} )
-
-find_package(OpenMP REQUIRED)
+find_package(OpenMP 3.0 REQUIRED)
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
 find_package( OpenCV REQUIRED )
 find_package(Eigen REQUIRED)
 
-find_package(PCL 1.6 REQUIRED )
-add_definitions(${PCL_DEFINITIONS})
+FIND_PACKAGE(Ceres REQUIRED)
+INCLUDE_DIRECTORIES(${CERES_INCLUDE_DIRS})
 
-add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
+set (CV_EXT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include PARENT_SCOPE)
+set (CV_EXT_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib PARENT_SCOPE)
+set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
-                      ${CV_EXT_INCLUDE_DIR}
                       ${OpenCV_INCLUDE_DIRS}
-                      ${EIGEN_INCLUDE_DIR}
-                      ${PCL_INCLUDE_DIRS})
+                      ${EIGEN_INCLUDE_DIR})
 
-link_directories(${CV_EXT_LIB_DIR}
-                 ${OpenCV_LIB_DIR} 
-                 ${PCL_LIBRARY_DIRS})
-                      
-aux_source_directory( src GVG_EXPLORATION_SRC )
+link_directories(${OpenCV_LIB_DIR})
 
-add_library(gvg_exploration STATIC ${GVG_EXPLORATION_SRC})
-set_target_properties(gvg_exploration PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
+aux_source_directory( src CV_EXT_SRC )
 
-add_executable(test_gvg apps/test_gvg.cpp)
-target_link_libraries( test_gvg
-                       gvg_exploration
-                       ${CV_EXT_LIBS}
-                       ${OpenCV_LIBS}
-                       ${PCL_LIBRARIES})
+add_library(cv_ext STATIC ${CV_EXT_SRC})
+set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+
+if( BUILD_EXAMPLES )
+message("Building examples")
+
+add_executable(test_conversions examples/test_conversions.cpp)
+target_link_libraries( test_conversions
+                       cv_ext
+                       ${OpenCV_LIBS})
                        
-set_target_properties( test_gvg PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
+set_target_properties( test_conversions PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+add_executable(test_skeleton examples/test_skeleton.cpp)
+target_link_libraries( test_skeleton
+                       cv_ext
+                       ${OpenCV_LIBS})
+                       
+set_target_properties( test_skeleton PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+add_executable(test_projector examples/test_projector.cpp)
+target_link_libraries( test_projector
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${CERES_LIBRARIES})
+                       
+set_target_properties( test_projector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+endif( BUILD_EXAMPLES )
