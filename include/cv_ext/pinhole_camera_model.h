@@ -34,7 +34,8 @@ public:
                       double termination_epsilon = 1e-7 ) :
     img_width_(img_width/size_scale_factor), 
     img_height_(img_height/size_scale_factor),
-    epsilon_(termination_epsilon)
+    size_scale_factor_(size_scale_factor),
+    term_epsilon_(termination_epsilon)
   {
     if( img_width <= 0 || img_height <= 0 )
       throw std::invalid_argument("PinholeCameraModel::img_width and img_height must be > 0");
@@ -47,10 +48,10 @@ public:
 
     cv::Mat_<double>tmp_cam_mat(camera_matrix);
     
-    fx_ = tmp_cam_mat(0,0)/size_scale_factor; 
-    fy_ = tmp_cam_mat(1,1)/size_scale_factor;
-    cx_ = tmp_cam_mat(0,2)/size_scale_factor; 
-    cy_ = tmp_cam_mat(1,2)/size_scale_factor;
+    fx_ = tmp_cam_mat(0,0)/size_scale_factor_; 
+    fy_ = tmp_cam_mat(1,1)/size_scale_factor_;
+    cx_ = tmp_cam_mat(0,2)/size_scale_factor_; 
+    cy_ = tmp_cam_mat(1,2)/size_scale_factor_;
     
     inv_fx_ = 1.0/fx_;
     inv_fy_ = 1.0/fy_;
@@ -87,7 +88,10 @@ public:
   inline int imgHeight() const { return img_height_; };
   
   //! @brief Provide the (scaled) size (width, height) of the image 
-  cv::Size getImageSize() const { return cv::Size(img_width_, img_height_); };
+  cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
+  
+  //! @brief Provide the original size scale factor
+  double sizeScaleFactor() const { return size_scale_factor_; };
   
   //! @brief Provide the (scaled) X focal lenght 
   inline const double &fx() const { return fx_; };
@@ -99,7 +103,7 @@ public:
   inline const double &cy() const { return cy_; };
 
   //! @brief Provide the 3 by 3 camera matrix
-  cv::Mat getCameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0, cx_, 0, 
+  cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0, cx_, 0, 
                                                                       fy_, cy_, 
                                                                       0, 0, 1); };
                                                                       
@@ -122,7 +126,7 @@ public:
   inline const double &distK5() const { return dist_k5_; };
   
   //! @brief Provide the (4 to 8 by 1) distortion coefficients matrix
-  cv::Mat getDistorsionCoeff() const
+  cv::Mat distorsionCoeff() const
   { 
     return (cv::Mat_<double>(8,1) <<   dist_k0_, dist_k1_, 
                                        dist_px_, dist_py_, 
@@ -355,13 +359,14 @@ private:
   template < typename _T > inline void computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2], 
                                                                      _T f[2], _T j[4] ) const;
 
-  bool has_dist_coeff_;
+  int img_width_, img_height_;
+  double size_scale_factor_;
   
+  bool has_dist_coeff_;
   double fx_, fy_, cx_, cy_, inv_fx_, inv_fy_;
   double dist_px_, dist_py_, dist_k0_, dist_k1_, dist_k2_, dist_k3_, dist_k4_, dist_k5_;
-     
-  int img_width_, img_height_;
-  double epsilon_;
+  
+  double term_epsilon_;
 };
 
 
@@ -431,8 +436,8 @@ template < typename _T >
     dest_pt[1] = j[2]*tmp_u + j[3]*tmp_v;
   
     // Exit if convergence    
-    if( std::abs<_T>(prev_pt[0] - dest_pt[0]) < epsilon_ &&
-        std::abs<_T>(prev_pt[1] - dest_pt[1]) < epsilon_ )
+    if( std::abs<_T>(prev_pt[0] - dest_pt[0]) < term_epsilon_ &&
+        std::abs<_T>(prev_pt[1] - dest_pt[1]) < term_epsilon_ )
       break;
     
     prev_pt[0] = dest_pt[0];
@@ -468,8 +473,8 @@ template< typename _T >
   
   denormalize( norm_img_pt, img_pt );
 
-  if( img_pt[0] < _T(0) && img_pt[1] < _T(0) && 
-      img_pt[0] >= _T(img_width_) && img_pt[1] >= _T(img_height_) )
+  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
+      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -499,8 +504,8 @@ template< typename _T >
   
   denormalizeWithoutDistortion( norm_img_pt, img_pt );
 
-  if( img_pt[0] < _T(0) && img_pt[1] < _T(0) && 
-      img_pt[0] >= _T(img_width_) && img_pt[1] >= _T(img_height_) )
+  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
+      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);

@@ -23,7 +23,7 @@ public:
    * 
    * @param cam_model The camera model object
    */
-  PinholeSceneProjector( PinholeCameraModel &cam_model ) :
+  PinholeSceneProjector( const PinholeCameraModel &cam_model ) :
     cam_model_(cam_model),
     parallelism_enabled_(false) 
   {
