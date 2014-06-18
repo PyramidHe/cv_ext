@@ -25,11 +25,16 @@ public:
    *                          The camera matrix and the image size will be scaled accordling.
    * @param dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
    *                   of the camera: it could be a 4 to 8 by 1 matrix
+   * @param termination_epsilon; The desired accuracy used in the termination criteria,
+   *                             e.g., in the point normalization
    * 
    */
   PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
-                      double size_scale_factor = 1.0, const cv::Mat &dist_coeff = cv::Mat() ) :
-    img_width_(img_width/size_scale_factor), img_height_(img_height/size_scale_factor)
+                      double size_scale_factor = 1.0, const cv::Mat &dist_coeff = cv::Mat(),
+                      double termination_epsilon = 1e-7 ) :
+    img_width_(img_width/size_scale_factor), 
+    img_height_(img_height/size_scale_factor),
+    epsilon_(termination_epsilon)
   {
     if( img_width <= 0 || img_height <= 0 )
       throw std::invalid_argument("PinholeCameraModel::img_width and img_height must be > 0");
@@ -46,6 +51,9 @@ public:
     fy_ = tmp_cam_mat(1,1)/size_scale_factor;
     cx_ = tmp_cam_mat(0,2)/size_scale_factor; 
     cy_ = tmp_cam_mat(1,2)/size_scale_factor;
+    
+    inv_fx_ = 1.0/fx_;
+    inv_fy_ = 1.0/fy_;
     
     has_dist_coeff_ = !dist_coeff.empty();
     dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
@@ -128,9 +136,8 @@ public:
    *        the normalized (canonical) camera.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param scene_pt Input 3D ideal point
-   * @param img_pt Output 2D image point: no checks are made to 
-   *               verify whether the pixel is inside the image
+   * @param src_pt Input 2D ideal point
+   * @param dest_pt Output 2D real image point
    * 
    * No checks are made to verify whether the output pixel is inside the image
    */    
@@ -141,24 +148,65 @@ public:
    *        the normalized (canonical) camera. The distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param scene_pt Input 3D ideal point
-   * @param img_pt Output 2D image point
+   * @param src_pt Input 2D ideal point
+   * @param dest_pt Output 2D real image point
    * 
-   * No checks are made to verify whether the output pixel is inside the image
+   * No checks are made to verify whether the output pixel is inside the image.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T > inline void denormalizeWithoutDistortion( const _T src_pt[2], 
                                                                      _T dest_pt[2] ) const;
+                                                                  
+  /**
+   * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
+   *        a point observed from the real camera.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param src_pt Input 2D real image point
+   * @param dest_pt Output 2D ideal point
+   * 
+   * No checks are made to verify whether the input pixel is inside the image
+   * 
+   * Note about the used undistortion method:
+   * 
+   * The radial-tangential distortion of a real camera can be basically 
+   * modeled as a function that depends on the undistorted point position p, i.e.:
+   * 
+   * p_dist = f(p,p) = radial(p)*p + tangential(p).
+   * 
+   * It is not possible to analytically invert this function, so we need to find an approximation. 
+   * Differently from other implementations (e.g., OpenCV) that use a first order approximation 
+   * to iterativelly estimate the normalized point, we employ a full second order approximation, iterativelly
+   * solving the function:
+   * 
+   * p_cur' = ( I - J(p_cur, p_dist) )^-1 * (inv_f(p_cur, p_dist) - J(p_cur, p_dist) * p_cur;
+   * 
+   * Where p_cur is the current estimation, p_cur' is the next estimation, inv_f is the inverse 
+   * of the function f computed in p_cur and p_dist and J its Jacobian.
+   * For the details, take a look in the code (functions denormalize() and 
+   * computeNormalizationFunction()). We have found that this method provides more accurate results.
+   */
+  template < typename _T > inline void normalize( const _T src_pt[2], _T dest_pt[2] ) const;
   
-                                                                     
-//   template < typename _T > inline void normalizePoint( const _T src_pt[2], _T dest_pt[2] );
-//   template < typename _T > inline void normalizePointWithoutDistortion( const _T src_pt[2], _T dest_pt[2] );
+  
+  /**
+   * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
+   *        a point observed from the real camera. The distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param src_pt Input 2D real image point
+   * @param dest_pt Output 2D ideal point
+   * 
+   * No checks are made to verify whether the input pixel is inside the image.
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */  
+  template < typename _T > inline void normalizeWithoutDistortion( const _T src_pt[2], _T dest_pt[2] ) const;
 
   
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
    *        the point in the camera reference frame.
-   *        Typename _T represents the data type (e.g., double)
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param scene_pt Input 3D scene point
    * @param img_pt Output 2D image point
@@ -173,8 +221,9 @@ public:
                                                
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
-   *        the point in the camera reference frame.
-   *        Typename _T represents the data type (e.g., double)
+   *        the point in the camera reference frame. 
+   *        The distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param scene_pt Input 3D scene point
    * @param img_pt Output 2D image point 
@@ -191,7 +240,7 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation.
-   *        Typename _T represents the data type (e.g., double)
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param r_vec Rotation vector, in exponential notation (angle-axis)
    * @param t_vec Translation vector
@@ -209,8 +258,8 @@ public:
   /**
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
-   *        angle-axis notation.
-   *        Typename _T represents the data type (e.g., double)
+   *        angle-axis notation, the distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param r_vec Rotation vector, in exponential notation (angle-axis)
    * @param t_vec Translation vector
@@ -231,7 +280,7 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion
-   *        Typename _T represents the data type (e.g., double)
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param r_q Quaternion that represents the rotation. 
    * @param t_vec Translation vector
@@ -251,8 +300,8 @@ public:
    * 
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
-   *        quaternion
-   *        Typename _T represents the data type (e.g., double)
+   *        quaternion, the distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
    * 
    * @param r_q Quaternion that represents the rotation. 
    * @param t_vec Translation vector
@@ -269,14 +318,50 @@ public:
                                                                       const _T scene_pt[3], _T img_pt[2], 
                                                                       _T &depth ) const;
   
-private:
+  /**
+   * @brief Unprojects a single image point along with its depth
+   *        into a 3D scene point, assuming the point is the camera reference frame.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param img_pt Input 2D image point
+   * @param depth Input z coordinate of the point in the camera reference frame
+   * @param scene_pt Output 3D scene point
+   * 
+   * No checks are made to verify whether the input pixel is inside the image
+   */    
+  template< typename _T > inline void unproject( const _T img_pt[2], const _T &depth,
+                                                 _T scene_pt[3] ) const;
   
+                                               
+  /**
+   * @brief Unprojects a single image point along with its depth
+   *        into a 3D scene point, assuming the point is the camera reference frame.
+   *        The distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param img_pt Input 2D image point
+   * @param depth Input z coordinate of the point in the camera reference frame
+   * @param scene_pt Output 3D scene point
+   * 
+   * No checks are made to verify whether the input pixel is inside the image
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */ 
+  template< typename _T > inline void unprojectWithoutDistortion( const _T img_pt[2], const _T &depth,
+                                                                  _T scene_pt[3] ) const;
+                                                                  
+private:
+
+  template < typename _T > inline void invertMat2X2( _T m[4] ) const;
+  template < typename _T > inline void computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2], 
+                                                                     _T f[2], _T j[4] ) const;
+
   bool has_dist_coeff_;
   
-  double fx_, fy_, cx_, cy_;
+  double fx_, fy_, cx_, cy_, inv_fx_, inv_fy_;
   double dist_px_, dist_py_, dist_k0_, dist_k1_, dist_k2_, dist_k3_, dist_k4_, dist_k5_;
      
   int img_width_, img_height_;
+  double epsilon_;
 };
 
 
@@ -288,8 +373,8 @@ template < typename _T >
 {
   const _T &x = src_pt[0], &y = src_pt[1];
   
-  _T x2 = x * x, y2 = y * y,
-  xy_dist, r2, r4, r6, l_radial, h_radial, radial, tangential_x, tangential_y;
+  _T x2 = x * x, y2 = y * y, xy_dist, r2, r4, r6; 
+  _T l_radial, h_radial, radial, tangential_x, tangential_y;
         
   r2 = x2 + y2;
   r6 = r2 * ( r4 = r2 * r2 );
@@ -316,6 +401,53 @@ template < typename _T >
   dest_pt[1] = src_pt[1] * _T(fy_) + _T(cy_);  
 }
 
+template < typename _T > 
+  inline void PinholeCameraModel::normalize( const _T src_pt[2], 
+                                             _T dest_pt[2] )  const
+{
+  _T dist_pt[2], prev_pt[2], f[2], j[4];
+  
+  dist_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
+  dist_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
+    
+  prev_pt[0] = dest_pt[0] = dist_pt[0];
+  prev_pt[1] = dest_pt[1] = dist_pt[1];  
+  
+  for(int iter = 0; iter < 10; iter++)
+  {
+    computeNormalizationFunction( dist_pt, dest_pt, f, j );
+
+    _T tmp_u = f[0] - j[0]*dest_pt[0] - j[1]*dest_pt[1];
+    _T tmp_v = f[1] - j[2]*dest_pt[0] - j[3]*dest_pt[1];
+    
+    j[0] = _T(1.0) - j[0];
+    j[1] = -j[1];
+    j[2] = -j[2];
+    j[3] = _T(1.0) - j[3];
+    
+    invertMat2X2( j );
+    
+    dest_pt[0] = j[0]*tmp_u + j[1]*tmp_v;
+    dest_pt[1] = j[2]*tmp_u + j[3]*tmp_v;
+  
+    // Exit if convergence    
+    if( std::abs<_T>(prev_pt[0] - dest_pt[0]) < epsilon_ &&
+        std::abs<_T>(prev_pt[1] - dest_pt[1]) < epsilon_ )
+      break;
+    
+    prev_pt[0] = dest_pt[0];
+    prev_pt[1] = dest_pt[1];
+  }
+}
+
+template < typename _T > 
+  inline void PinholeCameraModel::normalizeWithoutDistortion( const _T src_pt[2], 
+                                                              _T dest_pt[2] )  const
+{
+  dest_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
+  dest_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
+}
+  
 template< typename _T >  
   inline void PinholeCameraModel::project( const _T scene_pt[3], 
                                            _T img_pt[2], _T &depth ) const
@@ -438,6 +570,96 @@ template < typename _T > inline
   z += t_vec[2];
   
   projectWithoutDistortion( transf_pt, img_pt, depth );
+}
+
+template < typename _T > inline void PinholeCameraModel::invertMat2X2( _T m[4] ) const
+{
+  _T inv_det = 1.0/(m[0]*m[3] - m[1]*m[2]), tmp = m[0];
+  m[0] = inv_det*m[3];
+  m[1] *= -inv_det;
+  m[2] *= -inv_det;
+  m[3] = inv_det*tmp;
+}
+
+template< typename _T > 
+  inline void PinholeCameraModel::unproject( const _T img_pt[2], const _T &depth,
+                                                 _T scene_pt[3] ) const
+{
+  _T norm_img_pt[2];
+  normalize( img_pt, norm_img_pt );
+  scene_pt[0] = norm_img_pt[0]*depth;
+  scene_pt[1] = norm_img_pt[1]*depth;
+  scene_pt[2] = depth;
+}
+
+template< typename _T > 
+  inline void PinholeCameraModel::unprojectWithoutDistortion( const _T img_pt[2], const _T &depth,
+                                                              _T scene_pt[3] ) const
+{
+  _T norm_img_pt[2];
+  normalizeWithoutDistortion( img_pt, norm_img_pt );
+  scene_pt[0] = norm_img_pt[0]*depth;
+  scene_pt[1] = norm_img_pt[1]*depth;
+  scene_pt[2] = depth;
+}
+
+template < typename _T > 
+  inline void PinholeCameraModel::computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2],
+                                                                _T f[2], _T j[4] ) const
+{
+  _T &x = cur_pt[0], &y = cur_pt[1];
+  const _T &dist_x = dist_pt[0], &dist_y = dist_pt[1];
+  
+  _T x2 = x * x, y2 = y * y,
+     xyd, r2, r4, r6, l_radial, h_radial, 
+     il_radial, il_radial2, ih_radial, tangential_x, tangential_y,
+     d_l_radial_dx, d_l_radial_dy, d_ih_radial_dx, d_ih_radial_dy,
+     d_tangential_x_dx, d_tangential_x_dy, d_tangential_y_dx, d_tangential_y_dy;
+        
+  r2 = x2 + y2;
+  r6 = r2 * ( r4 = r2 * r2 );
+  
+  l_radial = _T(1.0) + _T(dist_k0_)*r2 + _T(dist_k1_) * r4 + _T(dist_k2_) * r6;
+  ih_radial = _T(1.0) + _T(dist_k3_)*r2 + _T(dist_k4_)*r4 + _T(dist_k5_)*r6;
+  
+  il_radial = _T(1.0)/l_radial;
+  h_radial = _T(1.0)/ih_radial;
+  
+  il_radial2 = _T(1.0)/(l_radial*l_radial);
+  
+  d_l_radial_dx = _T(6.0)*_T(dist_k2_)*x*r4 + _T(4.0)*_T(dist_k1_)*x*r2 + _T(2.0)*_T(dist_k0_)*x;
+  d_l_radial_dy = _T(6.0)*_T(dist_k2_)*y*r4 + _T(4.0)*_T(dist_k1_)*y*r2 + _T(2.0)*_T(dist_k0_)*y;
+  
+  d_ih_radial_dx = _T(6.0)*_T(dist_k5_)*x*r4 + _T(4.0)*_T(dist_k4_)*x*r2 + _T(2.0)*_T(dist_k3_)*x;
+  d_ih_radial_dy = _T(6.0)*_T(dist_k5_)*y*r4 + _T(4.0)*_T(dist_k4_)*y*r2 + _T(2.0)*_T(dist_k3_)*y;
+  
+  xyd = _T(2.0)*x*y;
+  tangential_x = xyd*_T(dist_px_) + _T(dist_py_)*( r2 + _T(2.0)*x2 );
+  tangential_y = xyd*_T(dist_py_) + _T(dist_px_)*( r2 + _T(2.0)*y2 );
+  
+  d_tangential_x_dx = _T(2.0)*_T(dist_px_)*y + _T(6.0)*_T(dist_py_)*x;
+  d_tangential_x_dy = d_tangential_y_dx = _T(2.0)*_T(dist_py_)*y + _T(2.0)*_T(dist_px_)*x;
+  d_tangential_y_dy = _T(6.0)*_T(dist_px_)*y + _T(2.0)*_T(dist_py_)*x;
+  
+  f[0] = ( dist_x - tangential_x )*ih_radial*il_radial;
+  f[1] = ( dist_y - tangential_y )*ih_radial*il_radial;
+  
+  j[0] = d_ih_radial_dx*( dist_x - tangential_x )*il_radial + 
+        -d_tangential_x_dx*ih_radial*il_radial - 
+        ( dist_x - tangential_x )*d_l_radial_dx*ih_radial*il_radial2;
+       
+  j[1] = d_ih_radial_dy*( dist_x - tangential_x )*il_radial + 
+        -d_tangential_x_dy* ih_radial*il_radial - 
+        d_l_radial_dy*( dist_x - tangential_x )*ih_radial*il_radial2;
+  
+  j[2] = d_ih_radial_dx*( dist_y - tangential_y )*il_radial +
+         -d_tangential_y_dx * ih_radial * il_radial - 
+         d_l_radial_dx*( dist_y - tangential_y )*ih_radial*il_radial2;
+        
+  j[3] = d_ih_radial_dy*(dist_y - tangential_y )*il_radial + 
+         -d_tangential_y_dy * ih_radial * il_radial - 
+         d_l_radial_dy*(dist_y- tangential_y )*ih_radial*il_radial2;
+
 }
 
 };
