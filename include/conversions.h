@@ -1,5 +1,4 @@
-#ifndef CV_EXT_CONVERSIONS_H
-#define CV_EXT_CONVERSIONS_H
+#pragma once
 
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
@@ -199,5 +198,3 @@ namespace cv_ext
     t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
   }
 }
-
-#endif // CV_EXT_CONVERSIONS_H

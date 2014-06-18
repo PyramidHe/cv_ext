@@ -1,5 +1,4 @@
-#ifndef CV_EXT_MISC_UTILS_H
-#define CV_EXT_MISC_UTILS_H
+#pragma once
 
 #include <opencv2/opencv.hpp>
 
@@ -27,4 +26,3 @@ namespace cv_ext
     return ang;
   }
 }
-#endif // CV_EXT_MISC_UTILS_H
