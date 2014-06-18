@@ -1,6 +1,7 @@
 #include <stdexcept>
 #include <cmath>
-#include "image_skeleton.h"
+
+#include "cv_ext/image_skeleton.h"
 
 static void shrinkIntersections( cv::Mat &skeleton, cv::Mat &dst )
 {
