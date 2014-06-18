@@ -126,6 +126,7 @@ public:
    *         the occlusions
    */  
   const cv::Mat & getOcclusionsMask() { return occ_mask_; };
+
   
   /**
    * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
