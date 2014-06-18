@@ -1,11 +1,11 @@
-#include "image_statistics.h"
+#include "cv_ext/image_statistics.h"
 
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
 
-#include "interpolations.h"
-#include "debug_tools.h"
+#include "cv_ext/interpolations.h"
+#include "cv_ext/debug_tools.h"
 
 using namespace cv_ext;
 
