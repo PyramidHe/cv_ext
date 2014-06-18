@@ -25,7 +25,7 @@ add_definitions(${PCL_DEFINITIONS})
 
 find_package(Ceres REQUIRED)
     
-add_subdirectory(${PROJECT_SOURCE_DIR}/libs/cv_ext)
+add_subdirectory(${PROJECT_SOURCE_DIR}/externals/cv_ext)
 
 if(NOT DEFINED EIGEN_INCLUDE_DIR)
   set(EIGEN_INCLUDE_DIR /usr/include/eigen3)
