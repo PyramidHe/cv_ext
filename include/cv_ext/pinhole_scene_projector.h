@@ -140,7 +140,8 @@ public:
   template < typename _TPoint2D > 
     void normalizePoints( const std::vector< _TPoint2D > &dist_pts, 
                           std::vector< _TPoint2D > &norm_pts ) const;
-                          
+   
+
   /**
    * @brief Unprojects a vector of image points along with their depths
    *        into a vector of 3D scene points, assuming the point is the camera reference frame.
