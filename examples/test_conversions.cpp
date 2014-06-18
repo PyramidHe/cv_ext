@@ -1,6 +1,6 @@
 #include <cstdio>
 
-#include "conversions.h"
+#include "cv_ext/conversions.h"
 
 using namespace cv_ext;
 
