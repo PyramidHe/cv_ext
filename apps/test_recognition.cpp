@@ -4,7 +4,7 @@
 #include <climits>
 #include <opencv2/opencv.hpp>
 
-#include "debug_tools.h"
+#include "cv_ext/debug_tools.h"
 #include "drawing_functions.h"
 
 extern "C"

@@ -13,9 +13,8 @@
 #include <dime/entities/Ellipse.h>
 
 #include "raster_object_model.h"
-#include "conversions.h"
-
-#include "debug_tools.h"
+#include "cv_ext/conversions.h"
+#include "cv_ext/debug_tools.h"
 
 /* TODO
  * 

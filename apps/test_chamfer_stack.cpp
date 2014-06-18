@@ -5,10 +5,10 @@
 #include <opencv2/opencv.hpp>
 #include "ceres/ceres.h"
 
-#include "debug_tools.h"
-#include "simple_timer.h"
-#include "pinhole_camera_model.h"
-#include "interpolations.h"
+#include "cv_ext/debug_tools.h"
+#include "cv_ext/simple_timer.h"
+#include "cv_ext/pinhole_camera_model.h"
+#include "cv_ext/interpolations.h"
 #include "drawing_functions.h"
 #include "raster_object_model.h"
 

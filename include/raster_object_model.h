@@ -7,7 +7,7 @@
 #include <opencv2/opencv.hpp>
 #include <Eigen/Dense>
 
-#include "pinhole_scene_projector.h"
+#include "cv_ext/pinhole_scene_projector.h"
 
 class RasterObjectModel
 {
