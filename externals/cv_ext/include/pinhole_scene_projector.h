@@ -48,7 +48,7 @@ public:
    * @brief Return true is the projection algorithm is run in a parallel region
    */
   bool isParallelismEnabled(){ return parallelism_enabled_; };
-
+  
   /**
    * @brief Set current rigid body transformation (quaternion rotation + translation)
    * 
@@ -62,23 +62,38 @@ public:
     t_vec_[0] = t_vec[0]; t_vec_[1] = t_vec[1]; t_vec_[2] = t_vec[2];
   };
   
+  
   /**
-   * @brief Set current rigid body transformation (angle-axis rotation + translation)
+   * @brief Set current rigid body transformation (angle-axis or quaternion rotation + translation)
    * 
-   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axis)
+   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axis),
+   *              or 4 x 1 quaternion that represents the rotation. 
+   *              It is not assumed that r_quat has unit norm, but
+    *             it is assumed that the norm is non-zero.
    * @param t_vec 3 by 1 translation vector
+   * 
    */
   void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
   {
-    if( r_vec.channels() != 1 || r_vec.rows != 3 || r_vec.cols != 1 || 
+    if( r_vec.channels() != 1 || ( r_vec.rows != 3 && r_vec.rows != 4 )|| r_vec.cols != 1 || 
         t_vec.channels() != 1 || t_vec.rows != 3 || t_vec.cols != 1 )
       throw std::invalid_argument("SceneProjector::setTransformation() : \
-                                   r_vec and t_vec musthave size 3 X 1");
+                                   r_vec must have size 3 X 1 or 4 x 1, t_vec must have size 3 X 1");
 
-    cv::Mat_<double> angle_axis = cv::Mat_<double>(r_vec);
-    ceres::AngleAxisToQuaternion((const double*)angle_axis.data, r_quat_);
-    cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
-    t_vec.convertTo(translation, translation.type());
+    if( t_vec.rows == 3 )
+    {
+      cv::Mat_<double> angle_axis = cv::Mat_<double>(r_vec);
+      ceres::AngleAxisToQuaternion((const double*)angle_axis.data, r_quat_);
+      cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
+      t_vec.convertTo(translation, translation.type());
+    }
+    else if ( t_vec.rows == 4 )
+    {
+      cv::Mat rotation_quat(4, 1, cv::DataType<double>::type, r_quat_);
+      r_vec.convertTo(rotation_quat, rotation_quat.type());
+      cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
+      t_vec.convertTo(translation, translation.type());
+    }
   };
 
  
