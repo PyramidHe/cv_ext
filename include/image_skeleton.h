@@ -1,5 +1,4 @@
-#ifndef CV_EXT_IMAGE_SKELETON_H
-#define CV_EXT_IMAGE_SKELETON_H
+#pragma once
 
 #include <opencv2/opencv.hpp>
 
@@ -37,5 +36,3 @@ void graphExtraction( cv::Mat &skeleton, std::vector<cv::Point2f> &nodes,
                       bool find_leafs = true, int min_dist = 1 );
 
 }
-
-#endif // CV_EXT_IMAGE_SKELETON_H

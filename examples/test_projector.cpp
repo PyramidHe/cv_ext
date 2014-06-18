@@ -1,4 +1,4 @@
-#include "scene_projector.h"
+#include "pinhole_scene_projector.h"
 #include "simple_timer.h"
 
 int main(int argc, char** argv)
@@ -43,25 +43,25 @@ int main(int argc, char** argv)
   }
   
   cv_ext::SimpleTimer timer;
-  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 640, 480, 1.0, dist_coeff ),
-                                    i_params_scaled( camera_matrix, 640, 480, 2.0, dist_coeff );
-  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > s_proj( i_params );
+  cv_ext::PinholeCameraModel cam_model( camera_matrix, 640, 480, 1.0, dist_coeff ),
+                             scaled_cam_model( camera_matrix, 640, 480, 2.0, dist_coeff );
+  cv_ext::PinholeSceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > s_proj( cam_model );
   
-  cv_ext::SceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > scaled_s_proj( i_params_scaled );
+  cv_ext::PinholeSceneProjector<cv::Point3_<point_3Dtype>, cv::Point_<point_2Dtype> > scaled_s_proj( scaled_cam_model );
   
-  // SceneProjector parallel
+  // PinholeSceneProjector parallel
   s_proj.enableParallelism( true );
   s_proj.setTransformation(r_vec, t_vec );
   timer.reset();
   s_proj.projectPoints( sample_pts, proj_pts_sp_parallel );
-  std::cout<<"SceneProjector parallel: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
+  std::cout<<"PinholeSceneProjector parallel: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
 
-  // SceneProjector single thread
+  // PinholeSceneProjector single thread
   s_proj.enableParallelism( false );
   
   timer.reset();
   s_proj.projectPoints( sample_pts, proj_pts_sp_single );
-  std::cout<<"SceneProjector single: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
+  std::cout<<"PinholeSceneProjector single: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
   
   // Open cv
   timer.reset();
@@ -78,7 +78,7 @@ int main(int argc, char** argv)
     double dist1 = sqrt(diff1.ddot(diff1)), dist2 = sqrt(diff2.ddot(diff2));
     if( dist1 > 1e-7 || dist2 > 1e-7)
     {
-      std::cout<<"Warning!!! SceneProjector vs OpenCV projected points difference :"<<std::endl
+      std::cout<<"Warning!!! PinholeSceneProjector vs OpenCV projected points difference :"<<std::endl
                <<"parallel : "<<std::endl<<proj_pts_sp_parallel[i] - pt_cv<<std::endl
                <<"single thread : "<<std::endl<<proj_pts_sp_single[i] - pt_cv<<std::endl;
     
@@ -96,7 +96,7 @@ int main(int argc, char** argv)
     double dist = sqrt(diff.ddot(diff));
     if( dist > 1e-7)
     {
-      std::cout<<"Warning!!! SceneProjector scale factor does not work properly :"<<std::endl
+      std::cout<<"Warning!!! PinholeSceneProjector scale factor does not work properly :"<<std::endl
                <<"defference : "<<std::endl<<pt_scaled - proj_pts_sp_scaled[i]<<std::endl;
     
       test_passed = false;
