@@ -7,13 +7,13 @@
 #include <opencv2/opencv.hpp>
 #include <Eigen/Dense>
 
-#include "scene_projector.h"
+#include "pinhole_scene_projector.h"
 
 class RasterObjectModel
 {
 public:
   
-  typedef cv_ext::SceneProjector< cv::Point3f, cv::Point2f > ModelProjector;
+  typedef cv_ext::PinholeSceneProjector< cv::Point3f, cv::Point2f > ModelProjector;
   typedef boost::shared_ptr< ModelProjector > ModelProjectorPtr;
   
   RasterObjectModel();

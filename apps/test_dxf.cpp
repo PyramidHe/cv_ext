@@ -30,8 +30,8 @@ int main(int argc, char **argv)
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
   
-  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 2592,1944, 1.0, dist_coeff );
-  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( i_params ));
+  cv_ext::PinholeCameraModel cam_model( camera_matrix, 2592,1944, 1.0, dist_coeff );
+  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( cam_model ));
   obj_model.setProjector( model_proj_ptr );
   
   std::vector<cv::Point2f> raster_pts;

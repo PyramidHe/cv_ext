@@ -13,6 +13,7 @@
 #include <dime/entities/Ellipse.h>
 
 #include "raster_object_model.h"
+#include "conversions.h"
 
 #include "debug_tools.h"
 
@@ -37,8 +38,8 @@ RasterObjectModel::RasterObjectModel() :
 {
   cad_ptr_ = boost::shared_ptr< CadModel > ( new CadModel () );
   // (Dummy) default scene projector
-  cv_ext::CameraIntrinsicParameters i_params( cv::Mat::eye(3, 3, cv::DataType<double>::type), 640,480 );
-  proj_ptr_ = ModelProjectorPtr( new ModelProjector( i_params ) );
+  cv_ext::PinholeCameraModel cam_model( cv::Mat::eye(3, 3, cv::DataType<double>::type), 640,480 );
+  proj_ptr_ = ModelProjectorPtr( new ModelProjector( cam_model ) );
 }
 
 bool RasterObjectModel::setDxfFile( const std::string &dxf_filename )

@@ -7,7 +7,7 @@
 
 #include "debug_tools.h"
 #include "simple_timer.h"
-#include "scene_projector.h"
+#include "pinhole_camera_model.h"
 #include "interpolations.h"
 #include "drawing_functions.h"
 #include "raster_object_model.h"
@@ -20,10 +20,10 @@ extern "C"
 
 struct ChamferResidual
 {
-  ChamferResidual( const cv_ext::CameraIntrinsicParameters &i_params, 
+  ChamferResidual( const cv_ext::PinholeCameraModel &cam_model, 
                    const std::vector<cv::Mat> &chamfer_map,
                    const cv::Point3f &model_pt ) : 
-      i_params_(i_params),
+      cam_model_(cam_model),
       chamfer_map_(chamfer_map)
   { 
     model_pt_[0] = model_pt.x;
@@ -40,7 +40,7 @@ struct ChamferResidual
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::PointProjector< _T, cv_ext::ANGLE_AXIS >::project( i_params_, r_vec, t_vec, model_pt, proj_pt, depth);
+    cam_model_.angAxProject( r_vec, t_vec, model_pt, proj_pt, depth);
     
     int res_size = chamfer_map_.size();
     if( proj_pt[0] < _T(0) )
@@ -60,20 +60,20 @@ struct ChamferResidual
     return true;
   }
 
-  static ceres::CostFunction* Create( const cv_ext::CameraIntrinsicParameters &i_params, 
+  static ceres::CostFunction* Create( const cv_ext::PinholeCameraModel &cam_model, 
                                       const std::vector<cv::Mat> &chamfer_map,
                                       const cv::Point3f &model_pt) {
     return (new ceres::AutoDiffCostFunction<ChamferResidual, ceres::DYNAMIC, 3, 3 >( 
-                        new ChamferResidual(i_params, chamfer_map, model_pt), chamfer_map.size()));
+                        new ChamferResidual(cam_model, chamfer_map, model_pt), chamfer_map.size()));
   }
   
-  const cv_ext::CameraIntrinsicParameters &i_params_;
+  const cv_ext::PinholeCameraModel &cam_model_;
   const std::vector<cv::Mat>  &chamfer_map_;
   double model_pt_[3];
 };
 
 void optimizeChamferStack( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec, 
-                      cv_ext::CameraIntrinsicParameters &i_params,
+                      cv_ext::PinholeCameraModel &cam_model,
                       const std::vector<cv::Point3f> &raster_pts,
                       const std::vector<cv::Mat> &dist_img )
 {
@@ -87,7 +87,7 @@ void optimizeChamferStack( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
     // dimensional residual. Internally, the cost function stores the observed
     // image location and compares the reprojection against the observation.
     ceres::CostFunction* cost_function =
-      ChamferResidual::Create( i_params, dist_img, raster_pts[i] );
+      ChamferResidual::Create( cam_model, dist_img, raster_pts[i] );
       
     problem.AddResidualBlock(cost_function, NULL /* squared loss */, transf, const_transf );
   }
@@ -138,8 +138,8 @@ int main(int argc, char** argv)
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
 
-  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 2592,1944, 4.0, dist_coeff );
-  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( i_params ));
+  cv_ext::PinholeCameraModel cam_model( camera_matrix, 2592,1944, 4.0, dist_coeff );
+  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( cam_model ));
   obj_model.setProjector( model_proj_ptr );
   
   const std::vector<cv::Point3f> &raster_pts = obj_model.getPoints();
@@ -221,7 +221,7 @@ int main(int argc, char** argv)
     if( optimize )
     {
       timer.reset();
-      optimizeChamferStack(r_vec, t_vec, i_params, raster_pts, dist_img );
+      optimizeChamferStack(r_vec, t_vec, cam_model, raster_pts, dist_img );
       std::cout<<"optimizeChamferStack "<<timer.elapsedTimeMs()<<std::endl;
       optimize = false;
     }

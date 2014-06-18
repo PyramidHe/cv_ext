@@ -7,7 +7,7 @@
 
 #include "debug_tools.h"
 #include "simple_timer.h"
-#include "scene_projector.h"
+#include "pinhole_camera_model.h"
 #include "interpolations.h"
 #include "drawing_functions.h"
 #include "raster_object_model.h"
@@ -20,10 +20,10 @@ extern "C"
 
 struct ChamferResidual
 {
-  ChamferResidual( const cv_ext::CameraIntrinsicParameters &i_params, 
+  ChamferResidual( const cv_ext::PinholeCameraModel &cam_model, 
                    const cv::Mat &chamfer_map,
                    const cv::Point3f &model_pt ) : 
-      i_params_(i_params),
+      cam_model_(cam_model),
       chamfer_map_(chamfer_map)
   { 
     model_pt_[0] = model_pt.x;
@@ -41,7 +41,7 @@ struct ChamferResidual
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::PointProjector< _T, cv_ext::ANGLE_AXIS >::project( i_params_, pos, pos + 3, model_pt, proj_pt, depth);
+    cam_model_.angAxProject( pos, pos + 3, model_pt, proj_pt, depth);
         
     if( proj_pt[0] < _T(0) )
     {
@@ -58,24 +58,24 @@ struct ChamferResidual
     return true;
   }
 
-  static ceres::CostFunction* Create( const cv_ext::CameraIntrinsicParameters &i_params, 
+  static ceres::CostFunction* Create( const cv_ext::PinholeCameraModel &cam_model, 
                                       const cv::Mat &chamfer_map,
                                       const cv::Point3f &model_pt) {
     return (new ceres::AutoDiffCostFunction<ChamferResidual, 1, 6 >( 
-                        new ChamferResidual(i_params, chamfer_map, model_pt)));
+                        new ChamferResidual(cam_model, chamfer_map, model_pt)));
   }
   
-  const cv_ext::CameraIntrinsicParameters &i_params_;
+  const cv_ext::PinholeCameraModel &cam_model_;
   const cv::Mat &chamfer_map_;
   double model_pt_[3];
 };
 
 struct ChamferResidualQuaternions
 {
-  ChamferResidualQuaternions( const cv_ext::CameraIntrinsicParameters &i_params, 
+  ChamferResidualQuaternions( const cv_ext::PinholeCameraModel &cam_model, 
                               const cv::Mat &chamfer_map,
                               const cv::Point3f &model_pt ) : 
-      i_params_(i_params),
+      cam_model_(cam_model),
       chamfer_map_(chamfer_map)
   { 
     model_pt_[0] = model_pt.x;
@@ -93,7 +93,7 @@ struct ChamferResidualQuaternions
     _T proj_pt[2];
     _T depth;
     
-    cv_ext::PointProjector< _T, cv_ext::QUATERNIONS >::project( i_params_, pos, pos + 4, model_pt, proj_pt, depth);
+    cam_model_.quatProject( pos, pos + 4, model_pt, proj_pt, depth);
         
     if( proj_pt[0] < _T(0) )
     {
@@ -110,20 +110,20 @@ struct ChamferResidualQuaternions
     return true;
   }
 
-  static ceres::CostFunction* Create( const cv_ext::CameraIntrinsicParameters &i_params, 
+  static ceres::CostFunction* Create( const cv_ext::PinholeCameraModel &cam_model, 
                                       const cv::Mat &chamfer_map,
                                       const cv::Point3f &model_pt) {
     return (new ceres::AutoDiffCostFunction<ChamferResidualQuaternions, 1, 7 >( 
-                        new ChamferResidualQuaternions(i_params, chamfer_map, model_pt)));
+                        new ChamferResidualQuaternions(cam_model, chamfer_map, model_pt)));
   }
   
-  const cv_ext::CameraIntrinsicParameters &i_params_;
+  const cv_ext::PinholeCameraModel &cam_model_;
   const cv::Mat &chamfer_map_;
   double model_pt_[3];
 };
 
 void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec, 
-                      cv_ext::CameraIntrinsicParameters &i_params,
+                      cv_ext::PinholeCameraModel &cam_model,
                       const std::vector<cv::Point3f> &raster_pts,
                       const cv::Mat &dist_img )
 {
@@ -138,7 +138,7 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
     // image location and compares the reprojection against the observation.
     std::cout<<"added point "<<i<<std::endl;
     ceres::CostFunction* cost_function =
-      ChamferResidual::Create( i_params, dist_img, raster_pts[i] );
+      ChamferResidual::Create( cam_model, dist_img, raster_pts[i] );
       
     problem.AddResidualBlock(cost_function, NULL /* squared loss */, transf );
   }
@@ -163,7 +163,7 @@ void optimizeChamfer( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec,
 }
 
 void optimizeChamferQuaternions( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec, 
-                                 cv_ext::CameraIntrinsicParameters &i_params,
+                                 cv_ext::PinholeCameraModel &cam_model,
                                  const std::vector<cv::Point3f> &raster_pts,
                                  const cv::Mat &dist_img )
 {
@@ -181,7 +181,7 @@ void optimizeChamferQuaternions( cv::Mat_<double> &r_vec, cv::Mat_<double> &t_ve
     // image location and compares the reprojection against the observation.
     std::cout<<"added point "<<i<<std::endl;
     ceres::CostFunction* cost_function =
-      ChamferResidualQuaternions::Create( i_params, dist_img, raster_pts[i] );
+      ChamferResidualQuaternions::Create( cam_model, dist_img, raster_pts[i] );
       
     problem.AddResidualBlock(cost_function, NULL /* squared loss */, transf );
   }
@@ -229,8 +229,8 @@ int main(int argc, char** argv)
   if(!obj_model.setDxfFile(dxf_file))
     return -1;
 
-  cv_ext::CameraIntrinsicParameters i_params( camera_matrix, 2592,1944, 2.0, dist_coeff );
-  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( i_params ));
+  cv_ext::PinholeCameraModel cam_model( camera_matrix, 2592,1944, 2.0, dist_coeff );
+  RasterObjectModel::ModelProjectorPtr model_proj_ptr( new RasterObjectModel::ModelProjector( cam_model ));
   obj_model.setProjector( model_proj_ptr );
   
   const std::vector<cv::Point3f> &raster_pts = obj_model.getPoints();
@@ -302,7 +302,7 @@ int main(int argc, char** argv)
     if( optimize_axis_angle )
     {
       timer.reset();
-      optimizeChamfer(r_vec, t_vec, i_params, raster_pts, dist_img );
+      optimizeChamfer(r_vec, t_vec, cam_model, raster_pts, dist_img );
       std::cout<<"optimizeChamfer axis angle : "<<timer.elapsedTimeMs()<<std::endl;
       optimize_axis_angle = false;
     }
@@ -310,7 +310,7 @@ int main(int argc, char** argv)
     if( optimize_quaternion )
     {
       timer.reset();
-      optimizeChamferQuaternions(r_vec, t_vec, i_params, raster_pts, dist_img );
+      optimizeChamferQuaternions(r_vec, t_vec, cam_model, raster_pts, dist_img );
       std::cout<<"optimizeChamfer quaternion :  "<<timer.elapsedTimeMs()<<std::endl;
       optimize_quaternion = false;
     }
