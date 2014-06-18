@@ -1,5 +1,5 @@
-#include "pinhole_scene_projector.h"
-#include "simple_timer.h"
+#include "cv_ext/pinhole_scene_projector.h"
+#include "cv_ext/simple_timer.h"
 
 int main(int argc, char** argv)
 {

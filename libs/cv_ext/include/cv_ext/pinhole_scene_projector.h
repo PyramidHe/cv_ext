@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <boost/concept_check.hpp>
 
-#include "pinhole_camera_model.h"
+#include "cv_ext/pinhole_camera_model.h"
 
 namespace cv_ext
 {
