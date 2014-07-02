@@ -24,6 +24,7 @@ public:
   enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR, BICUBIC };
   
   const cv::Mat &getIntensitiesImage();
+  const cv::Mat &getColorsImage();
   const cv::Mat &getBlurredImage();
   const cv::Mat &getGradientDirectionsImage();
   const cv::Mat &getGradientMagnitudesImage();
@@ -82,6 +83,7 @@ private:
                              const std::vector<cv::Point2f> &coords ) const;
                                                
   cv::Mat gl_img_;
+  cv::Mat rgb_img_;
   cv::Mat blured_img_;
   cv::Mat dx_img_, dy_img_;
   cv::Mat eigen_img_;
@@ -90,4 +92,7 @@ private:
   cv::Mat gradient_mag_img_;
   
 };
+
+typedef boost::shared_ptr< ImageStatistics > ImageStatisticsPtr;
+
 }

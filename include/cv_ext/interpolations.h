@@ -24,6 +24,12 @@ namespace cv_ext
 //! @brief Infinetesimal used for computed interpolated image derivatives
 static const double IMG_DERIVS_EPS = 1.0e-3;
 
+template < typename _Ti , typename _To  > inline 
+  _To getPix ( const cv::Mat &img, const _To &x, const _To &y )
+{
+  int x0 = round ( double ( x ) ), y0 = round ( double ( y ) );
+  return img.at<_Ti> ( y0, x0 );
+};
 
 template < typename _Ti , typename _To  > inline 
   _To bilinearInterp ( const cv::Mat &img, const _To &x, const _To &y )
@@ -39,6 +45,32 @@ template < typename _Ti , typename _To  > inline
 
   return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
          + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
+};
+
+template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
+  ceres::Jet<_Tj, _Nj> getPix ( const cv::Mat &img,
+                                const ceres::Jet<_Tj, _Nj> &x, 
+                                const ceres::Jet<_Tj, _Nj> &y )
+{
+  _Tj real_x = x.a, real_y = y.a, real_out;
+  real_out = getPix< _Ti , _Tj >( img, real_x, real_y );
+  
+  _Tj img_derivs[2];
+  
+  // Compute the numerical derivatives in the image
+  
+  img_derivs[0] = (getPix< _Ti , _Tj >( img, real_x + _Tj(1.0), real_y ) - 
+                   getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y )) / _Tj(2.0);
+  img_derivs[1] = (getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
+                   getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) )) / _Tj(2.0);
+                   
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = real_out;
+  
+  for( int i = 0; i < _Nj; i++)
+    out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
+  
+  return out;  
 };
 
 /* 
@@ -67,8 +99,8 @@ template < typename _Ti , typename _To  > inline
  */
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> bilinearInterp ( const cv::Mat &img,
-                                      const ceres::Jet<_Tj, _Nj> &x, 
-                                      const ceres::Jet<_Tj, _Nj> &y )
+                                        const ceres::Jet<_Tj, _Nj> &x, 
+                                        const ceres::Jet<_Tj, _Nj> &y )
 {
   _Tj real_x = x.a, real_y = y.a, real_out;
   real_out = bilinearInterp< _Ti , _Tj >( img, real_x, real_y );

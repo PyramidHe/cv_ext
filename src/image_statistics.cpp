@@ -22,9 +22,15 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img )
 void ImageStatistics :: setImage( const cv::Mat& img )
 {
   if( img.channels() == 3 )
-    cv::cvtColor( img, gl_img_, cv::COLOR_RGB2GRAY);
+  {
+    rgb_img_ = img;
+    cv::cvtColor( img, gl_img_, cv::COLOR_BGR2GRAY );
+  }
   else
+  {
     gl_img_ = img.clone();
+    rgb_img_ = cv::Mat();
+  }
 }
 
 void ImageStatistics :: computeBlurredImage()
@@ -111,6 +117,15 @@ const cv::Mat & ImageStatistics :: getIntensitiesImage()
   return gl_img_;
 }
 
+const cv::Mat & ImageStatistics :: getColorsImage()
+{
+  if( rgb_img_.empty() )
+  {
+    cv::cvtColor( gl_img_, rgb_img_, cv::COLOR_GRAY2BGR );
+  }
+  return gl_img_;
+}
+
 const cv::Mat & ImageStatistics :: getBlurredImage()
 {
   if( blured_img_.empty() )
@@ -151,36 +166,25 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getBlurredIntensities( const cv::Mat &img_mask )
 {
-  if( blured_img_.empty() )
-    computeBlurredImage();
-  return getStatisticsFromMask<uchar>( blured_img_, img_mask );
+  return getStatisticsFromMask<uchar>( getBlurredImage(), img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientDirections( const cv::Mat &img_mask )
 {
-  if( gradient_dir_img_.empty() )
-    computeGradientDirections();
-  
-  return getStatisticsFromMask<uchar>( gradient_dir_img_, img_mask );
+  return getStatisticsFromMask<uchar>( getGradientDirectionsImage(), img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientMagnitudes( const cv::Mat &img_mask )
 {
-  if( gradient_mag_img_.empty() )
-    computeGradientMagnitude();
-  
-  return getStatisticsFromMask<uchar>( gradient_mag_img_, img_mask );
+  return getStatisticsFromMask<uchar>( getGradientMagnitudesImage(), img_mask );
 }
   
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getEigenMagnitudes( const cv::Mat &img_mask )
 {
-  if( eigen_mag_img_.empty() )
-    computeEigenMagnitude();
-  
-  return getStatisticsFromMask<float>( eigen_mag_img_, img_mask );
+  return getStatisticsFromMask<float>( getEigenMagnitudesImage(), img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
@@ -201,15 +205,13 @@ boost::shared_ptr< std::vector<float> >
   ImageStatistics :: getBlurredIntensities( const std::vector<cv::Point2f> &coords, 
                                             Interpolation type )
 {  
-  if( blured_img_.empty() )
-    computeBlurredImage();
   
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( blured_img_, coords ); 
+    return getStatisticsFromCordsNN<uchar>( getBlurredImage(), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( blured_img_, coords ); 
+    return getStatisticsFromCordsBL<uchar>( getBlurredImage(), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( blured_img_, coords ); 
+    return getStatisticsFromCordsBC<uchar>( getBlurredImage(), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -218,15 +220,12 @@ boost::shared_ptr< std::vector<float> >
   ImageStatistics :: getGradientDirections( const std::vector<cv::Point2f> &coords, 
                                             Interpolation type )
 {
-  if( gradient_dir_img_.empty() )
-    computeGradientDirections();
-  
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( gradient_dir_img_, coords ); 
+    return getStatisticsFromCordsNN<uchar>( getGradientDirectionsImage(), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( gradient_dir_img_, coords ); 
+    return getStatisticsFromCordsBL<uchar>( getGradientDirectionsImage(), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( gradient_dir_img_, coords ); 
+    return getStatisticsFromCordsBC<uchar>( getGradientDirectionsImage(), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -235,15 +234,12 @@ boost::shared_ptr< std::vector<float> >
   ImageStatistics :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
                                             Interpolation type )
 {
-  if( gradient_mag_img_.empty() )
-    computeGradientMagnitude();
-  
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( gradient_mag_img_, coords ); 
+    return getStatisticsFromCordsNN<uchar>( getGradientMagnitudesImage(), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( gradient_mag_img_, coords ); 
+    return getStatisticsFromCordsBL<uchar>( getGradientMagnitudesImage(), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( gradient_mag_img_, coords ); 
+    return getStatisticsFromCordsBC<uchar>( getGradientMagnitudesImage(), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -252,15 +248,12 @@ boost::shared_ptr< std::vector<float> >
   ImageStatistics :: getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
                                          Interpolation type )
 {
-  if( eigen_mag_img_.empty() )
-    computeEigenMagnitude();
-  
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<float>( eigen_mag_img_, coords ); 
+    return getStatisticsFromCordsNN<float>( getEigenMagnitudesImage(), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<float>( eigen_mag_img_, coords ); 
+    return getStatisticsFromCordsBL<float>( getEigenMagnitudesImage(), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<float>( eigen_mag_img_, coords ); 
+    return getStatisticsFromCordsBC<float>( getEigenMagnitudesImage(), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
