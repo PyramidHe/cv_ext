@@ -19,10 +19,11 @@ public:
    * @brief Constructor: just checks and stores inputs
    * 
    * @param camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
-   * @param img_width Width in pixel of the image 
-   * @param img_height Height in pixel of the image
-   * @param size_scale_factor The scale factor of the image
-   *                          The camera matrix and the image size will be scaled accordling.
+   * @param img_width Width in pixel of the original (unscaled) image 
+   * @param img_height Height in pixel of the original (unscaled) image
+   * @param size_scale_factor The scale factor of the image, the camera matrix and the image size will be scaled accordling 
+   *                          (size_scale_factor must be equal or greater than 1. size_scale_factor == 2 means 
+   *                          the scaled image has 1/4 pixels of the original).
    * @param dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
    *                   of the camera: it could be a 4 to 8 by 1 matrix
    * @param termination_epsilon; The desired accuracy used in the termination criteria,
@@ -32,9 +33,8 @@ public:
   PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
                       double size_scale_factor = 1.0, const cv::Mat &dist_coeff = cv::Mat(),
                       double termination_epsilon = 1e-7 ) :
-    img_width_(img_width/size_scale_factor), 
-    img_height_(img_height/size_scale_factor),
-    size_scale_factor_(size_scale_factor),
+    orig_img_width_(img_width), 
+    orig_img_height_(img_height),
     term_epsilon_(termination_epsilon)
   {
     if( img_width <= 0 || img_height <= 0 )
@@ -48,13 +48,12 @@ public:
 
     cv::Mat_<double>tmp_cam_mat(camera_matrix);
     
-    fx_ = tmp_cam_mat(0,0)/size_scale_factor_; 
-    fy_ = tmp_cam_mat(1,1)/size_scale_factor_;
-    cx_ = tmp_cam_mat(0,2)/size_scale_factor_; 
-    cy_ = tmp_cam_mat(1,2)/size_scale_factor_;
+    orig_fx_ = tmp_cam_mat(0,0); 
+    orig_fy_ = tmp_cam_mat(1,1);
+    orig_cx_ = tmp_cam_mat(0,2); 
+    orig_cy_ = tmp_cam_mat(1,2);
     
-    inv_fx_ = 1.0/fx_;
-    inv_fy_ = 1.0/fy_;
+    setSizeScaleFactor( size_scale_factor );
     
     has_dist_coeff_ = !dist_coeff.empty();
     dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
@@ -133,8 +132,31 @@ public:
                                        dist_k2_, dist_k3_, 
                                        dist_k4_, dist_k5_);
   };
-
-
+   
+  /**
+   * @brief Set a new size scale factor, the camera matrix and the image size will be scaled accordling 
+   *        
+   * @param scale_factor The scale factor: it must be equal or greater than 1. scale == 2 means 
+   *              the scaled image has 1/4 pixels of the original).
+   */
+  void setSizeScaleFactor( double scale_factor ) 
+  { 
+    size_scale_factor_ = scale_factor;
+    if( size_scale_factor_ < 1.0)
+      size_scale_factor_ = 1.0;
+      
+    img_width_ = orig_img_width_/size_scale_factor_;
+    img_height_ = orig_img_height_/size_scale_factor_;
+    
+    fx_ = orig_fx_/size_scale_factor_; 
+    fy_ = orig_fy_/size_scale_factor_;
+    cx_ = orig_cx_/size_scale_factor_; 
+    cy_ = orig_cy_/size_scale_factor_;
+    
+    inv_fx_ = 1.0/fx_;
+    inv_fy_ = 1.0/fy_;
+  };
+  
   /**
    * @brief Computes the real pixel coordinates of a ideal point observed from 
    *        the normalized (canonical) camera.
@@ -358,12 +380,13 @@ private:
   template < typename _T > inline void invertMat2X2( _T m[4] ) const;
   template < typename _T > inline void computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2], 
                                                                      _T f[2], _T j[4] ) const;
+  
 
-  int img_width_, img_height_;
+  int orig_img_width_, orig_img_height_, img_width_, img_height_;
   double size_scale_factor_;
   
   bool has_dist_coeff_;
-  double fx_, fy_, cx_, cy_, inv_fx_, inv_fy_;
+  double orig_fx_, orig_fy_, orig_cx_, orig_cy_, fx_, fy_, cx_, cy_, inv_fx_, inv_fy_;
   double dist_px_, dist_py_, dist_k0_, dist_k1_, dist_k2_, dist_k3_, dist_k4_, dist_k5_;
   
   double term_epsilon_;

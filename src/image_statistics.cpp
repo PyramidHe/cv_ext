@@ -14,7 +14,7 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img )
 {
   if( img.depth() != cv::DataType<uchar>::type || !img.rows || !img.cols ||
       ( img.channels() != 3 && img.channels() != 1 ) )
-    throw std::invalid_argument("Unsopported image");
+    throw std::invalid_argument("Unsopported image: supported only images with 1 or 3 uchar channels");
   
   setImage( img );
 }
