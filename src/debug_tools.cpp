@@ -48,7 +48,7 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
         {
           const cv::Point2f &fxy = *flow_p;
           cv::line(flow_img, cv::Point(x,y), 
-                   cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
+          cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
         }
       }
     }
