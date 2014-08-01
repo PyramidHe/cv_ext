@@ -34,7 +34,7 @@ public:
   /**
    * @brief Provide the camera model object used for projection
    */
-  PinholeCameraModel cameraModel(){ return cam_model_; };
+  PinholeCameraModel cameraModel() const { return cam_model_; };
   
   /**
    * @brief Enable/disable parallelism for the projected algorithm
@@ -47,7 +47,7 @@ public:
   /**
    * @brief Return true is the projection algorithm is run in a parallel region
    */
-  bool isParallelismEnabled(){ return parallelism_enabled_; };
+  bool isParallelismEnabled() const { return parallelism_enabled_; };
 
   /**
    * @brief Set current rigid body transformation (quaternion rotation + translation)
@@ -125,7 +125,7 @@ public:
    * @return The (binary) image mask with highlighted the current positions of 
    *         the occlusions
    */  
-  const cv::Mat & getOcclusionsMask() { return occ_mask_; };
+  const cv::Mat & getOcclusionsMask() const { return occ_mask_; };
 
   
   /**

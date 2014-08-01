@@ -13,62 +13,73 @@ namespace cv_ext
 class ImageStatistics
 {
 public:
+
+  enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR, BICUBIC };
   
-  static boost::shared_ptr< ImageStatistics > createImageStatistics( const cv::Mat &img )
+  static boost::shared_ptr< ImageStatistics > createImageStatistics( const cv::Mat &img, 
+                                                                     unsigned int pyr_levels = 1,
+                                                                     double gaussian_stddev = 1.0,
+                                                                     bool bgr_color_order = true )
   {
-    return boost::shared_ptr< ImageStatistics > ( new ImageStatistics ( img ) );
+    return boost::shared_ptr< ImageStatistics > ( new ImageStatistics ( img, pyr_levels, gaussian_stddev, bgr_color_order ) );
   };
   
   virtual ~ImageStatistics(){};
   
-  enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR, BICUBIC };
+  int numPyrLevels() { return pyr_num_levels_; };
+  double gaussianBlurStdDev(){ return gaussian_stddev_; };
+  bool useBGRColorOrder() { return bgr_color_order_; };
   
-  const cv::Mat &getIntensitiesImage();
-  const cv::Mat &getColorsImage();
-  const cv::Mat &getBlurredImage();
-  const cv::Mat &getGradientDirectionsImage();
-  const cv::Mat &getGradientMagnitudesImage();
-  const cv::Mat &getEigenMagnitudesImage();
-  
-  boost::shared_ptr< std::vector<float> > 
-    getIntensities( const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getBlurredIntensities( const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientDirections( const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientMagnitudes( const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getEigenMagnitudes( const cv::Mat &img_mask = cv::Mat() );
+  inline bool outOfImage( float &val ){ return (val == OUT_OF_IMAGE_VALUE); };
+    
+  const cv::Mat &getIntensitiesImage( int scale_index = 0 );
+  const cv::Mat &getColorsImage( int scale_index = 0  );
+  const cv::Mat &getBlurredImage( int scale_index = 0  );
+  const cv::Mat &getGradientDirectionsImage( int scale_index = 0 );
+  const cv::Mat &getGradientMagnitudesImage( int scale_index = 0 );
+  const cv::Mat &getEigenMagnitudesImage( int scale_index = 0 );
   
   boost::shared_ptr< std::vector<float> > 
-    getIntensities( const std::vector<cv::Point2f> &coords, 
+    getIntensities( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
+  boost::shared_ptr< std::vector<float> > 
+    getBlurredIntensities( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
+  boost::shared_ptr< std::vector<float> > 
+    getGradientDirections( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
+  boost::shared_ptr< std::vector<float> > 
+    getGradientMagnitudes( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
+  boost::shared_ptr< std::vector<float> > 
+    getEigenMagnitudes( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
+  
+  boost::shared_ptr< std::vector<float> > 
+    getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
                     Interpolation type = BILINEAR );
   boost::shared_ptr< std::vector<float> > 
-    getBlurredIntensities( const std::vector<cv::Point2f> &coords, 
+    getBlurredIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
                            Interpolation type = BILINEAR );
   boost::shared_ptr< std::vector<float> > 
-    getGradientDirections( const std::vector<cv::Point2f> &coords, 
+    getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
                            Interpolation type = BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
-    getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
+    getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
                            Interpolation type = BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
-    getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
+    getEigenMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
                         Interpolation type = BILINEAR  );
-  
-  const float OUT_OF_IMAGE_VALUE;
     
 private:
-  
-  ImageStatistics( const cv::Mat &img );
+
+  const float OUT_OF_IMAGE_VALUE;
+    
+  ImageStatistics( const cv::Mat &img, unsigned int pyr_levels, double gaussian_stddev, bool bgr_color_order );
   
   void setImage( const cv::Mat &img );
-  void computeBlurredImage();
-  void computeGradientImages();
-  void computeGradientDirections();
-  void computeGradientMagnitude();
-  void computeEigenMagnitude();
+  void computeGLImage( int scale_index );
+  void computeColorImage( int scale_index );
+  void computeBlurredImage( int scale_index );
+  void computeGradientImages( int scale_index );
+  void computeGradientDirections( int scale_index );
+  void computeGradientMagnitude( int scale_index );
+  void computeEigenMagnitude( int scale_index );
     
   template <typename T> boost::shared_ptr< std::vector<float> > 
     getStatisticsFromMask( const cv::Mat &stats_img, const cv::Mat &img_mask ) const;
@@ -81,15 +92,22 @@ private:
   template <typename T> boost::shared_ptr< std::vector<float> > 
    getStatisticsFromCordsBC( const cv::Mat &stats_img, 
                              const std::vector<cv::Point2f> &coords ) const;
-                                               
-  cv::Mat gl_img_;
-  cv::Mat rgb_img_;
-  cv::Mat blured_img_;
-  cv::Mat dx_img_, dy_img_;
-  cv::Mat eigen_img_;
-  cv::Mat eigen_mag_img_;
-  cv::Mat gradient_dir_img_;
-  cv::Mat gradient_mag_img_;
+
+                             
+  void checkScaleIndex( int scale_index );
+  
+  int pyr_num_levels_;
+  double gaussian_stddev_;
+  bool bgr_color_order_;
+  
+  std::vector<cv::Mat> gl_imgs_;
+  std::vector<cv::Mat> rgb_imgs_;
+  std::vector<cv::Mat> blured_imgs_;
+  std::vector<cv::Mat> dx_imgs_, dy_imgs_;
+  std::vector<cv::Mat> eigen_imgs_;
+  std::vector<cv::Mat> eigen_mag_imgs_;
+  std::vector<cv::Mat> gradient_dir_imgs_;
+  std::vector<cv::Mat> gradient_mag_imgs_;
   
 };
 
