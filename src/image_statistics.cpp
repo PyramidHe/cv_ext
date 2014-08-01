@@ -3,18 +3,37 @@
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
+#include <limits>
+#include <boost/concept_check.hpp>
 
 #include "cv_ext/interpolations.h"
 #include "cv_ext/debug_tools.h"
 
 using namespace cv_ext;
 
-ImageStatistics :: ImageStatistics( const cv::Mat &img )
-: OUT_OF_IMAGE_VALUE(0.0f)
+ImageStatistics :: ImageStatistics( const cv::Mat &img, unsigned int pyr_levels, 
+                                    double gaussian_stddev, bool bgr_color_order )
+: OUT_OF_IMAGE_VALUE( std::numeric_limits<float>::max() )
 {
-  if( img.depth() != cv::DataType<uchar>::type || !img.rows || !img.cols ||
-      ( img.channels() != 3 && img.channels() != 1 ) )
-    throw std::invalid_argument("Unsopported image: supported only images with 1 or 3 uchar channels");
+  if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
+    throw std::invalid_argument("Unsopported image: supported only images with 1 (i.e., grey levels) \
+                                 or 3 channels (i.e., BGR or RGB)");
+  
+  bgr_color_order_ = bgr_color_order;
+  pyr_num_levels_ = pyr_levels; 
+  if(pyr_num_levels_ < 1 ) pyr_num_levels_ = 1;
+  gaussian_stddev_ = gaussian_stddev;
+  if( gaussian_stddev_ < 0) gaussian_stddev_ = 1.0;
+  
+  gl_imgs_.resize( pyr_num_levels_ );
+  rgb_imgs_.resize( pyr_num_levels_ );
+  blured_imgs_.resize( pyr_num_levels_ );
+  dx_imgs_.resize( pyr_num_levels_ );
+  dy_imgs_.resize( pyr_num_levels_ );
+  eigen_imgs_.resize( pyr_num_levels_ );
+  eigen_mag_imgs_.resize( pyr_num_levels_ );
+  gradient_dir_imgs_.resize( pyr_num_levels_ );
+  gradient_mag_imgs_.resize( pyr_num_levels_ );
   
   setImage( img );
 }
@@ -23,237 +42,291 @@ void ImageStatistics :: setImage( const cv::Mat& img )
 {
   if( img.channels() == 3 )
   {
-    rgb_img_ = img;
-    cv::cvtColor( img, gl_img_, cv::COLOR_BGR2GRAY );
+    // RGB input -> copy to pyramid lower level and convert to GL
+    
+    if( img.type() == cv::DataType<cv::Vec3f>::type )
+      rgb_imgs_[0] = img.clone();
+    else
+      img.convertTo( rgb_imgs_[0], cv::DataType<cv::Vec3f>::type );
+    
+    gl_imgs_[0] = cv::Mat( img.size(), cv::DataType<float>::type );
+    cv::cvtColor( rgb_imgs_[0], gl_imgs_[0], bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
   }
   else
   {
-    gl_img_ = img.clone();
-    rgb_img_ = cv::Mat();
+    // GL input -> copy to pyramid lower level
+    
+    if( img.type() == cv::DataType<float>::type )
+      gl_imgs_[0] = img.clone();
+    else
+      img.convertTo( gl_imgs_[0], cv::DataType<float>::type );
   }
 }
 
-void ImageStatistics :: computeBlurredImage()
-{
-  //cv::boxFilter(gl_img_, blured_img_, -1, cv::Size(3,3));
-  cv::GaussianBlur(gl_img_, blured_img_, cv::Size(0,0), 1.0);  
+void ImageStatistics :: computeGLImage( int scale_index )
+{ 
+  // Scale down to obtain the required pyramid level
+  for ( int i = 1; i <= scale_index; i++ )
+  {
+    if( gl_imgs_[i].empty() )
+      cv::pyrDown(gl_imgs_[i-1], gl_imgs_[i]);
+  }
 }
 
-void ImageStatistics :: computeGradientImages()
+void ImageStatistics :: computeColorImage( int scale_index )
+{
+  // Only GL image is available: create a "dummy" RGB image converting from GL
+  if( rgb_imgs_[0].empty() )
+  {
+    rgb_imgs_[0] = cv::Mat( gl_imgs_[0].size(), cv::DataType<cv::Vec3f>::type );
+    cv::cvtColor( gl_imgs_[0], rgb_imgs_[0], bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
+  }
+
+  // Scale down to obtain the required pyramid level
+  for ( int i = 1; i <= scale_index; i++ )
+  {
+    if( rgb_imgs_[i].empty() )
+      cv::pyrDown(rgb_imgs_[i-1], rgb_imgs_[i]);
+  }
+}
+
+void ImageStatistics :: computeBlurredImage( int scale_index )
+{
+  //cv::boxFilter(gl_img_, blured_img_, -1, cv::Size(3,3));
+  cv::GaussianBlur( getIntensitiesImage( scale_index ), blured_imgs_[scale_index], cv::Size(0,0), gaussian_stddev_ );  
+}
+
+void ImageStatistics :: computeGradientImages( int scale_index )
 {
   //cv::Sobel(_gl_img, dx_img, cv::DataType<float>::type, 1, 0, 3);
   //cv::Sobel(_gl_img, dy_img, cv::DataType<float>::type, 0, 1, 3); 
-  cv::Scharr(gl_img_, dx_img_, cv::DataType<float>::type, 1, 0);
-  cv::Scharr(gl_img_, dy_img_, cv::DataType<float>::type, 0, 1);  
+  cv::Scharr( getIntensitiesImage( scale_index ), dx_imgs_[scale_index], cv::DataType<float>::type, 1, 0 );
+  cv::Scharr( getIntensitiesImage( scale_index ), dy_imgs_[scale_index], cv::DataType<float>::type, 0, 1 );  
 }
 
-void ImageStatistics :: computeEigenMagnitude()
+void ImageStatistics :: computeEigenMagnitude( int scale_index )
 {
-  if( blured_img_.empty() )
-    computeBlurredImage();
+  if( blured_imgs_[scale_index].empty() )
+    computeBlurredImage( scale_index );
   
   // Compute Eigenvalues and Eigenvectors
   // TODO Optimize here
-  cv::cornerEigenValsAndVecs(blured_img_, eigen_img_, 3, 3);
+  cv::cornerEigenValsAndVecs(blured_imgs_[scale_index], eigen_imgs_[scale_index], 3, 3);
   
-  cv::Mat lamda1_mat( gl_img_.rows, gl_img_.cols, cv::DataType<float>::type ),
-      lamda2_mat( gl_img_.rows, gl_img_.cols, cv::DataType<float>::type );
+  cv::Mat lamda1_mat( gl_imgs_[scale_index].rows, gl_imgs_[scale_index].cols, cv::DataType<float>::type ),
+          lamda2_mat( gl_imgs_[scale_index].rows, gl_imgs_[scale_index].cols, cv::DataType<float>::type );
   
   cv::Mat out[] = { lamda1_mat, lamda2_mat };
   int from_to[] = { 0,0, 1,1 };
-  cv::mixChannels( &eigen_img_, 1, out, 2, from_to, 2 );
+  cv::mixChannels( &eigen_imgs_[scale_index], 1, out, 2, from_to, 2 );
   
   // Compute Eigenvalues magnitude
-  cv::magnitude(lamda1_mat, lamda2_mat, eigen_mag_img_);
-  cv::normalize(eigen_mag_img_, eigen_mag_img_, 
+  cv::magnitude(lamda1_mat, lamda2_mat, eigen_mag_imgs_[scale_index]);
+  cv::normalize(eigen_mag_imgs_[scale_index], eigen_mag_imgs_[scale_index], 
                 1e-8, 1.0, cv::NORM_MINMAX);  
   
   // cv_debug::showDebugImage( eigen_mag_img_, "Eigen magnitudes img" );
 }
 
-void ImageStatistics :: computeGradientDirections()
+void ImageStatistics :: computeGradientDirections( int scale_index )
 {
-  if( dx_img_.empty() || dy_img_.empty() )
-    computeGradientImages();
+  if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
+    computeGradientImages( scale_index );
 
-  // Compute the gradient directions image
+  
   cv::Mat gradient_dir_img;
-      
-  cv::phase(dx_img_, dy_img_, gradient_dir_img);
+
+  int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
+  gradient_dir_imgs_[scale_index] = cv::Mat( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
   
-  cv::Mat greater_pi, lower_m_pi;
-  gradient_dir_img -= M_PI;
-  cv::Mat(gradient_dir_img >= M_PI/2).convertTo(greater_pi, cv::DataType<float>::type, -M_PI/255.0);
-  cv::Mat(gradient_dir_img < -M_PI/2).convertTo(lower_m_pi, cv::DataType<float>::type, M_PI/255.0);
-  
-  gradient_dir_img += greater_pi + lower_m_pi;
-  cv::normalize(gradient_dir_img, gradient_dir_img_, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = dx_imgs_[scale_index].ptr<float>(y), 
+                *dy_p = dy_imgs_[scale_index].ptr<float>(y);
+    float *dir_p = gradient_dir_imgs_[scale_index].ptr<float>(y);
+    for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+    {
+      if( *dx_p )
+        *dir_p = atan(*dy_p / *dx_p);
+      else
+        *dir_p = M_PI/2;
+    }
+  }
 
   // cv_debug::showDebugImage( gradient_dir_img_, "Gradient directions img" );
   
 }
 
-void ImageStatistics :: computeGradientMagnitude()
+void ImageStatistics :: computeGradientMagnitude( int scale_index )
 {
-  if( dx_img_.empty() || dy_img_.empty() )
-    computeGradientImages();
+  if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
+    computeGradientImages( scale_index );
   
   cv::Mat gradient_mag_img, abs_dx_img, abs_dy_img;
   
   // Compute the gradient magnitude image
-  abs_dx_img = cv::abs(dx_img_);
-  abs_dy_img = cv::abs(dy_img_);
+  abs_dx_img = cv::abs(dx_imgs_[scale_index]);
+  abs_dy_img = cv::abs(dy_imgs_[scale_index]);
   gradient_mag_img = abs_dx_img + abs_dy_img;
   
   // WARNING
   //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
-  cv::normalize(gradient_mag_img, gradient_mag_img_, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
+  cv::normalize(gradient_mag_img, gradient_mag_imgs_[scale_index], 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
   
   // cv_debug::showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );  
 }
 
-const cv::Mat & ImageStatistics :: getIntensitiesImage()
+const cv::Mat & ImageStatistics :: getIntensitiesImage( int scale_index )
 {
-  return gl_img_;
-}
-
-const cv::Mat & ImageStatistics :: getColorsImage()
-{
-  if( rgb_img_.empty() )
-  {
-    cv::cvtColor( gl_img_, rgb_img_, cv::COLOR_GRAY2BGR );
-  }
-  return gl_img_;
-}
-
-const cv::Mat & ImageStatistics :: getBlurredImage()
-{
-  if( blured_img_.empty() )
-    computeBlurredImage();
-  return blured_img_;
-}
-
-const cv::Mat & ImageStatistics :: getGradientDirectionsImage()
-{
-  if( gradient_dir_img_.empty() )
-    computeGradientDirections();
+  checkScaleIndex( scale_index );
   
-  return gradient_dir_img_;
+  if( gl_imgs_[scale_index].empty() )
+    computeGLImage( scale_index );
+  return gl_imgs_[scale_index];
 }
 
-const cv::Mat & ImageStatistics :: getGradientMagnitudesImage()
+const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
 {
-  if( gradient_mag_img_.empty() )
-    computeGradientMagnitude();
+  checkScaleIndex( scale_index );
+  if( rgb_imgs_[scale_index].empty() )
+    computeColorImage( scale_index );
+  return rgb_imgs_[scale_index];
+}
+
+const cv::Mat & ImageStatistics :: getBlurredImage( int scale_index )
+{
+  checkScaleIndex( scale_index );
+  if( blured_imgs_[scale_index].empty() )
+    computeBlurredImage( scale_index );
+  return blured_imgs_[scale_index];
+}
+
+const cv::Mat & ImageStatistics :: getGradientDirectionsImage( int scale_index )
+{
+  checkScaleIndex( scale_index );
+  if( gradient_dir_imgs_[scale_index].empty() )
+    computeGradientDirections( scale_index );
+  return gradient_dir_imgs_[scale_index];
+}
+
+const cv::Mat & ImageStatistics :: getGradientMagnitudesImage( int scale_index )
+{
+  checkScaleIndex( scale_index );
+  if( gradient_mag_imgs_[scale_index].empty() )
+    computeGradientMagnitude( scale_index );
+  return gradient_mag_imgs_[scale_index];
+}
+
+const cv::Mat & ImageStatistics :: getEigenMagnitudesImage( int scale_index )
+{
+  checkScaleIndex( scale_index );
+  if( eigen_mag_imgs_[scale_index].empty() )
+    computeEigenMagnitude( scale_index );
+  return eigen_mag_imgs_[scale_index];
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getIntensities( int scale_index, const cv::Mat &img_mask )
+{
+  return getStatisticsFromMask<float>( getIntensitiesImage( scale_index ), img_mask );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getBlurredIntensities( int scale_index, const cv::Mat &img_mask )
+{
+  return getStatisticsFromMask<float>( getBlurredImage( scale_index ), img_mask );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientDirections( int scale_index, const cv::Mat &img_mask )
+{
+  return getStatisticsFromMask<float>( getGradientDirectionsImage( scale_index ), img_mask );
+}
+
+boost::shared_ptr< std::vector<float> > 
+  ImageStatistics :: getGradientMagnitudes( int scale_index, const cv::Mat &img_mask )
+{
+  return getStatisticsFromMask<float>( getGradientMagnitudesImage( scale_index ), img_mask );
+}
   
-  return gradient_mag_img_;
-}
-
-const cv::Mat & ImageStatistics :: getEigenMagnitudesImage()
-{
-  if( eigen_mag_img_.empty() )
-    computeEigenMagnitude();
-  
-  return eigen_mag_img_;
-}
-
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getIntensities( const cv::Mat &img_mask )
+  ImageStatistics :: getEigenMagnitudes( int scale_index, const cv::Mat &img_mask )
 {
-  return getStatisticsFromMask<uchar>( gl_img_, img_mask );
-}
-
-boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getBlurredIntensities( const cv::Mat &img_mask )
-{
-  return getStatisticsFromMask<uchar>( getBlurredImage(), img_mask );
-}
-
-boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getGradientDirections( const cv::Mat &img_mask )
-{
-  return getStatisticsFromMask<uchar>( getGradientDirectionsImage(), img_mask );
-}
-
-boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getGradientMagnitudes( const cv::Mat &img_mask )
-{
-  return getStatisticsFromMask<uchar>( getGradientMagnitudesImage(), img_mask );
-}
-  
-boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getEigenMagnitudes( const cv::Mat &img_mask )
-{
-  return getStatisticsFromMask<float>( getEigenMagnitudesImage(), img_mask );
+  return getStatisticsFromMask<float>( getEigenMagnitudesImage( scale_index ), img_mask );
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getIntensities( const std::vector<cv::Point2f> &coords, 
+                                     int scale_index, 
                                      Interpolation type )
 {
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( gl_img_, coords ); 
+    return getStatisticsFromCordsNN<float>( getIntensitiesImage( scale_index ), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( gl_img_, coords ); 
+    return getStatisticsFromCordsBL<float>( getIntensitiesImage( scale_index ), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( gl_img_, coords ); 
+    return getStatisticsFromCordsBC<float>( getIntensitiesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
 
 boost::shared_ptr< std::vector<float> > 
-  ImageStatistics :: getBlurredIntensities( const std::vector<cv::Point2f> &coords, 
+  ImageStatistics :: getBlurredIntensities( const std::vector<cv::Point2f> &coords,
+                                            int scale_index, 
                                             Interpolation type )
 {  
   
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( getBlurredImage(), coords ); 
+    return getStatisticsFromCordsNN<float>( getBlurredImage( scale_index ), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( getBlurredImage(), coords ); 
+    return getStatisticsFromCordsBL<float>( getBlurredImage( scale_index ), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( getBlurredImage(), coords ); 
+    return getStatisticsFromCordsBC<float>( getBlurredImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientDirections( const std::vector<cv::Point2f> &coords, 
+                                            int scale_index, 
                                             Interpolation type )
 {
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( getGradientDirectionsImage(), coords ); 
+    return getStatisticsFromCordsNN<float>( getGradientDirectionsImage( scale_index ), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( getGradientDirectionsImage(), coords ); 
+    return getStatisticsFromCordsBL<float>( getGradientDirectionsImage( scale_index ), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( getGradientDirectionsImage(), coords ); 
+    return getStatisticsFromCordsBC<float>( getGradientDirectionsImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
+                                            int scale_index, 
                                             Interpolation type )
 {
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<uchar>( getGradientMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsNN<float>( getGradientMagnitudesImage( scale_index ), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<uchar>( getGradientMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsBL<float>( getGradientMagnitudesImage( scale_index ), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<uchar>( getGradientMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsBC<float>( getGradientMagnitudesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
 
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
+                                         int scale_index, 
                                          Interpolation type )
 {
   if( type == NEAREST_NEIGHBOR )
-    return getStatisticsFromCordsNN<float>( getEigenMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsNN<float>( getEigenMagnitudesImage( scale_index ), coords ); 
   else if( type == BILINEAR )
-    return getStatisticsFromCordsBL<float>( getEigenMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsBL<float>( getEigenMagnitudesImage( scale_index ), coords ); 
   else if( type == BICUBIC )
-    return getStatisticsFromCordsBC<float>( getEigenMagnitudesImage(), coords ); 
+    return getStatisticsFromCordsBC<float>( getEigenMagnitudesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
 }
@@ -365,4 +438,10 @@ template <typename T> boost::shared_ptr< std::vector<float> >
   }
   
   return stats_vec_ptr;
+}
+
+void ImageStatistics :: checkScaleIndex( int scale_index )
+{
+  if( scale_index >= pyr_num_levels_ )
+    throw std::invalid_argument("The scale_index is too high!");
 }
