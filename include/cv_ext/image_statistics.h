@@ -13,8 +13,6 @@ namespace cv_ext
 class ImageStatistics
 {
 public:
-
-  enum Interpolation{ NEAREST_NEIGHBOR, BILINEAR, BICUBIC };
   
   static boost::shared_ptr< ImageStatistics > createImageStatistics( const cv::Mat &img, 
                                                                      unsigned int pyr_levels = 1,
