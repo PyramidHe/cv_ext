@@ -10,6 +10,12 @@ void cv_ext::showDebugImage( const cv::Mat &img, std::string win_name, bool norm
     cv::normalize(img, debug_img, 0, 255, cv::NORM_MINMAX, cv::DataType<uchar>::type);
     cv::imshow(win_name,debug_img);
   }
+  else if( img.channels() == 3 && normalize )
+  {
+    cv::Mat debug_img;
+    cv::normalize(img, debug_img, 0, 255, cv::NORM_MINMAX, cv::DataType<cv::Vec3b>::type);
+    cv::imshow(win_name,debug_img);
+  }
   else
     cv::imshow(win_name,img);
 
