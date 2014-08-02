@@ -64,4 +64,12 @@ target_link_libraries( test_projector
                        
 set_target_properties( test_projector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_image_statistics examples/test_image_statistics.cpp)
+target_link_libraries( test_image_statistics
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${CERES_LIBRARIES})
+                       
+set_target_properties( test_image_statistics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 endif( BUILD_EXAMPLES )

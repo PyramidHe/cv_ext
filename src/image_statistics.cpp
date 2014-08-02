@@ -11,8 +11,8 @@
 
 using namespace cv_ext;
 
-ImageStatistics :: ImageStatistics( const cv::Mat &img, unsigned int pyr_levels, 
-                                    double gaussian_stddev, bool bgr_color_order )
+ImageStatistics :: ImageStatistics( const cv::Mat &img, bool deep_copy, unsigned int pyr_levels, 
+                                    double pyr_scale_factor, double gaussian_stddev, bool bgr_color_order )
 : OUT_OF_IMAGE_VALUE( std::numeric_limits<float>::max() )
 {
   if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
@@ -22,11 +22,11 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img, unsigned int pyr_levels,
   bgr_color_order_ = bgr_color_order;
   pyr_num_levels_ = pyr_levels; 
   if(pyr_num_levels_ < 1 ) pyr_num_levels_ = 1;
+  pyr_scale_factor_ = pyr_scale_factor;
+  if( pyr_scale_factor_ < 1.0) pyr_scale_factor_ = 1.0;
   gaussian_stddev_ = gaussian_stddev;
   if( gaussian_stddev_ < 0) gaussian_stddev_ = 1.0;
   
-  gl_imgs_.resize( pyr_num_levels_ );
-  rgb_imgs_.resize( pyr_num_levels_ );
   blured_imgs_.resize( pyr_num_levels_ );
   dx_imgs_.resize( pyr_num_levels_ );
   dy_imgs_.resize( pyr_num_levels_ );
@@ -35,58 +35,27 @@ ImageStatistics :: ImageStatistics( const cv::Mat &img, unsigned int pyr_levels,
   gradient_dir_imgs_.resize( pyr_num_levels_ );
   gradient_mag_imgs_.resize( pyr_num_levels_ );
   
-  setImage( img );
+  setImage( img, deep_copy );
 }
 
-void ImageStatistics :: setImage( const cv::Mat& img )
+void ImageStatistics :: setImage( const cv::Mat& img, bool deep_copy )
 {
   if( img.channels() == 3 )
   {
-    // RGB input -> copy to pyramid lower level and convert to GL
-    
-    if( img.type() == cv::DataType<cv::Vec3f>::type )
-      rgb_imgs_[0] = img.clone();
-    else
-      img.convertTo( rgb_imgs_[0], cv::DataType<cv::Vec3f>::type );
-    
-    gl_imgs_[0] = cv::Mat( img.size(), cv::DataType<float>::type );
-    cv::cvtColor( rgb_imgs_[0], gl_imgs_[0], bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
+    // RGB input -> initialize both the pyramids
+    rgb_pyr_.setInputImage( img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, deep_copy, 
+                            pyr_scale_factor_, BILINEAR );
+    cv::Mat gl_img( img.size(), cv::DataType<float>::type );
+    cv::cvtColor( rgb_pyr_.getImageAt(0), gl_img, 
+                  bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
+    gl_pyr_.setInputImage( gl_img, pyr_num_levels_, cv::DataType<float>::type, false, 
+                           pyr_scale_factor_, BILINEAR );
   }
   else
   {
-    // GL input -> copy to pyramid lower level
-    
-    if( img.type() == cv::DataType<float>::type )
-      gl_imgs_[0] = img.clone();
-    else
-      img.convertTo( gl_imgs_[0], cv::DataType<float>::type );
-  }
-}
-
-void ImageStatistics :: computeGLImage( int scale_index )
-{ 
-  // Scale down to obtain the required pyramid level
-  for ( int i = 1; i <= scale_index; i++ )
-  {
-    if( gl_imgs_[i].empty() )
-      cv::pyrDown(gl_imgs_[i-1], gl_imgs_[i]);
-  }
-}
-
-void ImageStatistics :: computeColorImage( int scale_index )
-{
-  // Only GL image is available: create a "dummy" RGB image converting from GL
-  if( rgb_imgs_[0].empty() )
-  {
-    rgb_imgs_[0] = cv::Mat( gl_imgs_[0].size(), cv::DataType<cv::Vec3f>::type );
-    cv::cvtColor( gl_imgs_[0], rgb_imgs_[0], bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
-  }
-
-  // Scale down to obtain the required pyramid level
-  for ( int i = 1; i <= scale_index; i++ )
-  {
-    if( rgb_imgs_[i].empty() )
-      cv::pyrDown(rgb_imgs_[i-1], rgb_imgs_[i]);
+    // GL input -> initialize only the GL pyramids
+    gl_pyr_.setInputImage( img, pyr_num_levels_, cv::DataType<float>::type, deep_copy, 
+                           pyr_scale_factor_, BILINEAR );
   }
 }
 
@@ -113,8 +82,8 @@ void ImageStatistics :: computeEigenMagnitude( int scale_index )
   // TODO Optimize here
   cv::cornerEigenValsAndVecs(blured_imgs_[scale_index], eigen_imgs_[scale_index], 3, 3);
   
-  cv::Mat lamda1_mat( gl_imgs_[scale_index].rows, gl_imgs_[scale_index].cols, cv::DataType<float>::type ),
-          lamda2_mat( gl_imgs_[scale_index].rows, gl_imgs_[scale_index].cols, cv::DataType<float>::type );
+  cv::Mat lamda1_mat( gl_pyr_.getImageAt(scale_index).rows, gl_pyr_.getImageAt(scale_index).cols, cv::DataType<float>::type ),
+          lamda2_mat( gl_pyr_.getImageAt(scale_index).rows, gl_pyr_.getImageAt(scale_index).cols, cv::DataType<float>::type );
   
   cv::Mat out[] = { lamda1_mat, lamda2_mat };
   int from_to[] = { 0,0, 1,1 };
@@ -178,19 +147,22 @@ void ImageStatistics :: computeGradientMagnitude( int scale_index )
 
 const cv::Mat & ImageStatistics :: getIntensitiesImage( int scale_index )
 {
-  checkScaleIndex( scale_index );
-  
-  if( gl_imgs_[scale_index].empty() )
-    computeGLImage( scale_index );
-  return gl_imgs_[scale_index];
+  return gl_pyr_.getImageAt( scale_index );
 }
 
 const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
 {
-  checkScaleIndex( scale_index );
-  if( rgb_imgs_[scale_index].empty() )
-    computeColorImage( scale_index );
-  return rgb_imgs_[scale_index];
+  // Only GL image is available: create a "dummy" RGB image converting from GL, and initialize the RGB pyramid
+  if( !rgb_pyr_.numLevels() )
+  {
+    cv::Mat rgb_img( gl_pyr_.getImageAt(0).size(), cv::DataType<cv::Vec3f>::type );
+    cv::cvtColor( gl_pyr_.getImageAt(0), rgb_img, 
+                  bgr_color_order_?cv::COLOR_GRAY2BGR:cv::COLOR_GRAY2RGB );
+    rgb_pyr_.setInputImage( rgb_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false, 
+                           pyr_scale_factor_, BILINEAR );
+  }
+ 
+  return rgb_pyr_.getImageAt( scale_index );
 }
 
 const cv::Mat & ImageStatistics :: getBlurredImage( int scale_index )
