@@ -6,7 +6,7 @@
 int main(int argc, char** argv)
 {
 
-  char *image_name = "lena.jpg";
+  char *image_name;
   unsigned int pyr_levels = 4;
   double pyr_scale_factor = 2.0;
   for( int i = 1 ; i < argc - 1; i+=2 )
