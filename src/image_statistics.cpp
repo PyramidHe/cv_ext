@@ -43,19 +43,19 @@ void ImageStatistics :: setImage( const cv::Mat& img, bool deep_copy )
   if( img.channels() == 3 )
   {
     // RGB input -> initialize both the pyramids
-    rgb_pyr_.setInputImage( img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, deep_copy, 
-                            pyr_scale_factor_, BILINEAR );
+    rgb_pyr_.setImage( img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, deep_copy, 
+                       pyr_scale_factor_, BILINEAR );
     cv::Mat gl_img( img.size(), cv::DataType<float>::type );
     cv::cvtColor( rgb_pyr_.getImageAt(0), gl_img, 
                   bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
-    gl_pyr_.setInputImage( gl_img, pyr_num_levels_, cv::DataType<float>::type, false, 
-                           pyr_scale_factor_, BILINEAR );
+    gl_pyr_.setImage( gl_img, pyr_num_levels_, cv::DataType<float>::type, false, 
+                      pyr_scale_factor_, BILINEAR );
   }
   else
   {
     // GL input -> initialize only the GL pyramids
-    gl_pyr_.setInputImage( img, pyr_num_levels_, cv::DataType<float>::type, deep_copy, 
-                           pyr_scale_factor_, BILINEAR );
+    gl_pyr_.setImage( img, pyr_num_levels_, cv::DataType<float>::type, deep_copy, 
+                      pyr_scale_factor_, BILINEAR );
   }
 }
 
@@ -158,8 +158,8 @@ const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
     cv::Mat rgb_img( gl_pyr_.getImageAt(0).size(), cv::DataType<cv::Vec3f>::type );
     cv::cvtColor( gl_pyr_.getImageAt(0), rgb_img, 
                   bgr_color_order_?cv::COLOR_GRAY2BGR:cv::COLOR_GRAY2RGB );
-    rgb_pyr_.setInputImage( rgb_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false, 
-                           pyr_scale_factor_, BILINEAR );
+    rgb_pyr_.setImage( rgb_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false, 
+                       pyr_scale_factor_, BILINEAR );
   }
  
   return rgb_pyr_.getImageAt( scale_index );
