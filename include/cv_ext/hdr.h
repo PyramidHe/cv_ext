@@ -5,6 +5,9 @@
 
 #include <opencv2/opencv.hpp>   
 
+namespace cv_ext
+{
+
 template <typename _T> class HDR
 {
   
@@ -52,3 +55,5 @@ private:
   std::vector<double> responses_, weights_;
 
 };
+
+}

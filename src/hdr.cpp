@@ -6,6 +6,8 @@
 
 #include "cv_ext/hdr.h"
 
+using namespace cv_ext;
+
 static bool expTimesComparator ( const std:: pair <double, int>& e0, 
                                  const std:: pair <double, int>& e1)
 { 
