@@ -72,4 +72,12 @@ target_link_libraries( test_image_statistics
                        
 set_target_properties( test_image_statistics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_hdr examples/test_hdr.cpp)
+target_link_libraries( test_hdr
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${CERES_LIBRARIES})
+                       
+set_target_properties( test_hdr PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 endif( BUILD_EXAMPLES )
