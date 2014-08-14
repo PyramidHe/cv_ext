@@ -8,18 +8,12 @@
 
 using namespace cv_ext;
 
-static bool expTimesComparator ( const std:: pair <double, int>& e0, 
-                                 const std:: pair <double, int>& e1)
-{ 
-  return e0.first < e1.first; 
-}
-
 template <typename _T> HDR<_T>::HDR() :
   parallelism_enabled_(false) 
 {
   pix_levels_ = std::numeric_limits<_T>::max() + 1;
   
-  computeTriangleWeights();
+  computeGaussianWeights();
   computeLinearResponse();
 }
 
@@ -41,64 +35,7 @@ template <typename _T> void HDR<_T>::setWeights( const std::vector<double> &weig
   weights_ = weights;
 }
 
-template <typename _T> 
-void HDR<_T>::mergeSimple ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times, 
-                            cv::Mat &hdr_img )
-{
-  checkMergerData( imgs, exp_times );
-  
-  const int n_images = imgs.size();
-  const int width = imgs[0].cols, height  = imgs[0].rows;
-  hdr_img = cv::Mat( cv::Size(width, height), cv::DataType<float>::type );
-  
-  // Sort for increasing times and compute natural logarithm of exposure times 
-  std::vector < std::pair <double, int> > exp_times_idx( exp_times.size() );
-
-  double avg_exp = 0;
-  for( int i = 0; i < n_images; i++)
-    exp_times_idx[i] = std::pair <double, int>( exp_times[i], i );
-  
-  std::sort (exp_times_idx.begin(), exp_times_idx.end(), expTimesComparator); 
-  
-  #pragma omp parallel for if( parallelism_enabled_ )
-  for ( int y = 0; y < height; y++ )
-  {
-    float *hdr_p = hdr_img.ptr<float> ( y );
-    std::vector< _T *> imgs_p(n_images);
     
-    for ( int i = 0; i < n_images; i++ )
-      imgs_p[i] = (_T *)imgs[i].ptr<_T> ( y );
-    
-    for ( int x = 0; x < width; x++, hdr_p++ )
-    {
-      double hdr_val = 0, eta = 0.0;
-      _T prev_val = *imgs_p[ exp_times_idx[0].second ];
-      
-      // For all the exposures
-      for( int i = 0; i < n_images; i++)
-      {
-        double exp_time = exp_times_idx[i].first;
-        _T ldr_val = *imgs_p[ exp_times_idx[i].second ]++;
-        
-        // Invalid value: pixel value taken at a shorter exposure time has a higher value
-        if( ldr_val < prev_val ) continue;
-        
-        prev_val = ldr_val;
-        
-        hdr_val += weights_[ldr_val] * responses_[ldr_val] / exp_time;
-        eta += weights_[ldr_val];
-      }
-      
-      if( eta )
-        hdr_val /= eta;
-      else
-        hdr_val = 0.0;
-      
-      *hdr_p = float(hdr_val);
-    }
-  }
-}
-
 template <typename _T> 
 void HDR<_T>::mergeDebevec ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times, 
                              cv::Mat &hdr_img )
@@ -109,22 +46,15 @@ void HDR<_T>::mergeDebevec ( const std::vector<cv::Mat> &imgs, const std::vector
   const int width = imgs[0].cols, height  = imgs[0].rows;
   hdr_img = cv::Mat( cv::Size(width, height), cv::DataType<float>::type );
     
-  // Sort for increasing times and compute natural logarithm of exposure times 
-  std::vector < std::pair <double, int> > ln_exp_times_idx( exp_times.size() );
-
+  // Compute natural logarithm of exposure times 
+  std::vector < double > ln_exp_times( exp_times.size() );
   for( int i = 0; i < n_images; i++)
-    ln_exp_times_idx[i] = std::pair <double, int>( exp_times[i], i );
-  
-  std::sort (ln_exp_times_idx.begin(), ln_exp_times_idx.end(), expTimesComparator); 
-
-  for( int i = 0; i < n_images; i++)
-    ln_exp_times_idx[i].first = log(ln_exp_times_idx[i].first);
+    ln_exp_times[i] = log(exp_times[i]);
   
   // Compute natural logarithm of responses
   std::vector<double> ln_responses(pix_levels_);
   for( int i = 0; i < pix_levels_; i++)
     ln_responses[i] = log(responses_[i]);
-    
   
   #pragma omp parallel for if( parallelism_enabled_ )
   for ( int y = 0; y < height; y++ )
@@ -138,25 +68,19 @@ void HDR<_T>::mergeDebevec ( const std::vector<cv::Mat> &imgs, const std::vector
     for ( int x = 0; x < width; x++, hdr_p++ )
     {
       double hdr_val = 0, eta = 0.0;
-      _T prev_val = *imgs_p[ ln_exp_times_idx[0].second ];
       
       // For all the exposures
       for( int i = 0; i < n_images; i++)
       {
-        double ln_exp_time = ln_exp_times_idx[i].first;
-        _T ldr_val = *imgs_p[ ln_exp_times_idx[i].second ]++;
-        
-        // Invalid value: pixel value taken at a shorter exposure time has a higher value
-        if( ldr_val < prev_val ) continue;
-        
-        prev_val = ldr_val;
+        double ln_exp_time = ln_exp_times[i];
+        _T ldr_val = *imgs_p[i]++;
         
         hdr_val += weights_[ldr_val] * ( ln_responses[ldr_val] - ln_exp_time );
         eta += weights_[ldr_val];
       }
       
       if( eta )
-        hdr_val /= eta;
+        hdr_val *= (1.0/eta);
       else
         hdr_val = 0;
       
@@ -164,6 +88,7 @@ void HDR<_T>::mergeDebevec ( const std::vector<cv::Mat> &imgs, const std::vector
     }
   }
 }
+
 
 template <typename _T> 
   void HDR<_T>::tonemapGamma( const cv::Mat &hdr_img, cv::Mat &ldr_img, double gamma )
@@ -196,10 +121,10 @@ template <typename _T> void HDR<_T>::computeTriangleWeights()
   double s = 0.0;
   
   for(int i = 0; i < h; i++)
-    s += ( weights_[i] = double(i) );
+    s += ( weights_[i] = double(i + 1) );
   
   for(int i = h; i < pix_levels_; i++) 
-    s += ( weights_[i] = double( pix_levels_ - i - 1 ) );
+    s += ( weights_[i] = double( pix_levels_ - i) );
   
   s = 1.0/s;
   

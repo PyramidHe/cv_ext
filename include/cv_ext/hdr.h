@@ -32,8 +32,6 @@ public:
   void setResponses( const std::vector<double> &responses );
   void setWeights( const std::vector<double> &weights );
 
-  void mergeSimple ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times, 
-                      cv::Mat &hdr_img );
   void mergeDebevec ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times, 
                       cv::Mat &hdr_img );
   void tonemapGamma( const cv::Mat &hdr_img, cv::Mat &ldr_img, double gamma = 4.0 );
