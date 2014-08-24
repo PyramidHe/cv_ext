@@ -55,19 +55,19 @@ public:
   
   boost::shared_ptr< std::vector<float> > 
     getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                    Interpolation type = BILINEAR );
+                    InterpolationType type = INTERP_BILINEAR );
   boost::shared_ptr< std::vector<float> > 
     getBlurredIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           Interpolation type = BILINEAR );
+                           InterpolationType type = INTERP_BILINEAR );
   boost::shared_ptr< std::vector<float> > 
     getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           Interpolation type = BILINEAR  );
+                           InterpolationType type = INTERP_BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
     getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           Interpolation type = BILINEAR  );
+                           InterpolationType type = INTERP_BILINEAR  );
   boost::shared_ptr< std::vector<float> > 
     getEigenMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                        Interpolation type = BILINEAR  );
+                        InterpolationType type = INTERP_BILINEAR  );
     
 private:
 

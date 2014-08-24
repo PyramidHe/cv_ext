@@ -44,18 +44,18 @@ void ImageStatistics :: setImage( const cv::Mat& img, bool deep_copy )
   {
     // RGB input -> initialize both the pyramids
     rgb_pyr_.setImage( img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, deep_copy, 
-                       pyr_scale_factor_, BILINEAR );
+                       pyr_scale_factor_, INTERP_BILINEAR );
     cv::Mat gl_img( img.size(), cv::DataType<float>::type );
     cv::cvtColor( rgb_pyr_.getImageAt(0), gl_img, 
                   bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
     gl_pyr_.setImage( gl_img, pyr_num_levels_, cv::DataType<float>::type, false, 
-                      pyr_scale_factor_, BILINEAR );
+                      pyr_scale_factor_, INTERP_BILINEAR );
   }
   else
   {
     // GL input -> initialize only the GL pyramids
     gl_pyr_.setImage( img, pyr_num_levels_, cv::DataType<float>::type, deep_copy, 
-                      pyr_scale_factor_, BILINEAR );
+                      pyr_scale_factor_, INTERP_BILINEAR );
   }
 }
 
@@ -159,7 +159,7 @@ const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
     cv::cvtColor( gl_pyr_.getImageAt(0), rgb_img, 
                   bgr_color_order_?cv::COLOR_GRAY2BGR:cv::COLOR_GRAY2RGB );
     rgb_pyr_.setImage( rgb_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false, 
-                       pyr_scale_factor_, BILINEAR );
+                       pyr_scale_factor_, INTERP_BILINEAR );
   }
  
   return rgb_pyr_.getImageAt( scale_index );
@@ -230,13 +230,13 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getIntensities( const std::vector<cv::Point2f> &coords, 
                                      int scale_index, 
-                                     Interpolation type )
+                                     InterpolationType type )
 {
-  if( type == NEAREST_NEIGHBOR )
+  if( type == INTERP_NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( getIntensitiesImage( scale_index ), coords ); 
-  else if( type == BILINEAR )
+  else if( type == INTERP_BILINEAR )
     return getStatisticsFromCordsBL<float>( getIntensitiesImage( scale_index ), coords ); 
-  else if( type == BICUBIC )
+  else if( type == INTERP_BICUBIC )
     return getStatisticsFromCordsBC<float>( getIntensitiesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
@@ -245,14 +245,14 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getBlurredIntensities( const std::vector<cv::Point2f> &coords,
                                             int scale_index, 
-                                            Interpolation type )
+                                            InterpolationType type )
 {  
   
-  if( type == NEAREST_NEIGHBOR )
+  if( type == INTERP_NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( getBlurredImage( scale_index ), coords ); 
-  else if( type == BILINEAR )
+  else if( type == INTERP_BILINEAR )
     return getStatisticsFromCordsBL<float>( getBlurredImage( scale_index ), coords ); 
-  else if( type == BICUBIC )
+  else if( type == INTERP_BICUBIC )
     return getStatisticsFromCordsBC<float>( getBlurredImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
@@ -261,13 +261,13 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientDirections( const std::vector<cv::Point2f> &coords, 
                                             int scale_index, 
-                                            Interpolation type )
+                                            InterpolationType type )
 {
-  if( type == NEAREST_NEIGHBOR )
+  if( type == INTERP_NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( getGradientDirectionsImage( scale_index ), coords ); 
-  else if( type == BILINEAR )
+  else if( type == INTERP_BILINEAR )
     return getStatisticsFromCordsBL<float>( getGradientDirectionsImage( scale_index ), coords ); 
-  else if( type == BICUBIC )
+  else if( type == INTERP_BICUBIC )
     return getStatisticsFromCordsBC<float>( getGradientDirectionsImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
@@ -276,13 +276,13 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords, 
                                             int scale_index, 
-                                            Interpolation type )
+                                            InterpolationType type )
 {
-  if( type == NEAREST_NEIGHBOR )
+  if( type == INTERP_NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( getGradientMagnitudesImage( scale_index ), coords ); 
-  else if( type == BILINEAR )
+  else if( type == INTERP_BILINEAR )
     return getStatisticsFromCordsBL<float>( getGradientMagnitudesImage( scale_index ), coords ); 
-  else if( type == BICUBIC )
+  else if( type == INTERP_BICUBIC )
     return getStatisticsFromCordsBC<float>( getGradientMagnitudesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
@@ -291,13 +291,13 @@ boost::shared_ptr< std::vector<float> >
 boost::shared_ptr< std::vector<float> > 
   ImageStatistics :: getEigenMagnitudes( const std::vector<cv::Point2f> &coords, 
                                          int scale_index, 
-                                         Interpolation type )
+                                         InterpolationType type )
 {
-  if( type == NEAREST_NEIGHBOR )
+  if( type == INTERP_NEAREST_NEIGHBOR )
     return getStatisticsFromCordsNN<float>( getEigenMagnitudesImage( scale_index ), coords ); 
-  else if( type == BILINEAR )
+  else if( type == INTERP_BILINEAR )
     return getStatisticsFromCordsBL<float>( getEigenMagnitudesImage( scale_index ), coords ); 
-  else if( type == BICUBIC )
+  else if( type == INTERP_BICUBIC )
     return getStatisticsFromCordsBC<float>( getEigenMagnitudesImage( scale_index ), coords ); 
   else
     throw std::invalid_argument("Unknown interpolation type");
