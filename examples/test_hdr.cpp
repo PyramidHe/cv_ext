@@ -5,18 +5,23 @@
 
 #include "cv_ext/cv_ext.h"
 
-void loadExposureSeq ( std::string path, std::vector<cv::Mat>& images, std::vector<float>& times )
+void loadExposureSeq ( std::string path, std::vector<cv::Mat>& images, 
+                       std::vector<cv::Mat>& gl_images, std::vector<float>& times )
 {
+  images.clear();
+  gl_images.clear();
+  
   path = path + std::string ( "/" );
   std::ifstream list_file ( ( path + "list.txt" ).c_str());
   std::string name;
   float val;
   while ( list_file >> name >> val )
   {
-    cv::Mat img = cv::imread ( path + name, cv::IMREAD_GRAYSCALE );
+    cv::Mat img = cv::imread ( path + name, cv::IMREAD_COLOR ),
+            gl_img = cv::imread ( path + name, cv::IMREAD_GRAYSCALE );
     images.push_back ( img );
+    gl_images.push_back ( gl_img );
     times.push_back ( 1.0/val );
-    cv_ext::showDebugImage ( img,name, true, 10);
   }
   list_file.close();
 }
@@ -24,57 +29,85 @@ void loadExposureSeq ( std::string path, std::vector<cv::Mat>& images, std::vect
 
 int main ( int argc, char**argv )
 {
-  std::vector<cv::Mat> images;
+  std::vector<cv::Mat> images, gl_images;
   std::vector<float> times;
   
   if( argc > 2)
     return -1;
     
-  loadExposureSeq ( argv[1], images, times );
+  loadExposureSeq ( argv[1], images, gl_images, times );
     
   cv_ext::SimpleTimer timer;
 
   cv::Mat hdr, ldr;
   
-  cv_ext::HDR<uchar>hdr_obj;
-  hdr_obj.enableParallelism ( true );
-  
-  timer.reset();
-
-  hdr_obj.mergeDebevec ( images, times, hdr );
-  
-  std::cout<<"mergeDebevec() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
- 
-  timer.reset();
-  
-  hdr_obj.tonemapGamma ( hdr, ldr, 2.2);
-
-  std::cout<<"tonemapGamma() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
-
-  cv_ext::showDebugImage ( ldr,"cv_ext ldr" );
-
-  cv::Mat hdr_rgb(hdr.size(), cv::DataType<cv::Vec3f>::type );
-  cv::cvtColor(hdr, hdr_rgb, cv::COLOR_GRAY2BGR );
-  
-  cv::Ptr<cv::TonemapMantiuk> tonemap = cv::createTonemapMantiuk( 2.2 );
-  tonemap->process(hdr_rgb, ldr);
-  
-  cv_ext::showDebugImage ( ldr,"cv_ext + OpenCV ldr" );
-    
-  std::vector<cv::Mat> images_rgb(images.size());
-  for(int i = 0; i < images.size(); i++)
+  for( int i = 0; i < 2; i++)
   {
-    images_rgb[i] = cv::Mat(images[i].size(), cv::DataType<cv::Vec3b>::type );
-    cv::cvtColor(images[i], images_rgb[i], cv::COLOR_GRAY2BGR );
-  }
   
-  cv::Ptr<cv::MergeDebevec> merge_debevec = cv::createMergeDebevec();
-  merge_debevec->process(images_rgb, hdr, times );
-  
-  //cv::Ptr<cv::TonemapMantiuk> tonemap = cv::createTonemapMantiuk( 2.2 );
-  tonemap->process(hdr, ldr);
+    cv_ext::DevebecHDR<uchar>devebec_hdr;
+    devebec_hdr.enableParallelism ( true );
 
-  cv_ext::showDebugImage ( ldr,"OpenCV ldr" );
+    devebec_hdr.setWeights(cv_ext::TRIANGLE_WEIGHT);
+    
+    timer.reset();
+
+    devebec_hdr.merge ( images, times, hdr );
+    
+    std::cout<<"CVExt mergeDebevec() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+    
+    cv_ext::GammaTonemap gamma_tonemap;
+    gamma_tonemap.setGamma(5);
+    
+    timer.reset();
+    
+    gamma_tonemap.compute(hdr, ldr);
+              
+    std::cout<<"CVExt tonemapGamma() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+
+    cv_ext::showDebugImage ( ldr,"CVExt Debevec merge with triangle weight and gamma tonemap", true, 10 );
+
+    devebec_hdr.setWeights( cv_ext::GAUSSIAN_WEIGHT );
+    
+    timer.reset();
+
+    devebec_hdr.merge ( images, times, hdr );
+    
+    std::cout<<"CVExt mergeDebevec() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+  
+    timer.reset();
+    
+    gamma_tonemap.setGamma(2.2);
+    gamma_tonemap.compute(hdr, ldr);
+
+    std::cout<<"CVExt tonemapGamma() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+
+    cv_ext::showDebugImage ( ldr,"CVExt Debevec merge with gaussian weight and gamma tonemap", true, 10 );
+    
+    cv_ext::MertensHDR<uchar> mertens_hdr;
+    mertens_hdr.enableParallelism(true);
+    mertens_hdr.setContrastExponent(1);
+    mertens_hdr.setSaturationExponent(1);
+    mertens_hdr.setExposednessExponent(1);
+    
+    timer.reset();
+    
+    mertens_hdr.merge(images, times, hdr);
+              
+    std::cout<<"CVExt Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+
+    cv_ext::showDebugImage ( hdr,"CVExt Mertens merge ", true, 10 );
+
+    timer.reset();
+    
+    cv::Ptr<cv::MergeMertens> merge_mertens = cv::createMergeMertens(1,1,1);
+    merge_mertens->process(images, hdr);
+    
+    std::cout<<"OpenCV Merge Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+    
+    cv_ext::showDebugImage ( hdr,"OpenCV Merge Mertens" );
+
+    images = gl_images;
+  }
   
   return 0;
 }
