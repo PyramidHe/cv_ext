@@ -1,4 +1,4 @@
-#include <strstream>
+#include <sstream>
 
 #include "cv_ext/image_statistics.h"
 #include "cv_ext/debug_tools.h"
