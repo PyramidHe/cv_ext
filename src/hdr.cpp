@@ -123,14 +123,14 @@ void HDR<_TPixDepth>::checkData ( const std::vector<cv::Mat> &imgs ) const
 }
 
 
-template <typename _TPixDepth> DevebecHDR<_TPixDepth>::DevebecHDR() 
+template <typename _TPixDepth> DebevecHDR<_TPixDepth>::DebevecHDR() 
 {
   this->computeTriangleWeights( gl_weights_, bgr_weights_ );
   this->computeLinearResponse( gl_responses_, bgr_responses_ );
   computeLogResponses();
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setResponses ( const std::vector<double> &responses )
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const std::vector<double> &responses )
 {
   if ( responses.size() != this->pix_levels_ || gl_weights_.size() != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong responses size (it must be equal to \
@@ -143,7 +143,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setResponses ( const
     bgr_responses_[i] = cv::Vec3f::all(gl_responses_[i]);
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( const std::vector<double> &weights )
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( const std::vector<double> &weights )
 {
   if ( weights.size() != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong weights size (it must be equal to \
@@ -156,7 +156,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( const s
     bgr_weights_[i] = cv::Vec3f::all(gl_weights_[i]);
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setResponses ( const std::vector<cv::Vec3d> &responses )
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const std::vector<cv::Vec3d> &responses )
 {
   if ( responses.size() != this->pix_levels_ || gl_weights_.size() != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong responses size (it must be equal to \
@@ -169,7 +169,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setResponses ( const
     gl_responses_[i] = (bgr_responses_[i](0) + bgr_responses_[i](1) + bgr_responses_[i](2))/3.0;
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( const std::vector<cv::Vec3d> &weights )
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( const std::vector<cv::Vec3d> &weights )
 {
   if ( weights.size() != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong weights size (it must be equal to \
@@ -182,7 +182,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( const s
     gl_weights_[i] = (bgr_weights_[i](0) + bgr_weights_[i](1) + bgr_weights_[i](2))/3.0;
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( WeightFunctionType type )
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( WeightFunctionType type )
 {
 
   switch ( type )
@@ -199,7 +199,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::setWeights ( WeightF
   }
 }
 
-template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::computeLogResponses()
+template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::computeLogResponses()
 {
   ln_gl_responses_.resize ( this->pix_levels_ );
   ln_bgr_responses_.resize ( this->pix_levels_ );
@@ -212,7 +212,7 @@ template <typename _TPixDepth> void DevebecHDR<_TPixDepth>::computeLogResponses(
 }
 
 template <typename _TPixDepth>
-  void DevebecHDR<_TPixDepth>::merge ( const std::vector<cv::Mat> &imgs, cv::Mat &hdr_img ) const
+  void DebevecHDR<_TPixDepth>::merge ( const std::vector<cv::Mat> &imgs, cv::Mat &hdr_img ) const
 {
   std::vector<float> exp_times( imgs.size() );
   for( int i = 0; i < imgs.size(); i++)
@@ -221,7 +221,7 @@ template <typename _TPixDepth>
 }
 
 template <typename _TPixDepth>
-  void DevebecHDR<_TPixDepth>::merge ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times,
+  void DebevecHDR<_TPixDepth>::merge ( const std::vector<cv::Mat> &imgs, const std::vector<float> &exp_times,
                                cv::Mat &hdr_img ) const
 {
   this->checkData ( imgs, exp_times );
@@ -243,10 +243,10 @@ template <typename _TPixDepth>
     for ( int y = 0; y < height; y++ )
     {
       float *hdr_p = hdr_img.ptr<float> ( y );
-      std::vector< _TPixDepth *> imgs_p ( n_images );
+      std::vector< const _TPixDepth *> imgs_p ( n_images );
 
       for ( int i = 0; i < n_images; i++ )
-        imgs_p[i] = ( _TPixDepth * ) imgs[i].ptr<_TPixDepth> ( y );
+        imgs_p[i] = imgs[i].ptr<_TPixDepth> ( y );
 
       for ( int x = 0; x < width; x++, hdr_p++ )
       {
@@ -279,10 +279,10 @@ template <typename _TPixDepth>
     for ( int y = 0; y < height; y++ )
     {
       cv::Vec3f *hdr_p = hdr_img.ptr< cv::Vec3f > ( y );
-      std::vector< cv::Vec<_TPixDepth, 3>* > imgs_p ( n_images );
+      std::vector< const cv::Vec<_TPixDepth, 3>* > imgs_p ( n_images );
 
       for ( int i = 0; i < n_images; i++ )
-        imgs_p[i] = ( cv::Vec<_TPixDepth, 3> * ) imgs[i].ptr< cv::Vec<_TPixDepth, 3> > ( y );
+        imgs_p[i] = imgs[i].ptr< cv::Vec<_TPixDepth, 3> > ( y );
 
       for ( int x = 0; x < width; x++, hdr_p++ )
       {
@@ -696,8 +696,8 @@ void GammaTonemap::compute ( const cv::Mat& hdr_img, cv::Mat& ldr_img ) const
 }
 
 // Only uchar and ushort data type supported
-template class DevebecHDR<uchar>;
-template class DevebecHDR<ushort>;
+template class DebevecHDR<uchar>;
+template class DebevecHDR<ushort>;
 
 template class MertensHDR<uchar>;
 template class MertensHDR<ushort>;
