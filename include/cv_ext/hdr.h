@@ -17,7 +17,7 @@ namespace cv_ext
  */
 template < typename _TPixDepth > class HDR
 {
-
+// // 
 public:
 
   HDR();
