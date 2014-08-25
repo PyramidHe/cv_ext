@@ -18,7 +18,7 @@ find_package(OpenMP 3.0 REQUIRED)
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
-find_package( OpenCV REQUIRED )
+find_package( OpenCV 3.0 REQUIRED )
 find_package(Eigen REQUIRED)
 
 FIND_PACKAGE(Ceres REQUIRED)
