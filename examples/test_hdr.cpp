@@ -44,14 +44,14 @@ int main ( int argc, char**argv )
   for( int i = 0; i < 2; i++)
   {
   
-    cv_ext::DevebecHDR<uchar>devebec_hdr;
-    devebec_hdr.enableParallelism ( true );
+    cv_ext::DebevecHDR<uchar>debevec_hdr;
+    debevec_hdr.enableParallelism ( true );
 
-    devebec_hdr.setWeights(cv_ext::TRIANGLE_WEIGHT);
+    debevec_hdr.setWeights(cv_ext::TRIANGLE_WEIGHT);
     
     timer.reset();
 
-    devebec_hdr.merge ( images, times, hdr );
+    debevec_hdr.merge ( images, times, hdr );
     
     std::cout<<"CVExt mergeDebevec() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
     
@@ -66,11 +66,11 @@ int main ( int argc, char**argv )
 
     cv_ext::showDebugImage ( ldr,"CVExt Debevec merge with triangle weight and gamma tonemap", true, 10 );
 
-    devebec_hdr.setWeights( cv_ext::GAUSSIAN_WEIGHT );
+    debevec_hdr.setWeights( cv_ext::GAUSSIAN_WEIGHT );
     
     timer.reset();
 
-    devebec_hdr.merge ( images, times, hdr );
+    debevec_hdr.merge ( images, times, hdr );
     
     std::cout<<"CVExt mergeDebevec() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
   
