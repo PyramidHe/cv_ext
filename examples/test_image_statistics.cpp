@@ -60,7 +60,7 @@ int main(int argc, char** argv)
   for( int i = 0; i < img_stats_ptr->numPyrLevels(); i++)
   {
     std::ostringstream strs;
-    strs << "Gradien directions, scale : "<<scale_str.at(i);
+    strs << "Gradient directions, scale : "<<scale_str.at(i);
     cv_ext::showDebugImage( img_stats_ptr->getGradientDirectionsImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
@@ -78,7 +78,7 @@ int main(int argc, char** argv)
   for( int i = 0; i < img_stats_ptr->numPyrLevels(); i++)
   {
     std::ostringstream strs;
-    strs << "Eigne magnitude, scale : "<<scale_str.at(i);
+    strs << "Eigen magnitude, scale : "<<scale_str.at(i);
     cv_ext::showDebugImage( img_stats_ptr->getEigenMagnitudesImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
