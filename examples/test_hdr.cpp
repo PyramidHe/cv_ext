@@ -65,6 +65,7 @@ int main ( int argc, char**argv )
     std::cout<<"CVExt tonemapGamma() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
 
     cv_ext::showDebugImage ( ldr,"CVExt Debevec merge with triangle weight and gamma tonemap", true, 10 );
+    cv::imwrite("CVExt Debevec merge with triangle weight and gamma tonemap.png", ldr);
 
     debevec_hdr.setWeights( cv_ext::GAUSSIAN_WEIGHT );
     
@@ -82,6 +83,7 @@ int main ( int argc, char**argv )
     std::cout<<"CVExt tonemapGamma() elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
 
     cv_ext::showDebugImage ( ldr,"CVExt Debevec merge with gaussian weight and gamma tonemap", true, 10 );
+    cv::imwrite("CVExt Debevec merge with gaussian weight and gamma tonemap.png", ldr);
     
     cv_ext::MertensHDR<uchar> mertens_hdr;
     mertens_hdr.enableParallelism(true);
@@ -96,15 +98,19 @@ int main ( int argc, char**argv )
     std::cout<<"CVExt Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
 
     cv_ext::showDebugImage ( hdr,"CVExt Mertens merge ", true, 10 );
+    cv::imwrite("CVExt Merge Mertens.png", hdr);
+
 
     timer.reset();
     
     cv::Ptr<cv::MergeMertens> merge_mertens = cv::createMergeMertens(1,1,1);
     merge_mertens->process(images, hdr);
-    
+    cv::imwrite("OpenCV Merge Mertens.png", hdr*255);
+
     std::cout<<"OpenCV Merge Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
     
     cv_ext::showDebugImage ( hdr,"OpenCV Merge Mertens" );
+
 
     images = gl_images;
   }
