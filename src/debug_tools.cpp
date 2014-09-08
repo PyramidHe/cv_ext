@@ -26,7 +26,7 @@ void cv_ext::showDebugImage( const cv::Mat &img, std::string win_name, bool norm
 }
 
 cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
-                          const cv::Scalar &color, const cv::Mat &mask )
+                                  const cv::Scalar &color, const cv::Mat &mask )
 {
   if( flow.depth() != cv::DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
       img.rows != flow.rows || img.cols != flow.cols || img.depth() != cv::DataType<uchar>::type ||

@@ -34,7 +34,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Intensities, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getIntensitiesImage(i), strs.str(), true, 10 );
+    cv_ext::showImage( img_stats_ptr->getIntensitiesImage(i), strs.str(), true, 10 );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
@@ -43,7 +43,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Colors, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getColorsImage(i), strs.str(), true, 10  );
+    cv_ext::showImage( img_stats_ptr->getColorsImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
@@ -52,7 +52,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Blurred, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getBlurredImage(i), strs.str(), true, 10  );
+    cv_ext::showImage( img_stats_ptr->getBlurredImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
@@ -61,7 +61,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Gradient directions, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getGradientDirectionsImage(i), strs.str(), true, 10  );
+    cv_ext::showImage( img_stats_ptr->getGradientDirectionsImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
@@ -70,7 +70,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Gradien magnitude, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getGradientMagnitudesImage(i), strs.str(), true, 10  );
+    cv_ext::showImage( img_stats_ptr->getGradientMagnitudesImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
@@ -79,7 +79,7 @@ int main(int argc, char** argv)
   {
     std::ostringstream strs;
     strs << "Eigen magnitude, scale : "<<scale_str.at(i);
-    cv_ext::showDebugImage( img_stats_ptr->getEigenMagnitudesImage(i), strs.str(), true, 10  );
+    cv_ext::showImage( img_stats_ptr->getEigenMagnitudesImage(i), strs.str(), true, 10  );
   }
   while(cv::waitKey() != 27);
   cv::destroyAllWindows();
