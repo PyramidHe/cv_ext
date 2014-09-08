@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-void cv_ext::showDebugImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
+void cv_ext::showImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
 {
   if( img.channels() == 1 && normalize )
   {
