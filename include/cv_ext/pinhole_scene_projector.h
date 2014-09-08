@@ -12,7 +12,6 @@ namespace cv_ext
 /**
  * @brief Utility class used for perspective projection (using the pinhole model)
  *        It can deals with occlusions. 
-
  */
 class PinholeSceneProjector
 {
