@@ -1,8 +1,12 @@
+#include "cv_ext/types.h"
 #include "cv_ext/debug_tools.h"
 
 #include <stdexcept>
 
-void cv_ext::showImage( const cv::Mat &img, std::string win_name, bool normalize, int sleep )
+#include <pcl/visualization/cloud_viewer.h>
+
+void cv_ext::showImage( const cv::Mat &img, const std::string &win_name, 
+                        bool normalize, int sleep )
 {
   if( img.channels() == 1 && normalize )
   {
@@ -76,3 +80,45 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
   
   return flow_img;
 }
+template <typename _TPoint3D> 
+  void cv_ext::show3DPoints( const std::vector<_TPoint3D> &points, 
+                             const std::string &win_name, bool show_axes )
+{
+  int points_size = points.size();
+  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud ( new pcl::PointCloud<pcl::PointXYZ> );
+
+  // Fill in the cloud data
+  cloud->width    = points_size;
+  cloud->height   = 1;
+  cloud->is_dense = true;
+  cloud->points.reserve ( points_size );
+
+  for ( size_t i = 0; i < points_size; ++i )
+    cloud->points.push_back( pcl::PointXYZ( points[i].x, points[i].y, points[i].z) );
+
+  boost::shared_ptr<pcl::visualization::PCLVisualizer> 
+    viewer (new pcl::visualization::PCLVisualizer (win_name));
+    
+  viewer->setBackgroundColor (0,0,0);
+  viewer->addPointCloud<pcl::PointXYZ> (cloud );
+  if( show_axes )
+    viewer->addCoordinateSystem (1.0);
+  viewer->initCameraParameters ();
+  //viewer->setSize( 700,700);
+  
+  
+  while (!viewer->wasStopped ())
+  {
+    viewer->spinOnce (100);
+    boost::this_thread::sleep (boost::posix_time::microseconds (100000));
+  }
+  
+  return;
+}
+
+
+#define CV_EXT_INSTANTIATE_show3DPoints(_T) \
+template void cv_ext::show3DPoints( const std::vector< _T > &points, \
+                                    const std::string &win_name, bool show_axes );
+
+CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES );

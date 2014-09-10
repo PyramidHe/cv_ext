@@ -41,6 +41,8 @@ link_directories(${OpenCV_LIB_DIR})
 aux_source_directory( src CV_EXT_SRC )
 
 add_library(cv_ext STATIC ${CV_EXT_SRC})
+target_link_libraries( cv_ext 
+                       ${PCL_LIBRARIES})
 set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 if( BUILD_EXAMPLES )
@@ -83,5 +85,13 @@ target_link_libraries( test_hdr
                        ${CERES_LIBRARIES})
                        
 set_target_properties( test_hdr PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
+add_executable(test_shapes examples/test_shapes.cpp)
+target_link_libraries( test_shapes
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${CERES_LIBRARIES})
+                       
+set_target_properties( test_shapes PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
 endif( BUILD_EXAMPLES )
