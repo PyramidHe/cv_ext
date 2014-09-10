@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cv_ext/3d_shapes.h"
 #include "cv_ext/conversions.h"
 #include "cv_ext/debug_tools.h"
 #include "cv_ext/image_inspection_primitives.h"
