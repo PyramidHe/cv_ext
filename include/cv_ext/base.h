@@ -38,7 +38,7 @@ template < typename _T > inline _T normalizeAngle ( _T ang )
  * depth type (e.g., float, double, ...)
  */
 template<typename _TPoint2D> static inline
-double norm2(const _TPoint2D& pt)
+double norm2D(const _TPoint2D& pt)
 {
   return std::sqrt( double(pt.x)*pt.x + double(pt.y)*pt.y );
 }
@@ -55,9 +55,44 @@ double norm2(const _TPoint2D& pt)
  * depth type (e.g., float, double, ...)
  */
 template<typename _TPoint3D> static inline
-double norm3(const _TPoint3D& pt)
+double norm3D(const _TPoint3D& pt)
 {
   return std::sqrt( double(pt.x)*pt.x + double(pt.y)*pt.y + double(pt.z)*pt.z );
+}
+
+/**
+ * @brief Normalize a input 2D point to be in the unit sphere
+ *
+ * @param[in] src_pt The input point
+ * 
+ * @return The normalized point
+ */
+template<typename _TPoint2D> static inline
+  _TPoint2D normalize2DPoint(const _TPoint2D& src_pt )
+{
+  _TPoint2D dst_pt;
+  double eta = 1.0/cv_ext::norm2D(src_pt);
+  dst_pt.x = eta*src_pt.x;
+  dst_pt.y = eta*src_pt.y;
+  return dst_pt;
+}
+
+/**
+ * @brief Normalize a input 3D point to be in the unit sphere
+ *
+ * @param[in] src_pt The input point
+ * 
+ * @return The normalized point
+ */
+template<typename _TPoint3D> static inline
+  _TPoint3D normalize3DPoint(const _TPoint3D& src_pt )
+{
+  _TPoint3D dst_pt;
+  double eta = 1.0/cv_ext::norm3D(src_pt);
+  dst_pt.x = eta*src_pt.x;
+  dst_pt.y = eta*src_pt.y;
+  dst_pt.z = eta*src_pt.z;
+  return dst_pt;
 }
 
 }

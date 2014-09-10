@@ -17,19 +17,19 @@
   (uint16_t)
 
 #define CV_EXT_3D_REAL_POINT_TYPES \
-  cv::Point3f                      \
-  cv::Point3d                      \
+  (cv::Point3f)                    \
+  (cv::Point3d)                    \
   PCL_XYZ_POINT_TYPES
 
 #define CV_EXT_2D_REAL_POINT_TYPES \
-  cv::Point2f                      \
-  cv::Point2d
+  (cv::Point2f)                    \
+  (cv::Point2d)
 
 #define CV_EXT_3D_INT_POINT_TYPES \
-  cv::Point3i                        
+  (cv::Point3i)                        
 
 #define CV_EXT_2D_INT_POINT_TYPES \
-  cv::Point2i
+  (cv::Point2i)
 
 #define CV_EXT_3D_POINT_TYPES \
   CV_EXT_3D_REAL_POINT_TYPES  \
