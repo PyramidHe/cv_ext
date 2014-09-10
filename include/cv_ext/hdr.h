@@ -13,7 +13,8 @@ namespace cv_ext
  *        to construct a HDR image from a sequence of (low dynamic range, LDR) images taken with different 
  *        exposure values.
  *        The template argument _TPixDepth represents the single or three channel pixel type 
- *        of the input LDR images. Currently, only uchar and ushort types are supported.
+ *        of the input LDR images. Currently, only CV_EXT_UINT_PIXEL_DEPTH_TYPES types 
+ *        are supported (see cv_ext/types.h).
  */
 template < typename _TPixDepth > class HDR
 {

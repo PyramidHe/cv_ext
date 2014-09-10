@@ -5,6 +5,7 @@
 
 #include <omp.h>
 
+#include "cv_ext/types.h"
 #include "cv_ext/image_pyramid.h"
 #include "cv_ext/hdr.h"
 
@@ -695,9 +696,9 @@ void GammaTonemap::compute ( const cv::Mat& hdr_img, cv::Mat& ldr_img ) const
   ldr_img *= this->max_level_;
 }
 
-// Only uchar and ushort data type supported
-template class DebevecHDR<uchar>;
-template class DebevecHDR<ushort>;
 
-template class MertensHDR<uchar>;
-template class MertensHDR<ushort>;
+#define CV_EXT_INSTANTIATE_DebevecHDR(_T) template class DebevecHDR<_T>;
+#define CV_EXT_INSTANTIATE_MertensHDR(_T) template class MertensHDR<_T>;
+
+CV_EXT_INSTANTIATE( DebevecHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES );
+CV_EXT_INSTANTIATE( MertensHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES );
