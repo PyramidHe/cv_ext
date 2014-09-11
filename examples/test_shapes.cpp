@@ -3,8 +3,7 @@
 #include "cv_ext/debug_tools.h"
 
 int main(int argc, char** argv)
-{
-  
+{  
   int refinements = 4;
   
   std::vector <cv::Point3f> points_icosphere, points_caps;
@@ -16,6 +15,6 @@ int main(int argc, char** argv)
   cv_ext::createIcospherePolarCap( points_caps, refinements, M_PI/4 );
   std::cout<<"Num cap points : "<<points_caps.size()<<std::endl;
   cv_ext::show3DPoints( points_caps, "", true );
-  
+ 
   return 0;
 }
