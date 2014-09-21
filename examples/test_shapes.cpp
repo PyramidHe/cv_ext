@@ -12,7 +12,7 @@ int main(int argc, char** argv)
   std::cout<<"Num sphere points : "<<points_icosphere.size()<<std::endl;
   cv_ext::show3DPoints( points_icosphere );
   
-  cv_ext::createIcospherePolarCap( points_caps, refinements, M_PI/4 );
+  cv_ext::createIcospherePolarCap( points_caps, refinements, M_PI/4, 10 );
   std::cout<<"Num cap points : "<<points_caps.size()<<std::endl;
   cv_ext::show3DPoints( points_caps, "", true );
  

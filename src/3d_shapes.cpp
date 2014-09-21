@@ -1,12 +1,124 @@
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
+#include <boost/concept_check.hpp>
 #include <opencv2/opencv.hpp>
+
+#include <Eigen/Geometry> 
+
 
 #include "cv_ext/base.h"
 #include "cv_ext/types.h"
 #include "cv_ext/3d_shapes.h"
 
-// Implementaion inspired by: 
+static inline Eigen::Matrix3d computeXRot( double theta_x )
+{
+  Eigen::Matrix3d rot;
+  rot << 1.0,0.0,0.0,0.0,cos ( theta_x ),-sin ( theta_x ),0.0,sin ( theta_x ),cos ( theta_x );
+  return rot;
+}
+
+static inline Eigen::Matrix3d computeYRot( double theta_y )
+{
+  Eigen::Matrix3d rot;
+  rot << cos ( theta_y ),0.0,sin ( theta_y ),0.0,1.0,0.0,-sin ( theta_y ),0.0,cos ( theta_y );
+  return rot;
+}
+
+static inline Eigen::Matrix3d computeZRot( double theta_z )
+{
+  Eigen::Matrix3d rot;
+  rot << cos ( theta_z ),-sin ( theta_z ),0.0,sin ( theta_z ),cos ( theta_z ),0.0,0.0,0.0,1.0;
+  return rot;
+}
+
+template < typename _TPoint3D > 
+  static void sampleRotations( _TPoint3D &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+                               int num_rotations, cv_ext::CoordinateAxis aligned_axis )
+{
+  if( num_rotations <= 1 )
+    throw std::invalid_argument("num_rotations must be >= 1");
+    
+  Eigen::Matrix3d (*computeRot0)( double );
+  Eigen::Matrix3d (*computeRot1)( double );
+  Eigen::Matrix3d (*computeRot2)( double );
+  
+  double theta_0, theta_1, theta_2 = 0, theta_2_step = 2*M_PI/num_rotations,
+         val_0, val_1, val_2;
+
+  switch( aligned_axis )
+  {
+    case cv_ext::COORDINATE_X_AXIS:
+      
+      computeRot0 = computeYRot;
+      computeRot1 = computeZRot;
+      computeRot2 = computeXRot;
+      val_0 = vec.y; val_1 = vec.z; val_2  = vec.x;      
+      break;
+      
+    case cv_ext::COORDINATE_Y_AXIS:
+      
+      computeRot0 = computeXRot;
+      computeRot1 = computeZRot;
+      computeRot2 = computeYRot;
+      val_0 = vec.x; val_1 = vec.z; val_2  = vec.y;      
+      break;
+      
+    default:
+    case cv_ext::COORDINATE_Z_AXIS:
+      
+      computeRot0 = computeXRot;
+      computeRot1 = computeYRot;
+      computeRot2 = computeZRot;
+      val_0 = vec.x; val_1 = vec.y; val_2  = vec.z;
+      break;
+  }
+
+  if ( val_1 == 0 && val_2 == 0 )
+    theta_0 = 0;
+  else
+    theta_0 = atan2 ( val_1, val_2 );
+
+  if ( val_0==0 && val_2==0 )
+    theta_1 = 0;
+  else
+    theta_1 = atan2 ( val_0, val_2 );
+
+  Eigen::Matrix3d rot, rot_10, rot_0, rot_1, rot_2;
+
+  //Construction rotation rot matrix around X, Y axes
+  rot_0 = computeRot0( theta_0 );
+  rot_1 = computeRot1( theta_1 );
+
+  rot_10 = rot_1*rot_0;
+  
+  // Rotate around the selected axes
+  for( int i = 0; i < num_rotations; i++, theta_2+= theta_2_step )
+  {
+    rot_2 = computeRot2( theta_2 );
+    rot = rot_2*rot_10;
+    quat_rotations.push_back( Eigen::Quaternion<double>(rot) );
+  }
+}
+
+template < typename _TPoint3D > 
+  void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+                                            int num_rotations, CoordinateAxis aligned_axis )
+{
+  quat_rotations.clear();
+  sampleRotations( vec, quat_rotations, num_rotations, aligned_axis );
+}
+
+template < typename _TPoint3D > 
+  void cv_ext::sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+                                             int num_rotations, CoordinateAxis aligned_axis )
+{
+  quat_rotations.clear();
+  for( int i = 0; i < vecs.size(); i++ )
+    sampleRotations( vecs[i], quat_rotations, num_rotations, aligned_axis );
+}
+
+// Icosphere implementaion inspired by: 
 // http://blog.andreaskahler.com/2009/06/creating-icosphere-mesh-in-code.html
 
 static const int ICOSPHERE_NUM_VERTEXS = 12;
@@ -131,8 +243,12 @@ template < typename _TPoint3D >
 
 
 template < typename _TPoint3D > 
-  void cv_ext::createIcosphere( std::vector< _TPoint3D > &sphere_points, int num_refinements )
+  void cv_ext::createIcosphere( std::vector< _TPoint3D > &sphere_points, 
+                                int num_refinements, double radius )
 {
+  if( num_refinements <= 0 || radius <= 0 )
+    throw std::invalid_argument("num_refinements and radius parameters must be positive");
+  
   double tau = ( 1.0 + std::sqrt ( 5.0 ) ) /2.0;
 
   // Inizialization vertexs of icosahedron
@@ -196,14 +312,24 @@ template < typename _TPoint3D >
    
     icosphereRefinement< _TPoint3D >( src_triangles, dst_triangles, sphere_points );
   }
+  
+  if( radius != 1.0)
+  {
+    for( int i = 0; i < sphere_points.size(); i++ )
+    {
+      sphere_points[i].x *= radius;
+      sphere_points[i].y *= radius;
+      sphere_points[i].z *= radius;
+    }
+  }
 }
 
 template < typename _TPoint3D > 
   void cv_ext::createIcospherePolarCap( std::vector<_TPoint3D> &cap_points, int num_refinements, 
-                                        double latitude_angle, bool only_north_cap )
+                                        double latitude_angle, double radius, bool only_north_cap )
 {
   std::vector<_TPoint3D> sphere_points;
-  createIcosphere( sphere_points, num_refinements );
+  createIcosphere( sphere_points, num_refinements, radius );
   if( latitude_angle <= 0 )
   {
     cap_points = sphere_points;
@@ -226,11 +352,19 @@ template < typename _TPoint3D >
   }
 }
 
+#define CV_EXT_INSTANTIATE_sampleRotationsAroundVector(_T) \
+template void cv_ext::sampleRotationsAroundVector( _T &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, \
+                                                   int num_rotations, cv_ext::CoordinateAxis aligned_axis );
+#define CV_EXT_INSTANTIATE_sampleRotationsAroundVectors(_T) \
+template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, std::vector< Eigen::Quaternion<double> > &quat_rotations, \
+                                                    int num_rotations, cv_ext::CoordinateAxis aligned_axis );
 #define CV_EXT_INSTANTIATE_createIcosphere(_T) \
-template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int refinements );
+template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int refinements, double radius );
 #define CV_EXT_INSTANTIATE_createIcospherePolarCap(_T) \
 template void cv_ext::createIcospherePolarCap( std::vector<_T> &cap_points, int num_refinements, \
-                                               double latitude_angle, bool only_north_cap );
+                                               double latitude_angle, double radius, bool only_north_cap );
 
+CV_EXT_INSTANTIATE( sampleRotationsAroundVector, CV_EXT_3D_POINT_TYPES );
+CV_EXT_INSTANTIATE( sampleRotationsAroundVectors, CV_EXT_3D_POINT_TYPES );
 CV_EXT_INSTANTIATE( createIcosphere, CV_EXT_3D_POINT_TYPES );
 CV_EXT_INSTANTIATE( createIcospherePolarCap, CV_EXT_3D_POINT_TYPES );
