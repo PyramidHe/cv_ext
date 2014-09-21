@@ -1,6 +1,7 @@
 #pragma once
 
 #include <opencv2/opencv.hpp>
+#include <Eigen/Geometry>
 
 namespace cv_ext
 {
@@ -23,10 +24,15 @@ void showImage ( const cv::Mat &img, const std::string &win_name = "", bool norm
 * @param[in] points Input 3D points
 * @param[in] win_name Window names
 * @param[in] show_axes Show x,y,z axes
+* @param[in] axes_transf Axes transformation matrixes vector
+* 
+* \note If show_axes is true and axes_transf is empty, show a single coordinate system in the origin.
+*       If show_axes is true and axes_transf is not empty, show a coordinate system for each transformation 
 */
 template < typename _TPoint3D >
   void show3DPoints ( const std::vector<_TPoint3D> &points, 
-                      const std::string &win_name = "", bool show_axes = false );
+                      const std::string &win_name = "", bool show_axes = false, 
+                      const std::vector< Eigen::Affine3f > &axes_transf = std::vector< Eigen::Affine3f >() );
 
 /**
 * @brief Provide an image with depicted sample motion vectors of the input dense optical flow

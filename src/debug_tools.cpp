@@ -82,7 +82,8 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
 }
 template <typename _TPoint3D> 
   void cv_ext::show3DPoints( const std::vector<_TPoint3D> &points, 
-                             const std::string &win_name, bool show_axes )
+                             const std::string &win_name, bool show_axes, 
+                             const std::vector< Eigen::Affine3f > &axes_transf )
 {
   int points_size = points.size();
   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud ( new pcl::PointCloud<pcl::PointXYZ> );
@@ -102,9 +103,16 @@ template <typename _TPoint3D>
   viewer->setBackgroundColor (0,0,0);
   viewer->addPointCloud<pcl::PointXYZ> (cloud );
   if( show_axes )
-    viewer->addCoordinateSystem (1.0);
+  {
+    if(axes_transf.empty())
+      viewer->addCoordinateSystem (1.0);
+    else
+    {
+      for(int i = 0; i < axes_transf.size(); i++)
+        viewer->addCoordinateSystem (1.0, axes_transf[i]);
+    }
+  }
   viewer->initCameraParameters ();
-  //viewer->setSize( 700,700);
   
   
   while (!viewer->wasStopped ())
@@ -119,6 +127,7 @@ template <typename _TPoint3D>
 
 #define CV_EXT_INSTANTIATE_show3DPoints(_T) \
 template void cv_ext::show3DPoints( const std::vector< _T > &points, \
-                                    const std::string &win_name, bool show_axes );
+                                    const std::string &win_name, \
+                                    bool show_axes, const std::vector< Eigen::Affine3f > &axes_transf );
 
 CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES );
