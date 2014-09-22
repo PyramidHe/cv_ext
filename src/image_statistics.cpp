@@ -147,11 +147,13 @@ void ImageStatistics :: computeGradientMagnitude( int scale_index )
 
 const cv::Mat & ImageStatistics :: getIntensitiesImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   return gl_pyr_.getImageAt( scale_index );
 }
 
 const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   // Only GL image is available: create a "dummy" RGB image converting from GL, and initialize the RGB pyramid
   if( !rgb_pyr_.numLevels() )
   {
@@ -167,6 +169,7 @@ const cv::Mat & ImageStatistics :: getColorsImage( int scale_index )
 
 const cv::Mat & ImageStatistics :: getBlurredImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   checkScaleIndex( scale_index );
   if( blured_imgs_[scale_index].empty() )
     computeBlurredImage( scale_index );
@@ -175,6 +178,7 @@ const cv::Mat & ImageStatistics :: getBlurredImage( int scale_index )
 
 const cv::Mat & ImageStatistics :: getGradientDirectionsImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   checkScaleIndex( scale_index );
   if( gradient_dir_imgs_[scale_index].empty() )
     computeGradientDirections( scale_index );
@@ -183,6 +187,7 @@ const cv::Mat & ImageStatistics :: getGradientDirectionsImage( int scale_index )
 
 const cv::Mat & ImageStatistics :: getGradientMagnitudesImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   checkScaleIndex( scale_index );
   if( gradient_mag_imgs_[scale_index].empty() )
     computeGradientMagnitude( scale_index );
@@ -191,6 +196,7 @@ const cv::Mat & ImageStatistics :: getGradientMagnitudesImage( int scale_index )
 
 const cv::Mat & ImageStatistics :: getEigenMagnitudesImage( int scale_index )
 {
+  boost::lock_guard<boost::recursive_mutex> lock(mutex_);
   checkScaleIndex( scale_index );
   if( eigen_mag_imgs_[scale_index].empty() )
     computeEigenMagnitude( scale_index );
@@ -355,8 +361,8 @@ template <typename T> boost::shared_ptr< std::vector<float> >
   
   for( int i = 0; i < v_size; i++ )
   {
-    const cv::Point2f coord = coords.at(i);
-    int x = round(coord.x), y = round(coord.y);
+    const cv::Point2f &coord = coords.at(i);
+    const int x = round(coord.x), y = round(coord.y);
     if( x >= 0 && y >= 0 && x < w && y < h )
       stats_vec[i] = float( stats_img.at<T> ( y, x ) );
     else
@@ -378,8 +384,8 @@ template <typename T> boost::shared_ptr< std::vector<float> >
   
   for( int i = 0; i < v_size; i++ )
   {
-    const cv::Point2f coord = coords.at(i);
-    float x = coord.x, y = coord.y;
+    const cv::Point2f &coord = coords.at(i);
+    const float &x = coord.x, &y = coord.y;
     if( x >= 1.0f && y >= 1.0f && x < w - 1.0f && y < h - 1.0f )
       stats_vec[i] =  bilinearInterp<T>( stats_img, x, y );
     else
@@ -401,8 +407,8 @@ template <typename T> boost::shared_ptr< std::vector<float> >
   
   for( int i = 0; i < v_size; i++ )
   {
-    const cv::Point2f coord = coords.at(i);
-    float x = coord.x, y = coord.y;
+    const cv::Point2f &coord = coords.at(i);
+    const float &x = coord.x, &y = coord.y;
     if( x >= 2.0f && y >= 2.0f && x < w - 2.0f && y < h - 2.0f )
       stats_vec[i] =  bicubicInterp<T>( stats_img, x, y );
     else

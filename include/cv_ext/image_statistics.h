@@ -1,7 +1,7 @@
 #pragma once
 
 #include <boost/shared_ptr.hpp>
-
+#include <boost/thread/recursive_mutex.hpp>
 #include "cv_ext/image_pyramid.h"
 
 /* TODO
@@ -10,19 +10,19 @@
  */
 namespace cv_ext
 {
+/** @brief Shared pointer typedef */
+typedef boost::shared_ptr< class ImageStatistics > ImageStatisticsPtr;
+
 class ImageStatistics
 {
 public:
   
-  static boost::shared_ptr< ImageStatistics > createImageStatistics( const cv::Mat &img, 
-                                                                     bool deep_copy = true,
-                                                                     unsigned int pyr_levels = 1,
-                                                                     double pyr_scale_factor = 2.0,
-                                                                     double gaussian_stddev = 1.0,
-                                                                     bool bgr_color_order = true )
+  static ImageStatisticsPtr createImageStatistics( const cv::Mat &img, bool deep_copy = true,
+                                                   unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
+                                                   double gaussian_stddev = 1.0, bool bgr_color_order = true )
   {
-    return boost::shared_ptr< ImageStatistics > ( new ImageStatistics ( img, deep_copy, pyr_levels, pyr_scale_factor,
-                                                                        gaussian_stddev, bgr_color_order ) );
+    return ImageStatisticsPtr ( new ImageStatistics ( img, deep_copy, pyr_levels, pyr_scale_factor,
+                                                      gaussian_stddev, bgr_color_order ) );
   };
   
   virtual ~ImageStatistics(){};
@@ -99,6 +99,8 @@ private:
                              
   void checkScaleIndex( int scale_index );
   
+  boost::recursive_mutex mutex_;
+  
   int pyr_num_levels_;
   double pyr_scale_factor_;
   double gaussian_stddev_;
@@ -115,7 +117,5 @@ private:
   std::vector<cv::Mat> gradient_mag_imgs_;
   
 };
-
-typedef boost::shared_ptr< ImageStatistics > ImageStatisticsPtr;
 
 }

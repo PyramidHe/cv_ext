@@ -22,7 +22,7 @@ int main(int argc, char** argv)
   show3DPoints( points_caps, "points_caps", true );
   
   
-  std::vector< Quaternion<double> > quat_rotations;
+  std::vector< Quaterniond > quat_rotations;
   sampleRotationsAroundVectors( points_caps, quat_rotations, 1, COORDINATE_Z_AXIS );
   std::vector< Affine3f > axes_transf;
   for( int i = 0; i < quat_rotations.size(); i++ )
