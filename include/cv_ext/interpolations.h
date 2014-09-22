@@ -38,8 +38,8 @@ template < typename _Ti , typename _To  > inline
   int x1 = x0 + 1, y1 = y0 + 1;
 
   _To bilienar_mat[] = { _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
-                         _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) )
-                         };
+                         _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) ) };
+                         
   _To x_mat[] = { 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) };
   _To y_mat[] = { 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) };
 
