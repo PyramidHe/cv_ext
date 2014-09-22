@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <boost/concept_check.hpp>
+#include <boost/thread/locks.hpp>
 
 #include "cv_ext/interpolations.h"
 #include "cv_ext/debug_tools.h"
