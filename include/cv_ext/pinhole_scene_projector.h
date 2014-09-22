@@ -3,6 +3,7 @@
 #include <omp.h>
 #include <stdexcept>
 #include <boost/concept_check.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include "cv_ext/pinhole_camera_model.h"
 
@@ -168,7 +169,9 @@ private:
   bool parallelism_enabled_;
 };
 
-
+/** @brief Shared pointer typedef */
+typedef boost::shared_ptr< PinholeSceneProjector > PinholeSceneProjectorPtr;
+  
 /* Implementation */
 
 
