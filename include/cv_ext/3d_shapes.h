@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <Eigen/Geometry>
 #include "cv_ext/types.h"
 
 namespace cv_ext
@@ -18,7 +19,7 @@ namespace cv_ext
   * input vector vec, then sample around the selected axis a number of num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVector( _TPoint3D &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+  void sampleRotationsAroundVector( _TPoint3D &vec, std::vector< Eigen::Quaterniond > &quat_rotations, 
                                     int num_rotations, CoordinateAxis aligned_axis = COORDINATE_Z_AXIS );
   
 
@@ -35,7 +36,7 @@ template < typename _TPoint3D >
   * input vectors vecs, then sample around the selected axis a number of num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+  void sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, std::vector< Eigen::Quaterniond > &quat_rotations, 
                                      int num_rotations, CoordinateAxis aligned_axis = COORDINATE_Z_AXIS );
   
 /**

@@ -9,7 +9,7 @@
 namespace cv_ext
 {
   template <typename _T, int _ROWS, int _COLS> inline void openCv2Eigen( const cv::Mat_<_T> &cv_mat, 
-                                                              Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat )
+                                                                         Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat )
   {
     if( cv_mat.rows != _ROWS || cv_mat.cols != _COLS )
       throw std::invalid_argument("Input matrix has wrong size");
@@ -20,7 +20,7 @@ namespace cv_ext
   }
   
   template <typename _T, int _ROWS, int _COLS> inline void eigen2openCv( const Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat,
-                                                                      cv::Mat_<_T> &cv_mat )
+                                                                         cv::Mat_<_T> &cv_mat )
   {
     cv_mat = cv::Mat_<_T>(_ROWS,_COLS);
     
@@ -196,5 +196,18 @@ namespace cv_ext
     transfMat2Exp<_T>( g_mat, tmp_r_vec, tmp_t_vec );
     r_vec[0] = tmp_r_vec(0); r_vec[1] = tmp_r_vec(1); r_vec[2] = tmp_r_vec(2);
     t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
+  }
+  
+  template <typename _T> inline void eigenQuat2Quat( const Eigen::Quaternion< _T > &eigen_r_quat, _T r_quat[4] )
+  {
+    r_quat[0] = eigen_r_quat.w(); 
+    r_quat[1] = eigen_r_quat.x();
+    r_quat[2] = eigen_r_quat.y();
+    r_quat[3] = eigen_r_quat.z();
+  }
+  
+  template <typename _T> inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
+  {
+    eigen_r_quat = Eigen::Quaternion< _T >( r_quat[0], r_quat[1], r_quat[2], r_quat[3] );
   }
 }

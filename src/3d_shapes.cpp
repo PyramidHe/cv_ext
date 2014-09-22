@@ -39,7 +39,7 @@ static inline Eigen::Matrix3d computeZRot( double theta_z )
 }
 
 template < typename _TPoint3D > 
-  static void sampleRotations( _TPoint3D &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+  static void sampleRotations( _TPoint3D &vec, std::vector< Eigen::Quaterniond > &quat_rotations, 
                                int num_rotations, cv_ext::CoordinateAxis aligned_axis )
 {
   if( num_rotations < 1 )
@@ -114,12 +114,12 @@ template < typename _TPoint3D >
   {
     final_rot =  Eigen::AngleAxisd(theta_1, n_vec);
     tot_rot = init_rot*final_rot;
-    quat_rotations.push_back( Eigen::Quaternion<double>(tot_rot) );
+    quat_rotations.push_back( Eigen::Quaterniond(tot_rot) );
   }
 }
 
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+  void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, std::vector< Eigen::Quaterniond > &quat_rotations, 
                                             int num_rotations, CoordinateAxis aligned_axis )
 {
   quat_rotations.clear();
@@ -127,7 +127,7 @@ template < typename _TPoint3D >
 }
 
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, std::vector< Eigen::Quaternion<double> > &quat_rotations, 
+  void cv_ext::sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, std::vector< Eigen::Quaterniond > &quat_rotations, 
                                              int num_rotations, CoordinateAxis aligned_axis )
 {
   quat_rotations.clear();
@@ -371,10 +371,10 @@ template < typename _TPoint3D >
 }
 
 #define CV_EXT_INSTANTIATE_sampleRotationsAroundVector(_T) \
-template void cv_ext::sampleRotationsAroundVector( _T &vec, std::vector< Eigen::Quaternion<double> > &quat_rotations, \
+template void cv_ext::sampleRotationsAroundVector( _T &vec, std::vector< Eigen::Quaterniond > &quat_rotations, \
                                                    int num_rotations, cv_ext::CoordinateAxis aligned_axis );
 #define CV_EXT_INSTANTIATE_sampleRotationsAroundVectors(_T) \
-template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, std::vector< Eigen::Quaternion<double> > &quat_rotations, \
+template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, std::vector< Eigen::Quaterniond > &quat_rotations, \
                                                     int num_rotations, cv_ext::CoordinateAxis aligned_axis );
 #define CV_EXT_INSTANTIATE_createIcosphere(_T) \
 template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int refinements, double radius );

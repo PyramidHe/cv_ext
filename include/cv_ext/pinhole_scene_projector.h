@@ -4,7 +4,9 @@
 #include <stdexcept>
 #include <boost/concept_check.hpp>
 #include <boost/shared_ptr.hpp>
+#include <Eigen/Geometry>
 
+#include "cv_ext/conversions.h"
 #include "cv_ext/pinhole_camera_model.h"
 
 namespace cv_ext
@@ -63,6 +65,19 @@ public:
   };
   
   /**
+   * @brief Set current rigid body transformation (quaternion rotation + translation)
+   * 
+   * @param r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
+    *              it is assumed that the norm is non-zero.
+   * @param t_vec Translation vector
+   */
+  void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d t_vec )
+  {
+    cv_ext::eigenQuat2Quat(r_quat, r_quat_);
+    t_vec_[0] = t_vec(0); t_vec_[1] = t_vec(1); t_vec_[2] = t_vec(2);
+  };
+  
+  /**
    * @brief Set current rigid body transformation (angle-axis or quaternion rotation + translation)
    * 
    * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axis),
@@ -108,7 +123,7 @@ public:
    * @param check_occlusions If this flag is set, an (approximate) check on 
    *                         occlusions is performed.
    * 
-   * If a point is projected outside the image, or it is not possible to 
+   * \note If a point is projected outside the image, or it is not possible to 
    * project the point or it is occluded, its coordinates are set to (-1, -1)
    */
   template < typename _TPoint3D, typename _TPoint2D > 
