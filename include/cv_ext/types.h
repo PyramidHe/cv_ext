@@ -16,30 +16,36 @@
   (uint8_t)                           \
   (uint16_t)
 
-#define CV_EXT_3D_REAL_POINT_TYPES \
-  (cv::Point3f)                    \
-  (cv::Point3d)                    \
-  PCL_XYZ_POINT_TYPES
-
 #define CV_EXT_2D_REAL_POINT_TYPES \
   (cv::Point2f)                    \
   (cv::Point2d)
 
-#define CV_EXT_3D_INT_POINT_TYPES \
-  (cv::Point3i)                        
+#define CV_EXT_3D_REAL_POINT_TYPES \
+(cv::Point3f)                    \
+(cv::Point3d)                    \
+PCL_XYZ_POINT_TYPES
 
 #define CV_EXT_2D_INT_POINT_TYPES \
   (cv::Point2i)
 
-#define CV_EXT_3D_POINT_TYPES \
-  CV_EXT_3D_REAL_POINT_TYPES  \
-  CV_EXT_3D_INT_POINT_TYPES
-
+#define CV_EXT_3D_INT_POINT_TYPES \
+(cv::Point3i)
 
 #define CV_EXT_2D_POINT_TYPES \
   CV_EXT_2D_REAL_POINT_TYPES  \
   CV_EXT_2D_INT_POINT_TYPES
+  
+#define CV_EXT_3D_POINT_TYPES \
+  CV_EXT_3D_REAL_POINT_TYPES  \
+  CV_EXT_3D_INT_POINT_TYPES
 
+#define CV_EXT_4D_VECTOR_TYPES \
+  (cv::Vec4i)                  \
+  (cv::Vec4f)                  \
+  (cv::Vec4d)                  \
+  (Eigen::Vector4i)            \
+  (Eigen::Vector4f)            \
+  (Eigen::Vector4d)
 
 
 #define CV_EXT_INSTANTIATE_MACRO(r, NAME, TYPE) \

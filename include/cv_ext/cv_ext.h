@@ -3,6 +3,7 @@
 #include "cv_ext/3d_shapes.h"
 #include "cv_ext/conversions.h"
 #include "cv_ext/debug_tools.h"
+#include "cv_ext/drawing.h"
 #include "cv_ext/image_inspection_primitives.h"
 #include "cv_ext/image_skeleton.h"
 #include "cv_ext/image_statistics.h"

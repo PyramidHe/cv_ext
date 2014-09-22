@@ -33,19 +33,4 @@ template < typename _TPoint3D >
   void show3DPoints ( const std::vector<_TPoint3D> &points, 
                       const std::string &win_name = "", bool show_axes = false, 
                       const std::vector< Eigen::Affine3f > &axes_transf = std::vector< Eigen::Affine3f >() );
-
-/**
-* @brief Provide an image with depicted sample motion vectors of the input dense optical flow
-* 
-* @param[in] flow The dense optical flow matrix, with one motion vector for each pixel (2 channels, type float)
-* @param[in] img Image to be used as background for the resulting optical flow image (e.g., the reference image 
-*            from which the flow has been computed). It must have the same size as flow, with one or three 
-*            channels and type char. 
-* @param[in] step Sample step, in pixel (i.e, drawDenseOptFlow() will draw a motion vector each step pixel)
-* @param[in] color Motion vectors color
-* @param[in] mask If not empty, it must have the same size as flow, with one channel and type char.
-*             The motion vectors are drawn only for non-zero pixels in the mask.
-*/
-cv::Mat drawDenseOptFlow ( const cv::Mat &flow, const cv::Mat &img, int step,
-                           const cv::Scalar &color = cv::Scalar ( 0,0,255 ), const cv::Mat &mask = cv::Mat() );
 }
