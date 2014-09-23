@@ -18,21 +18,21 @@ template < typename _TPoint2 > void drawPoints( cv::Mat &img, const std::vector<
                                                 cv::Scalar color = CV_RGB( 255,255,255 ),
                                                 double scale = 1.0 );
 /**
-* @brief Draw a set of points with the related normal in an image provided in input
+* @brief Draw a set of points with the related normals directions in an image provided in input
 *        The template type _TPoint2D represent a 2D point (e.g., cv::Point2d ), _T the normals type 
 *        (i.e., double or float)
 * 
 * @param[in,out] Img The image where the normals will drawn 
 * @param[in] pts Input points vector
-* @param[in] normals Input points normals (it should be [-pi/2, pi/2])
+* @param[in] normals_dirs Input points normals directions (it should be [-pi/2, pi/2])
 * @param[in] dir_length Normals' segments length 
 * @param[in] color Points/segment color
 * @param[in] scale The input points coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template < typename _TPoint2, typename _T > 
-  void drawPointsWithNormals( cv::Mat &img, const std::vector< _TPoint2 > &pts, 
-                              const std::vector< _T > &normals, int normal_length = 10,
-                              cv::Scalar color = CV_RGB( 255,255,255 ), double scale = 1.0 );
+  void drawPointsWithNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &pts, 
+                                        const std::vector< _T > &normals_dirs, int normal_length = 10,
+                                        cv::Scalar color = CV_RGB( 255,255,255 ), double scale = 1.0 );
   
 /**
 * @brief Draw a set of segments in an image provided in input
