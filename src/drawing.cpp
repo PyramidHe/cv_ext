@@ -1,19 +1,20 @@
 #include <stdexcept>
 
 #include "cv_ext/drawing.h"
+#include "cv_ext/image_inspection_primitives.h"
 #include "cv_ext/types.h"
 
 template < typename _TPoint2 > void cv_ext::drawPoints(cv::Mat &img, const std::vector< _TPoint2 > &pts,
                                                        cv::Scalar color, double scale )
 {
-  drawCircles( img, pts, color, 1, scale );
+  drawCircles( img, pts, 1, color, scale );
 }
 
 
 template < typename _TPoint2, typename _T  > 
-  void cv_ext::drawPointsWithNormalsDirections(cv::Mat &img, const std::vector< _TPoint2 > &pts, 
-                                               const std::vector< _T > &normals_dirs, int normal_length,
-                                               cv::Scalar color, double scale )
+  void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &pts, 
+                                      const std::vector< _T > &normals_dirs, cv::Scalar color, 
+                                      int normal_length, double scale )
 {
   float m, dx,dy;
   cv::Point p1, p2;
@@ -39,21 +40,40 @@ template < typename _TPoint2, typename _T  >
 template <typename _TVec4> void cv_ext::drawSegments( cv::Mat &img, const std::vector< _TVec4 > &segments,
                                                       cv::Scalar color, int tickness, double scale )
 {
-  cv::Point2i pt1, pt2;
+  cv::Point2i pt0, pt1;
   int seg_size = segments.size();
   scale = 1./scale;
   for(int i = 0; i < seg_size; i++)
   {
     const _TVec4 &s = segments[i];
-    pt1 = cv::Point2i(round(scale*s[0]),round(scale*s[1]));
-    pt2 = cv::Point2i(round(scale*s[2]),round(scale*s[3]));
+    pt0 = cv::Point(round(scale*s[0]),round(scale*s[1]));
+    pt1 = cv::Point(round(scale*s[2]),round(scale*s[3]));
 
-    cv::line(img, pt1, pt2, color, tickness);
+    cv::line(img, pt0, pt1, color, tickness);
   }
 }
 
+// template <typename _TVec4> void cv_ext::drawSegmentsWithNormalsDirections( cv::Mat &img, cv::Mat &norm_dir_img,
+//                                                                            const std::vector< _TVec4 > &segments,
+//                                                                            cv::Scalar color, double scale )
+// {
+//   cv::Point2i pt0, pt1;
+//   int seg_size = segments.size();
+//   scale = 1./scale;
+//   std::vector<cv::Point> line_pts;
+//   for(int i = 0; i < seg_size; i++)
+//   {
+//     const _TVec4 &s = segments[i];
+//     pt0 = cv::Point(round(scale*s[0]),round(scale*s[1]));
+//     pt1 = cv::Point(round(scale*s[2]),round(scale*s[3]));
+// 
+//     getLinePoints( pt0, pt1, line_pts );
+//     cv::line(img, pt0, pt1, color, tickness);
+//   }
+// }
+
 template < typename _TPoint2 > void cv_ext::drawCircles( cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                         cv::Scalar color, int radius, double scale )
+                                                         int radius, cv::Scalar color, double scale )
 {
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
@@ -123,13 +143,13 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
 template void cv_ext::drawPoints(cv::Mat &img, const std::vector< _T > &pts, \
                                  cv::Scalar color, double scale );
 
-#define CV_EXT_INSTANTIATE_drawPointsWithNormalsDirections(_T) \
-template void cv_ext::drawPointsWithNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
-                                             const std::vector< float > &normals_dirs, int normal_length, \
-                                             cv::Scalar color, double scale ); \
-template void cv_ext::drawPointsWithNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
-                                             const std::vector< double > &normals_dirs, int normal_length, \
-                                             cv::Scalar color, double scale );
+#define CV_EXT_INSTANTIATE_drawNormalsDirections(_T) \
+template void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
+                                             const std::vector< float > &normals_dirs, cv::Scalar color, \
+                                             int normal_length, double scale ); \
+template void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
+                                             const std::vector< double > &normals_dirs, cv::Scalar color, \
+                                             int normal_length, double scale );
                                          
 #define CV_EXT_INSTANTIATE_drawSegments(_T) \
 template void cv_ext::drawSegments( cv::Mat &img, const std::vector< _T > &segments, \
@@ -137,9 +157,9 @@ template void cv_ext::drawSegments( cv::Mat &img, const std::vector< _T > &segme
                         
 #define CV_EXT_INSTANTIATE_drawCircles(_T) \
 template void cv_ext::drawCircles( cv::Mat &img, const std::vector< _T > &pts, \
-                                   cv::Scalar color, int radius, double scale );
+                                   int radius, cv::Scalar color, double scale );
                                    
 CV_EXT_INSTANTIATE( drawPoints, CV_EXT_2D_POINT_TYPES );
-CV_EXT_INSTANTIATE( drawPointsWithNormalsDirections, CV_EXT_2D_POINT_TYPES );
+CV_EXT_INSTANTIATE( drawNormalsDirections, CV_EXT_2D_POINT_TYPES );
 CV_EXT_INSTANTIATE( drawSegments, CV_EXT_4D_VECTOR_TYPES );
 CV_EXT_INSTANTIATE( drawCircles, CV_EXT_2D_POINT_TYPES );

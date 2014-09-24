@@ -23,7 +23,7 @@ public:
   /**
    * @brief Constructor: just stores the parameters
    * 
-   * @param cam_model The camera model object
+   * @param[in] cam_model The camera model object
    */
   PinholeSceneProjector( const PinholeCameraModel &cam_model ) :
     cam_model_(cam_model),
@@ -41,8 +41,8 @@ public:
   /**
    * @brief Enable/disable parallelism for the projected algorithm
    * 
-   * @param enable If true, projection algorithm is run in a parallel region,
-   *               otherwise it is run as a single thread
+   * @param[in] enable If true, projection algorithm is run in a parallel region,
+   *                   otherwise it is run as a single thread
    */
   void enableParallelism( bool enable ){ parallelism_enabled_ = enable; };
   
@@ -54,9 +54,9 @@ public:
   /**
    * @brief Set current rigid body transformation (quaternion rotation + translation)
    * 
-   * @param r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
-    *              it is assumed that the norm is non-zero.
-   * @param t_vec Translation vector
+   * @param[in] r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
+    *                  it is assumed that the norm is non-zero.
+   * @param[in] t_vec Translation vector
    */
   void setTransformation(const double r_quat[4], const double t_vec[3] )
   {
@@ -67,9 +67,9 @@ public:
   /**
    * @brief Set current rigid body transformation (quaternion rotation + translation)
    * 
-   * @param r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
-    *              it is assumed that the norm is non-zero.
-   * @param t_vec Translation vector
+   * @param[in] r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
+    *                  it is assumed that the norm is non-zero.
+   * @param[in] t_vec Translation vector
    */
   void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d t_vec )
   {
@@ -80,11 +80,11 @@ public:
   /**
    * @brief Set current rigid body transformation (angle-axis or quaternion rotation + translation)
    * 
-   * @param r_vec 3 by 1 rotation vector, in exponential notation (angle-axis),
-   *              or 4 x 1 quaternion that represents the rotation. 
-   *              It is not assumed that r_quat has unit norm, but
-    *             it is assumed that the norm is non-zero.
-   * @param t_vec 3 by 1 translation vector
+   * @param[in] r_vec 3 by 1 rotation vector, in exponential notation (angle-axis),
+   *                  or 4 x 1 quaternion that represents the rotation. 
+   *                  It is not assumed that r_quat has unit norm, but
+    *                 it is assumed that the norm is non-zero.
+   * @param[in] t_vec 3 by 1 translation vector
    * 
    */
   void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
@@ -118,10 +118,53 @@ public:
    *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
    *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
    * 
-   * @param scene_pts Input 3D scene points
-   * @param img_pts Output 2D image points
-   * @param check_occlusions If this flag is set, an (approximate) check on 
-   *                         occlusions is performed.
+   * @param[in] scene_pts Input 3D scene points
+   * @param[out] img_pts Output 2D image points
+   * 
+   * \note If a point is projected outside the image, or it is not possible to 
+   * project the point, its coordinates are set to (-1, -1)
+   */
+  template < typename _TPoint3D, typename _TPoint2D > 
+    void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
+                        std::vector< _TPoint2D > &img_pts ) const ;
+
+  /**
+   * @brief Projects a vector of 3D segments (represented by theirs start and end points)
+   *        given the transformation previously provided with setTransformation().
+   * 
+   * @param[in] scene_segs Input 3D scene segments
+   * @param[out] img_segs Output 2D image segments
+   * 
+   * The template types _TSeg3D and _TSeg2D represent the 3D and 2D segments,
+   * (e.g., cv::Vec6f ), with 6 and 4 elements, respectively,
+   * accessible with the [x] operator, e.g.:
+   * 
+   * \code
+   * _TSeg3D seg;
+   * 
+   * seg[0] = x0; seg[1] = y0; seg[2] = z0;
+   * seg[3] = x1; seg[4] = y2; seg[5] = z3;
+   * \endcode
+   * 
+   * \note If a segment is projected outside the image, or it is not possible to 
+   * project the point, all its coordinates are set to -1
+   */
+  template < typename _TSeg3D, typename _TSeg2D > 
+    void projectSegments( const std::vector< _TSeg3D > &scene_segs, 
+                          std::vector< _TSeg2D > &img_segs ) const ;
+                        
+  /**
+   * @brief Projects a vector of points given the 
+   *        transformation previously provided with setTransformation().
+   *        This function deals with occlusion, providing in output an occlusion mask.
+   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and 
+   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
+   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
+   * 
+   * @param[in] scene_pts Input 3D scene points
+   * @param[out] img_pts Output 2D image points
+   * @param[out] occ_mask Output (binary) image mask with highlighted the current positions of 
+   *                      the occlusions
    * 
    * \note If a point is projected outside the image, or it is not possible to 
    * project the point or it is occluded, its coordinates are set to (-1, -1)
@@ -129,18 +172,7 @@ public:
   template < typename _TPoint3D, typename _TPoint2D > 
     void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
                         std::vector< _TPoint2D > &img_pts, 
-                        bool check_occlusions = false );
-
-  /**
-   * @brief Provide a reference to the occlusion mask.
-   *        After calling projectPoints() with check_occlusions setted to true, 
-   *        it is possible to query the positions (i.e., an image mask)
-   *        of the occluded points.
-   * 
-   * @return The (binary) image mask with highlighted the current positions of 
-   *         the occlusions
-   */  
-  const cv::Mat & getOcclusionsMask() const { return occ_mask_; };
+                        cv::Mat &occ_mask ) const ;
 
   
   /**
@@ -150,8 +182,8 @@ public:
    *        (e.g., cv::Point2d ). It should have x and y fields, and a basic 
    *        constructor like _TPoint2D(T _x, T _y).
    * 
-   * @param src_pt Input 2D real image points
-   * @param dest_pt Output 2D ideal points
+   * @param[in] src_pt Input 2D real image points
+   * @param[out] dest_pt Output 2D ideal points
    */
   template < typename _TPoint2D > 
     void normalizePoints( const std::vector< _TPoint2D > &dist_pts, 
@@ -166,9 +198,9 @@ public:
    *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
    *        Typename _T represents the depth type (e.g., float, double, ...)
    * 
-   * @param img_pt Input 2D image points
-   * @param depth Input z coordinates (depths) of the points in the camera reference frame
-   * @param scene_pt Output 3D scene points
+   * @param[in] img_pt Input 2D image points
+   * @param[in] depth Input z coordinates (depths) of the points in the camera reference frame
+   * @param[out] scene_pt Output 3D scene points
    */
   template < typename _TPoint2D, typename _TPoint3D, typename _T > 
     void unprojectPoints( const std::vector< _TPoint2D > &img_pts,
@@ -180,7 +212,6 @@ private:
   PinholeCameraModel cam_model_;
   double r_quat_[4]; 
   double t_vec_[3];
-  cv::Mat occ_mask_;
   bool parallelism_enabled_;
 };
 
@@ -189,16 +220,48 @@ typedef boost::shared_ptr< PinholeSceneProjector > PinholeSceneProjectorPtr;
   
 /* Implementation */
 
-
 template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector:: 
-  projectPoints( const std::vector< _TPoint3D > &scene_pts, std::vector< _TPoint2D > &img_pts, 
-                  bool check_occlusions )
+  projectPoints( const std::vector< _TPoint3D > &scene_pts, 
+                 std::vector< _TPoint2D > &img_pts ) const 
 {   
   int pts_size = scene_pts.size();
-  img_pts.resize(pts_size);
+  img_pts.clear();
+  img_pts.reserve(pts_size);
+  
+  if( cam_model_.hasDistCoeff() )
+  {    
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+      double proj_pt[2];
+      cam_model_.quatProject( r_quat_, t_vec_, scene_pt, proj_pt );
+      img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]));
+    }
+  }
+  else
+  {
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+      double proj_pt[2];
+      cam_model_.quatProjectWithoutDistortion<>(r_quat_, t_vec_, scene_pt, proj_pt );
+      img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
+    }
+  }
+}
+
+template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
+    projectPoints( const std::vector< _TPoint3D > &scene_pts, std::vector< _TPoint2D > &img_pts, 
+                   cv::Mat &occ_mask ) const 
+{
+  int pts_size = scene_pts.size();
+  img_pts.clear();
+  img_pts.reserve(pts_size);
   
   std::vector<double> scene_pts_z;
-  scene_pts_z.resize(pts_size);
+  scene_pts_z.reserve(pts_size);
     
   if( cam_model_.hasDistCoeff() )
   {    
@@ -208,8 +271,8 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
       cam_model_.quatProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
-      img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
-      scene_pts_z[i] = depth;
+      img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
+      scene_pts_z.push_back( depth );
     }
   }
   else
@@ -219,36 +282,34 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
-      cam_model_.quatProjectWithoutDistortion<>(r_quat_, t_vec_, scene_pt, proj_pt, depth );
-      img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
-      scene_pts_z[i] = depth;
+      cam_model_.quatProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
+      img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
+      scene_pts_z.push_back( depth );
     }
   }
   
-  if( check_occlusions )
+
+  cv::Mat index_mask = cv::Mat_<int>(cam_model_.imgHeight(), cam_model_.imgWidth(), -1);
+  occ_mask = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
+  for( int i = 0; i < pts_size; i++)
   {
-    cv::Mat index_mask = cv::Mat_<int>(cam_model_.imgHeight(), cam_model_.imgWidth(), -1);
-    occ_mask_ = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
-    for( int i = 0; i < pts_size; i++)
+    if( img_pts[i].x >= 0 )
     {
-      if( img_pts[i].x >= 0 )
+      int x = round(img_pts[i].x), y = round(img_pts[i].y);
+      int selected_idx = index_mask.at<int>(y,x);
+      if( selected_idx < 0 )
+        index_mask.at<int>(y,x) = i;
+      else
       {
-        int x = round(img_pts[i].x), y = round(img_pts[i].y);
-        int selected_idx = index_mask.at<int>(y,x);
-        if( selected_idx < 0 )
-          index_mask.at<int>(y,x) = i;
-        else
+        // Occlusion
+        if( scene_pts_z[i] < scene_pts_z[selected_idx] )
         {
-          // Occlusion
-          if( scene_pts_z[i] < scene_pts_z[selected_idx] )
-          {
-            img_pts[selected_idx] = _TPoint2D( -1, -1 );
-            index_mask.at<int>(y,x) = i;
-          }
-          else
-            img_pts[i] = _TPoint2D( -1, -1 );       
-          occ_mask_.at<uchar>(y,x) = 255;
+          img_pts[selected_idx] = _TPoint2D( -1, -1 );
+          index_mask.at<int>(y,x) = i;
         }
+        else
+          img_pts[i] = _TPoint2D( -1, -1 );       
+        occ_mask.at<uchar>(y,x) = 255;
       }
     }
   }
@@ -290,6 +351,47 @@ template < typename _TPoint2D > void PinholeSceneProjector::
       }
       else
         norm_pts[i] = _TPoint2D( -1, -1 );
+    }
+  }
+}
+
+template < typename _TSeg3D, typename _TSeg2D > 
+    void PinholeSceneProjector::projectSegments( const std::vector< _TSeg3D > &scene_segs, 
+                                                 std::vector< _TSeg2D > &img_segs ) const
+{
+  int segs_size = scene_segs.size();
+  img_segs.clear();
+  img_segs.reserve(segs_size);
+  
+  if( cam_model_.hasDistCoeff() )
+  {    
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < segs_size; i++)
+    {
+      const _TSeg3D &scene_seg = scene_segs[i];
+      const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
+                   scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
+      double proj_pt0[2], proj_pt1[2];
+      cam_model_.quatProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.quatProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      if( proj_pt0[0] == -1 ||  proj_pt1[0] == -1 )
+        img_segs.push_back( _TSeg2D( -1, -1, -1, -1 ));
+      else
+        img_segs.push_back( _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] ));
+    }
+  }
+  else
+  {
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < segs_size; i++)
+    {
+      const _TSeg3D &scene_seg = scene_segs[i];
+      const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
+                   scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
+      double proj_pt0[2], proj_pt1[2];
+      cam_model_.quatProjectWithoutDistortion( r_quat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.quatProjectWithoutDistortion( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      img_segs.push_back( _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] ));
     }
   }
 }

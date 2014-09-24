@@ -18,21 +18,22 @@ template < typename _TPoint2 > void drawPoints( cv::Mat &img, const std::vector<
                                                 cv::Scalar color = CV_RGB( 255,255,255 ),
                                                 double scale = 1.0 );
 /**
-* @brief Draw a set of points with the related normals directions in an image provided in input
+* @brief Draw a set of normals directions in an image provided in input
 *        The template type _TPoint2D represent a 2D point (e.g., cv::Point2d ), _T the normals type 
 *        (i.e., double or float)
 * 
 * @param[in,out] Img The image where the normals will drawn 
-* @param[in] pts Input points vector
+* @param[in] poses Input normal directions poses
 * @param[in] normals_dirs Input points normals directions (it should be [-pi/2, pi/2])
 * @param[in] dir_length Normals' segments length 
 * @param[in] color Points/segment color
 * @param[in] scale The input points coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template < typename _TPoint2, typename _T > 
-  void drawPointsWithNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &pts, 
-                                        const std::vector< _T > &normals_dirs, int normal_length = 10,
-                                        cv::Scalar color = CV_RGB( 255,255,255 ), double scale = 1.0 );
+  void drawNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &poses, 
+                              const std::vector< _T > &normals_dirs, 
+                              cv::Scalar color = CV_RGB( 255,255,255 ),int normal_length = 10,
+                              double scale = 1.0 );
   
 /**
 * @brief Draw a set of segments in an image provided in input
@@ -47,7 +48,7 @@ template < typename _TPoint2, typename _T >
 */  
 template <typename _TVec4> void drawSegments( cv::Mat &img, const std::vector< _TVec4 > &segments,
                                               cv::Scalar color = CV_RGB( 255,255,255 ), 
-                                              int tickness = 2, double scale = 1.0 );
+                                              int tickness = 1, double scale = 1.0 );
 
 /**
 * @brief Draw a set of circles in an image provided in input
@@ -55,13 +56,13 @@ template <typename _TVec4> void drawSegments( cv::Mat &img, const std::vector< _
 * 
 * @param[in,out] Img The image where the circels will drawn 
 * @param[in] pts Input points vector (i.e., the centers of the circles)
+* @param[in] radius Radius of the circles.
 * @param[in] color Points color
-* @param[in] radius Radius of the circle.
 * @param[in] scale The input points coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template < typename _TPoint2 > void drawCircles( cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                 cv::Scalar color = CV_RGB( 255,255,255 ),
-                                                 int radius = 1, double scale = 1.0 );
+                                                 int radius = 1, cv::Scalar color = CV_RGB( 255,255,255 ),
+                                                 double scale = 1.0 );
 
 /**
 * @brief Provide an image with depicted sample motion vectors of the input dense optical flow
