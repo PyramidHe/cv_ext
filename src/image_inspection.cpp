@@ -1,4 +1,4 @@
-#include "cv_ext/image_inspection_primitives.h"
+#include "cv_ext/image_inspection.h"
 #include "cv_ext/base.h"
 #include "cv_ext/types.h"
 

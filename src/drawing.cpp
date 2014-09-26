@@ -1,7 +1,7 @@
 #include <stdexcept>
 
 #include "cv_ext/drawing.h"
-#include "cv_ext/image_inspection_primitives.h"
+#include "cv_ext/image_inspection.h"
 #include "cv_ext/types.h"
 
 template < typename _TPoint2 > void cv_ext::drawPoints(cv::Mat &img, const std::vector< _TPoint2 > &pts,
