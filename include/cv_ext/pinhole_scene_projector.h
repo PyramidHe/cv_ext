@@ -12,6 +12,9 @@
 namespace cv_ext
 {
 
+/** @brief Shared pointer typedef */
+typedef boost::shared_ptr< class PinholeSceneProjector > PinholeSceneProjectorPtr;
+
 /**
  * @brief Utility class used for perspective projection (using the pinhole model)
  *        It can deals with occlusions. 
@@ -214,9 +217,6 @@ private:
   double t_vec_[3];
   bool parallelism_enabled_;
 };
-
-/** @brief Shared pointer typedef */
-typedef boost::shared_ptr< PinholeSceneProjector > PinholeSceneProjectorPtr;
   
 /* Implementation */
 
