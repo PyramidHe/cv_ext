@@ -23,7 +23,7 @@ static void getIntegralImageLinePattern( int width, int height, double &directio
     if( direction > 0 )
       p1 = cv::Point((height-1)*1.0/tan(direction), height - 1);
     else
-      p1 = cv::Point((-height)*1.0/tan(direction), -height);
+      p1 = cv::Point((-height +1)*1.0/tan(direction), -height + 1);
   }
 
   cv_ext::getLinePoints( p0, p1, line_pattern );
@@ -114,7 +114,7 @@ template < typename _Tin, typename _Tout>
     }
     else
     {
-      offset_y = h;
+      offset_y = h - 1;
       for(int ix = offset_x; ix < w; ix++)
       {
         for( int i = 0; i < line_pts.size(); i++ )
@@ -132,10 +132,11 @@ template < typename _Tin, typename _Tout>
   }
 }
 
-cv_ext::IntegralImage::IntegralImage( const cv::Mat& src_img, double direction ) :
+template <typename _Tin >
+  cv_ext::IntegralImage<_Tin >::IntegralImage( const cv::Mat& src_img, double direction ) :
   direction_(direction)
 {
-  computeIntagralImage<uint8_t, double>( src_img, int_img_, direction_ );
+  computeIntagralImage<_Tin, double>( src_img, int_img_, direction_ );
   std::vector<cv::Point> line_pattern;
   w_ = src_img.cols; h_ = src_img.rows;
   getIntegralImageLinePattern( w_, h_, direction_, line_pattern, x_major_ );
@@ -148,8 +149,83 @@ cv_ext::IntegralImage::IntegralImage( const cv::Mat& src_img, double direction )
   }
   else
   {
-    for( size_t i = 0; i < line_pattern.size(); i++)
-      lut_[i] = line_pattern[i].x;
+    if( direction_ > 0 )
+    {
+      for( size_t i = 0; i < line_pattern.size(); i++)
+        lut_[i] = line_pattern[i].x;
+    }
+    else
+    {
+      for( size_t i = 0, j = line_pattern.size() - 1; i < line_pattern.size(); i++, j--)
+        lut_[i] = line_pattern[j].x;      
+    }
+  }
+}
+
+template <typename _Tin> 
+  cv_ext::IntegralImage2<_Tin>::IntegralImage2( const cv::Mat& src_img, double direction )
+{
+  direction_ = cv_ext::normalizeAngle(direction);
+  if( direction_ >= M_PI/2 )
+    direction_ -= M_PI;
+  else if ( direction_ < -M_PI/2 )
+    direction_ += M_PI;
+  
+  computeIntagral( src_img );
+}
+
+template <typename _Tin> 
+  void cv_ext::IntegralImage2<_Tin>::computeIntagral ( const cv::Mat& src_img )
+{
+  int src_w = src_img.cols, src_h = src_img.rows;
+  cos_d_ = cos(direction_);
+  sin_d_ = sin(direction_);
+  
+  cv::Point bp[4], p_ul(std::numeric_limits< int >::max(), std::numeric_limits< int >::max()), 
+            p_br(std::numeric_limits< int >::min(), std::numeric_limits< int >::min());
+
+  bp[0] = cv::Point(0,0);
+  bp[1] = cv::Point(round( (src_w - 1)*cos_d_ ),round( (src_w - 1)*sin_d_ ));
+  bp[2] = cv::Point(round( -(src_h - 1)*sin_d_ ), round( (src_h - 1)*cos_d_ ) );
+  bp[3] = cv::Point(round ( (src_w - 1)*cos_d_ - (src_h - 1)*sin_d_), 
+                    round( (src_w - 1)*sin_d_ + (src_h - 1)*cos_d_ ) );
+  
+  for(int i = 0; i < 4; i++ )
+  {
+    if( bp[i].x < p_ul.x ) p_ul.x = bp[i].x;
+    if( bp[i].y < p_ul.y ) p_ul.y = bp[i].y;
+    if( bp[i].x > p_br.x ) p_br.x = bp[i].x;
+    if( bp[i].y > p_br.y ) p_br.y = bp[i].y;
+  }
+  
+  w_ = p_br.x - p_ul.x + 1, h_ = p_br.y - p_ul.y + 1;
+  offset_ = p_ul;
+  int_img_ = cv::Mat ( cv::Size ( w_, h_ ), cv::DataType<double>::type, cv::Scalar(-1) );
+  
+  for( int y = 0; y < h_; y++)
+  {
+    double *int_img_p = int_img_.ptr<double>(y); 
+    for( int x = 0; x < w_; x++, int_img_p++)
+    {
+      cv::Point p(x, y);
+      p += offset_;
+      cv::Point src_pt(round ( p.x*cos_d_ + p.y*sin_d_), round( -p.x*sin_d_ + p.y*cos_d_ ) );
+      if(src_pt.x >= 0 && src_pt.y >= 0 && src_pt.x < src_w && src_pt.y < src_h )
+        *int_img_p = src_img.at<_Tin>(src_pt.y, src_pt.x);
+    }
+  }
+  double sum = 0;
+  for( int y = 0; y < h_; y++)
+  {
+    double *int_img_p = int_img_.ptr<double>(y); 
+    for( int x = 0; x < w_; x++, int_img_p++)
+    {
+      if( *int_img_p != -1 )
+      {
+        sum += *int_img_p;
+        *int_img_p = sum;
+      }
+    }
   }
 }
 
@@ -160,4 +236,12 @@ template void cv_ext::computeIntagralImage< _T, uint64_t >( const cv::Mat& src_i
 template void cv_ext::computeIntagralImage< _T, float >( const cv::Mat& src_img, cv::Mat& int_img, double direction ); \
 template void cv_ext::computeIntagralImage< _T, double >( const cv::Mat& src_img, cv::Mat& int_img, double direction );
 
+#define CV_EXT_INSTANTIATE_IntegralImage(_T) \
+template class cv_ext::IntegralImage< _T >;
+
+#define CV_EXT_INSTANTIATE_IntegralImage2(_T) \
+template class cv_ext::IntegralImage2< _T >;
+
 CV_EXT_INSTANTIATE( computeIntagralImage, CV_EXT_PIXEL_DEPTH_TYPES );
+CV_EXT_INSTANTIATE( IntegralImage, CV_EXT_PIXEL_DEPTH_TYPES );
+CV_EXT_INSTANTIATE( IntegralImage2, CV_EXT_PIXEL_DEPTH_TYPES );

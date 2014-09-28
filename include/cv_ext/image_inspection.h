@@ -36,18 +36,20 @@ void getLinePoints( const cv::Point &p0, const cv::Point &p1, std::vector<cv::Po
 template < typename _Tin, typename _Tout> 
   void computeIntagralImage( const cv::Mat& src_img, cv::Mat& int_img, double direction = 0 );
 
-class IntegralImage
+  
+template <typename _Tin > class IntegralImage
 {
 public:
   
   IntegralImage( const cv::Mat& src_img, double direction = 0 );
+  ~IntegralImage(){};
   
   const cv::Mat &getImg(){ return int_img_; };
   double getDirection() { return direction_; };
   
-  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment ) const;  
+  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment ) const;
   template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
-                                                            const _TPoint2D &p1 ) const;  
+                                                            const _TPoint2D &p1 ) const;
   template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
                                                      const _T &p1_x, const _T &p1_y ) const;
   
@@ -59,38 +61,34 @@ private:
   std::vector<int> lut_;
 };
 
-
-/* Some implemenations */
-
-template < typename _TVec4 > inline  double IntegralImage::getLineSum( const _TVec4 &line_segment ) const
+// Some implementations
+template < typename _Tin > template < typename _TVec4 > inline 
+  double IntegralImage<_Tin>::getLineSum( const _TVec4 &line_segment ) const
 {
   return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3] );
 }
 
-template < typename _TPoint2D > inline double IntegralImage::getLineSum( const _TPoint2D &p0, 
-                                                                         const _TPoint2D &p1 ) const
+template < typename _Tin > template < typename _TPoint2D > inline 
+  double IntegralImage<_Tin>::getLineSum( const _TPoint2D &p0, const _TPoint2D &p1 ) const
 {
   return getLineSum( p0.x, p0.y, p1.x, p1.y );
 }
 
-template < typename _T > inline double IntegralImage::getLineSum( const _T &p0_x, const _T &p0_y,
-                                                                  const _T &p1_x, const _T &p1_y ) const
+template < typename _Tin > template < typename _T > inline 
+  double IntegralImage<_Tin>::getLineSum( const _T &p0_x, const _T &p0_y,
+                                          const _T &p1_x, const _T &p1_y ) const
 {
-  int len, h_len, odd = 0;
-  // WARNING p0_x == p1_x ???
+  _T len_x = p1_x > p0_x ? p1_x - p0_x : p0_x - p1_x,
+     len_y = p1_y > p0_y ? p1_y - p0_y : p0_y - p1_y,
+     len = len_x>len_y ? len_x : len_y;
+  
+  int i_len = round( len ) + 1, h_len = i_len/2, odd;
+  if(i_len%2) odd = 1; else odd = 0;
+
   cv::Point c = cv::Point((p0_x + p1_x)/2, (p0_y + p1_y)/2);
   
   if( x_major_ )
   {
-    if( p1_x > p0_x )
-      len = round(p1_x - p0_x) + 1;
-    else
-      len = round(p0_x - p1_x) + 1;
-    
-    h_len = len / 2;
-    if(len%2)
-      odd = 1;
-    
     cv::Point p0, p1;
     p0.x = c.x - h_len  - odd;  p1.x = c.x + h_len;
     // std::cout<<"x : "<<p0.x<<" "<<p1.x<<std::endl;
@@ -110,16 +108,6 @@ template < typename _T > inline double IntegralImage::getLineSum( const _T &p0_x
   }
   else
   {
-    if( p1_y > p0_y )
-      len = round(p1_y - p0_y) + 1;
-    else
-      len = round(p0_y - p1_y) + 1;
-
-
-    h_len = len / 2;
-    if(len%2)
-      odd = 1;
-
     cv::Point p0, p1;
     if( direction_ > 0 )
     {
@@ -127,25 +115,16 @@ template < typename _T > inline double IntegralImage::getLineSum( const _T &p0_x
     }
     else
     {
-      p0.y = c.y + h_len; p1.y = c.y - h_len  - odd;  
+      p0.y = c.y + h_len  + odd;  p1.y = c.y - h_len;
     }
-//     std::cout<<"y: "<<p0.y<<" "<<p1.y<<std::endl;
+
     if( p0.y >= 0 && p1.y >= 0 && p0.y < h_ && p1.y < h_ )
     {
       int dx0 = lut_[p0.y] - lut_[c.y], dx1 = lut_[p1.y] - lut_[c.y];
-    if( direction_ > 0 )
-    {      
+     
       p0.x = c.x + dx0;
       p1.x = c.x + dx1;
-    }
-    else
-    {
-      p0.x = c.x + dx1;
-      p1.x = c.x + dx0;      
-    }
-//       std::cout<<"x : "<<p0.x<<" "<<p1.x<<std::endl;
-      std::cout<<"INPUT : "<<p0_x<<" " <<p0_y<<" " <<p1_x<<" " <<p1_y<<std::endl;
-      std::cout<<"direction : "<<direction_<<" p0 : "<<p0<<" p1 "<<p1<<std::endl;
+
       if( p0.x >= 0 && p1.x >= 0 && p0.x < w_ && p1.x < w_ )
       {
         return cv_ext::getPix<double>(int_img_, p1.x, p1.y) - 
@@ -155,5 +134,66 @@ template < typename _T > inline double IntegralImage::getLineSum( const _T &p0_x
   }
   return std::numeric_limits< double >::max();
 }
+
+template <typename _Tin> class IntegralImage2
+{
+public:
+  
+  IntegralImage2( const cv::Mat& src_img, double direction = 0 );
+  
+  const cv::Mat &getImg(){ return int_img_; };
+  double getDirection() { return direction_; };
+  
+  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment ) const
+  {
+    return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3] );
+  };
+  template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
+                                                            const _TPoint2D &p1 ) const
+  {
+    return getLineSum( p0.x, p0.y, p1.x, p1.y );
+  };
+  
+  template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
+                                                     const _T &p1_x, const _T &p1_y ) const
+  {
+    _T len_x = p1_x > p0_x ? p1_x - p0_x : p0_x - p1_x,
+       len_y = p1_y > p0_y ? p1_y - p0_y : p0_y - p1_y,
+       len = len_x>len_y ? len_x : len_y;
+    
+    int i_len = round( len ) + 1, h_len = i_len/2, odd;
+    
+    cv::Point_<_T> c = cv::Point_<_T>((p0_x + p1_x)/2, (p0_y + p1_y)/2);
+    if(i_len%2) odd = 1; else odd = 0;
+    
+    cv::Point_<_T> int_c(round( c.x*cos_d_ - c.y*sin_d_), 
+                         round( c.x*sin_d_ + c.y*cos_d_ ) );
+    int_c -= offset_;
+    
+    cv::Point_<_T> p0, p1;
+    p0.x = int_c.x - _T(h_len) - _T(odd);  p1.x = int_c.x + _T(h_len);
+    p0.y = p1.y = int_c.y;
+    
+    if( p0.x >= 0 && p1.x >= 0 && p0.x < w_ && p1.x < w_ && p0.y >= 0 && p0.y < h_ )
+    {
+      double val0 = cv_ext::getPix<double>(int_img_, p0.x, p0.y),
+             val1 = cv_ext::getPix<double>(int_img_, p1.x, p1.y);
+      
+      if( val0 != -1 && val1 != -1 )
+        return val1 - val0;
+    }
+    return std::numeric_limits< double >::max();
+  };
+  
+private:
+  
+  void computeIntagral( const cv::Mat& src_img );
+  
+  cv::Mat int_img_;
+  double direction_;
+  int w_, h_;
+  cv::Point offset_;
+  double cos_d_, sin_d_;
+};
 
 }

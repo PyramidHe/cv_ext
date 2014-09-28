@@ -94,4 +94,12 @@ target_link_libraries( test_shapes
                        
 set_target_properties( test_shapes PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_image_inspection examples/test_image_inspection.cpp)
+target_link_libraries( test_image_inspection
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${CERES_LIBRARIES})
+                       
+set_target_properties( test_image_inspection PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 endif( BUILD_EXAMPLES )
