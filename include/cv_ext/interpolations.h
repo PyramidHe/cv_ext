@@ -41,7 +41,13 @@ template < typename _Ti , typename _To  > inline
       y0 = round ( double ( y ) ),
       z0 = round ( double ( z ) );
       
-  if( cyclic_z ) z0 %= tensor.size();
+  if( cyclic_z )
+  {
+    if( z0 < 0 )
+      z0 = tensor.size() -1;
+    else
+      z0 %= tensor.size();
+  }
   return tensor[z0].at<_Ti> ( y0, x0 );
 };
 
@@ -145,32 +151,16 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   _Tj real_x = x.a, real_y = y.a, real_z = z.a, real_z_0, real_z_1, real_out;
   real_out = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
   
-  if( cyclic_z )
-  {
-    int int_z0 = round ( double ( real_z ) );
-    int_z0 %= tensor.size();    
-    real_z_0 = _Tj(int_z0) - _Tj(1.0);
-    real_z_1 = _Tj(int_z0) + _Tj(1.0);
-    if( real_z_0 < _Tj(0.0))
-      real_z_0 = _Tj(tensor.size() - 1);
-    else if(real_z_1 > _Tj(tensor.size() - 1))
-      real_z_1 = _Tj(0.0);
-  }
-  else
-  {
-    real_z_0 = real_z - _Tj(1.0);
-    real_z_1 = real_z + _Tj(1.0);
-  }
   _Tj tensor_derivs[3];
   
   // Compute the numerical derivatives in the tensor
   
-  tensor_derivs[0] = (tensorGetPix< _Ti , _Tj >( tensor, real_x + _Tj(1.0), real_y, real_z, cyclic_z  ) - 
-                      tensorGetPix< _Ti , _Tj >( tensor, real_x - _Tj(1.0), real_y, real_z, cyclic_z  )) / _Tj(2.0);
-  tensor_derivs[1] = (tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y + _Tj(1.0), real_z, cyclic_z  ) -
-                      tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y - _Tj(1.0), real_z, cyclic_z  )) / _Tj(2.0);
-  tensor_derivs[3] = (tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z_1, cyclic_z  ) - 
-                      tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z_0, cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[0] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x + _Tj(1.0), real_y, real_z, cyclic_z  ) - 
+                       tensorGetPix< _Ti , _Tj >( tensor, real_x - _Tj(1.0), real_y, real_z, cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[1] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y + _Tj(1.0), real_z, cyclic_z  ) -
+                       tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y - _Tj(1.0), real_z, cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[2] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(1.0), cyclic_z  ) - 
+                       tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(1.0), cyclic_z  )) / _Tj(2.0);
                    
   ceres::Jet<_Tj, _Nj> out;
   out.a = real_out;
