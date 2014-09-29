@@ -54,8 +54,7 @@ template < typename _Tin, typename _Tout>
   void cv_ext::computeIntagralImage( const cv::Mat& src_img, cv::Mat& int_img, double direction )
 {
   int w = src_img.cols, h = src_img.rows;
-  // WARNING Debug code
-  int_img = cv::Mat ( cv::Size ( w, h ), cv::DataType<_Tout>::type, cv::Scalar(0) );
+  int_img = cv::Mat ( cv::Size ( w, h ), cv::DataType<_Tout>::type );
 
   bool x_major;
   std::vector<cv::Point> line_pts;  

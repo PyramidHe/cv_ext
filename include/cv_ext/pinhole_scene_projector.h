@@ -246,7 +246,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2];
-      cam_model_.quatProjectWithoutDistortion<>(r_quat_, t_vec_, scene_pt, proj_pt );
+      cam_model_.quatProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
       img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
     }
   }

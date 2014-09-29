@@ -24,6 +24,7 @@ namespace cv_ext
 //! @brief Infinetesimal used for computed interpolated image derivatives
 static const double IMG_DERIVS_EPS = 1.0e-3;
 
+
 template < typename _Ti , typename _To  > inline 
   _To getPix ( const cv::Mat &img, const _To &x, const _To &y )
 {
@@ -32,20 +33,81 @@ template < typename _Ti , typename _To  > inline
 };
 
 template < typename _Ti , typename _To  > inline 
+  _To tensorGetPix ( const std::vector< cv::Mat > &tensor, 
+                     const _To &x, const _To &y, const _To &z, 
+                     bool cyclic_z = true )
+{
+  int x0 = round ( double ( x ) ), 
+      y0 = round ( double ( y ) ),
+      z0 = round ( double ( z ) );
+      
+  if( cyclic_z ) z0 %= tensor.size();
+  return tensor[z0].at<_Ti> ( y0, x0 );
+};
+
+// template < typename _Ti , typename _To  > inline 
+//   _To bilinearInterp ( const cv::Mat &img, const _To &x, const _To &y )
+// {
+//   int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) );
+//   int x1 = x0 + 1, y1 = y0 + 1;
+// 
+//   _To bilienar_mat[] = { _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
+//                          _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) ) };
+//                          
+//   _To x_mat[] = { 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) };
+//   _To y_mat[] = { 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) };
+// 
+//   return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
+//          + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
+// };
+
+template < typename _Ti , typename _To  > inline 
   _To bilinearInterp ( const cv::Mat &img, const _To &x, const _To &y )
 {
   int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) );
   int x1 = x0 + 1, y1 = y0 + 1;
 
-  _To bilienar_mat[] = { _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
-                         _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) ) };
-                         
-  _To x_mat[] = { 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) };
-  _To y_mat[] = { 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) };
+  Eigen::Matrix<_To, 2, 2> bilienar_mat;
+  bilienar_mat << _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
+                  _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) );
+  
+  Eigen::Matrix<_To, 2, 1> x_mat, y_mat;
+  
+  x_mat << 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) ;
+  y_mat << 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) ;
 
-  return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
-         + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
+  return ( x_mat.array() * (bilienar_mat*y_mat).array() ).sum();
 };
+
+// template < typename _Ti , typename _To  > inline 
+//   _To tensorBilinearInterp ( const std::vector< cv::Mat > &tensor, 
+//                              const _To &x, const _To &y, const _To &z, 
+//                              bool cyclic_z = true )
+// {
+//   int z0 = floor ( double ( z ) ), z1 = z0 + 1;
+//   if( cyclic_z && z1 >= tensor.size() )
+//   {
+//     z0 %= tensor.size() - 1;
+//     z1 %= tensor.size() - 1;
+//   }
+//   // BUG Devi usare mod()
+//   z1 = z0 + 1;
+//   
+//     
+//     && z0 >= 
+//   
+//   int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) );
+//   int x1 = x0 + 1, y1 = y0 + 1;
+// 
+//   _To bilienar_mat[] = { _To ( img.at<_Ti> ( y0, x0 ) ), _To ( img.at<_Ti> ( y1, x0 ) ),
+//                          _To ( img.at<_Ti> ( y0, x1 ) ), _To ( img.at<_Ti> ( y1, x1 ) ) };
+//                          
+//   _To x_mat[] = { 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) };
+//   _To y_mat[] = { 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) };
+// 
+//   return x_mat[0]* ( bilienar_mat[0]*y_mat[0] + bilienar_mat[1]*y_mat[1] )
+//          + x_mat[1]* ( bilienar_mat[2]*y_mat[0] + bilienar_mat[3]*y_mat[1] );
+// };
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> getPix ( const cv::Mat &img,
@@ -69,6 +131,52 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
+  
+  return out;  
+};
+
+template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
+  ceres::Jet<_Tj, _Nj> tensorGetPix ( const std::vector< cv::Mat > &tensor,
+                                      const ceres::Jet<_Tj, _Nj> &x, 
+                                      const ceres::Jet<_Tj, _Nj> &y,
+                                      const ceres::Jet<_Tj, _Nj> &z,
+                                      bool cyclic_z = true )
+{
+  _Tj real_x = x.a, real_y = y.a, real_z = z.a, real_z_0, real_z_1, real_out;
+  real_out = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
+  
+  if( cyclic_z )
+  {
+    int int_z0 = round ( double ( real_z ) );
+    int_z0 %= tensor.size();    
+    real_z_0 = _Tj(int_z0) - _Tj(1.0);
+    real_z_1 = _Tj(int_z0) + _Tj(1.0);
+    if( real_z_0 < _Tj(0.0))
+      real_z_0 = _Tj(tensor.size() - 1);
+    else if(real_z_1 > _Tj(tensor.size() - 1))
+      real_z_1 = _Tj(0.0);
+  }
+  else
+  {
+    real_z_0 = real_z - _Tj(1.0);
+    real_z_1 = real_z + _Tj(1.0);
+  }
+  _Tj tensor_derivs[3];
+  
+  // Compute the numerical derivatives in the tensor
+  
+  tensor_derivs[0] = (tensorGetPix< _Ti , _Tj >( tensor, real_x + _Tj(1.0), real_y, real_z, cyclic_z  ) - 
+                      tensorGetPix< _Ti , _Tj >( tensor, real_x - _Tj(1.0), real_y, real_z, cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[1] = (tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y + _Tj(1.0), real_z, cyclic_z  ) -
+                      tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y - _Tj(1.0), real_z, cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[3] = (tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z_1, cyclic_z  ) - 
+                      tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z_0, cyclic_z  )) / _Tj(2.0);
+                   
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = real_out;
+  
+  for( int i = 0; i < _Nj; i++)
+    out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
   
   return out;  
 };
