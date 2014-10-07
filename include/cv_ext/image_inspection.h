@@ -218,6 +218,7 @@ public:
     
     cv::Point_<_T> int_c( round( c.x*cos_d_ - c.y*sin_d_), 
                           round( c.x*sin_d_ + c.y*cos_d_ ) );
+
     int_c -= offset_;
     
     cv::Point_<_T> p0, p1;
