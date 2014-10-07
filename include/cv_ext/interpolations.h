@@ -127,10 +127,10 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   
   // Compute the numerical derivatives in the image
   
-  img_derivs[0] = (getPix< _Ti , _Tj >( img, real_x + _Tj(1.0), real_y ) - 
-                   getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y )) / _Tj(2.0);
-  img_derivs[1] = (getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
-                   getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) )) / _Tj(2.0);
+  img_derivs[0] = ( getPix< _Ti , _Tj >( img, real_x + _Tj(1.0), real_y ) - 
+                    getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y )) / _Tj(2.0);
+  img_derivs[1] = ( getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
+                    getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) )) / _Tj(2.0);
                    
   ceres::Jet<_Tj, _Nj> out;
   out.a = real_out;

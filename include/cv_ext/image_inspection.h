@@ -216,8 +216,8 @@ public:
     cv::Point_<_T> c = cv::Point_<_T>((p0_x + p1_x)/2, (p0_y + p1_y)/2);
     if(len%2) odd = 1; else odd = 0;
     
-    cv::Point_<_T> int_c(round( c.x*cos_d_ - c.y*sin_d_), 
-                         round( c.x*sin_d_ + c.y*cos_d_ ) );
+    cv::Point_<_T> int_c( round( c.x*cos_d_ - c.y*sin_d_), 
+                          round( c.x*sin_d_ + c.y*cos_d_ ) );
     int_c -= offset_;
     
     cv::Point_<_T> p0, p1;
