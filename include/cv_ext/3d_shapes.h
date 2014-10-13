@@ -69,7 +69,7 @@ template < typename _TPoint3D >
   * @param[in] only_north_cap If true, create only the upper pole of the sphere
   * 
   * \note If latitude_angle is 0, createIcospherePolarCap() provide a complete icosphere. If 
-  * latitude_angle is pi/2, createIcospherePolarCap() provide just two points in the polse (or only
+  * latitude_angle is pi/2, createIcospherePolarCap() provide just two points in the poles (or only
   * one if only_north_cap is set to true)
   * 
   * See createIcosphere() for further details about the icosphere

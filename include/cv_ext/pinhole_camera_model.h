@@ -21,16 +21,16 @@ public:
   /**
    * @brief Constructor: just checks and stores inputs
    * 
-   * @param camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
-   * @param img_width Width in pixel of the original (unscaled) image 
-   * @param img_height Height in pixel of the original (unscaled) image
-   * @param size_scale_factor The scale factor of the image, the camera matrix and the image size will be scaled accordling 
-   *                          (size_scale_factor must be equal or greater than 1. size_scale_factor == 2 means 
-   *                          the scaled image has 1/4 pixels of the original).
-   * @param dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
-   *                   of the camera: it could be a 4 to 8 by 1 matrix
-   * @param termination_epsilon; The desired accuracy used in the termination criteria,
-   *                             e.g., in the point normalization
+   * @param[in] camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
+   * @param[in] img_width Width in pixel of the original (unscaled) image 
+   * @param[in] img_height Height in pixel of the original (unscaled) image
+   * @param[in] size_scale_factor The scale factor of the image, the camera matrix and the image size will be scaled accordling 
+   *                              (size_scale_factor must be equal or greater than 1. size_scale_factor == 2 means 
+   *                              the scaled image has 1/4 pixels of the original).
+   * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
+   *                       of the camera: it could be a 4 to 8 by 1 matrix
+   * @param[in] termination_epsilon; The desired accuracy used in the termination criteria,
+   *                                 e.g., in the point normalization
    * 
    */
    PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
@@ -139,8 +139,8 @@ public:
   /**
    * @brief Set a new size scale factor, the camera matrix and the image size will be scaled accordling 
    *        
-   * @param scale_factor The scale factor: it must be equal or greater than 1. scale == 2 means 
-   *              the scaled image has 1/4 pixels of the original).
+   * @param[in] scale_factor The scale factor: it must be equal or greater than 1. scale == 2 means 
+   *                         the scaled image has 1/4 pixels of the original).
    */
   void setSizeScaleFactor( double scale_factor ) 
   { 
@@ -165,10 +165,10 @@ public:
    *        the normalized (canonical) camera.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param src_pt Input 2D ideal point
-   * @param dest_pt Output 2D real image point
+   * @param[in] src_pt Input 2D ideal point
+   * @param[out] dest_pt Output 2D real image point
    * 
-   * No checks are made to verify whether the output pixel is inside the image
+   * \warning No checks are made to verify whether the output pixel is inside the image
    */    
   template < typename _T > inline void denormalize( const _T src_pt[2], _T dest_pt[2] ) const;
   
@@ -177,10 +177,10 @@ public:
    *        the normalized (canonical) camera. The distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param src_pt Input 2D ideal point
-   * @param dest_pt Output 2D real image point
+   * @param[in] src_pt Input 2D ideal point
+   * @param[out] dest_pt Output 2D real image point
    * 
-   * No checks are made to verify whether the output pixel is inside the image.
+   * \warning No checks are made to verify whether the output pixel is inside the image.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T > inline void denormalizeWithoutDistortion( const _T src_pt[2], 
@@ -191,10 +191,8 @@ public:
    *        a point observed from the real camera.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param src_pt Input 2D real image point
-   * @param dest_pt Output 2D ideal point
-   * 
-   * No checks are made to verify whether the input pixel is inside the image
+   * @param[in] src_pt Input 2D real image point
+   * @param[out] dest_pt Output 2D ideal point
    * 
    * Note about the used undistortion method:
    * 
@@ -214,6 +212,8 @@ public:
    * of the function f computed in p_cur and p_dist and J its Jacobian.
    * For the details, take a look in the code (functions denormalize() and 
    * computeNormalizationFunction()). We have found that this method provides more accurate results.
+   * 
+   * \warning No checks are made to verify whether the input pixel is inside the image
    */
   template < typename _T > inline void normalize( const _T src_pt[2], _T dest_pt[2] ) const;
   
@@ -223,25 +223,52 @@ public:
    *        a point observed from the real camera. The distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param src_pt Input 2D real image point
-   * @param dest_pt Output 2D ideal point
+   * @param[in] src_pt Input 2D real image point
+   * @param[out] dest_pt Output 2D ideal point
    * 
-   * No checks are made to verify whether the input pixel is inside the image.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */  
   template < typename _T > inline void normalizeWithoutDistortion( const _T src_pt[2], _T dest_pt[2] ) const;
 
+  /**
+   * @brief Projects a single 3D scene point in the image plane, assuming
+   *        the point in the camera reference frame.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   */    
+  template< typename _T > inline void project( const _T scene_pt[3], _T img_pt[2] ) const;
+                                               
+  /**
+   * @brief Projects a single 3D scene point in the image plane, assuming
+   *        the point in the camera reference frame. 
+   *        The distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point 
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */ 
+  template< typename _T > inline void projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2] ) const;
   
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
    *        the point in the camera reference frame.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    */    
   template< typename _T > inline void project( const _T scene_pt[3], 
@@ -254,30 +281,145 @@ public:
    *        The distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point 
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point 
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */ 
   template< typename _T > inline void projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2], 
                                                                 _T &depth ) const;
-  
+
   /**
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_vec Rotation vector, in exponential notation (angle-axis)
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates and depth are set to -1.
+   */
+  template < typename _T > inline void angAxProject( const _T r_vec[3], const _T t_vec[3], 
+                                                     const _T scene_pt[3], _T img_pt[2] ) const;
+  
+  /**
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using the
+   *        angle-axis notation, the distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */
+  template < typename _T > inline void angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                                      const _T scene_pt[3], _T img_pt[2] ) const;
+  
+  /**
+   * 
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using a
+   *        quaternion
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   */
+  template < typename _T > inline void quatProject( const _T r_quat[4], const _T t_vec[3], 
+                                                    const _T scene_pt[3], _T img_pt[2] ) const;
+
+  /**
+   * 
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using a
+   *        quaternion, the distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */
+  template < typename _T >  inline void quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                                      const _T scene_pt[3], _T img_pt[2] ) const;
+                                                                      
+  /**
+   * 
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using a
+   *        quaternion
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   */
+  template < typename _T > inline void quatProject( const Eigen::Quaternion<_T> &r_quat, 
+                                                    const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                    const _T scene_pt[3], _T img_pt[2]) const;
+
+  /**
+   * 
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using a
+   *        quaternion, the distortion parameters are not used.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
+   * the point or it is occluded, output coordinates are set to -1.
+   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   */
+  template < typename _T >  inline void quatProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
+                                                                      const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                                      const _T scene_pt[3], _T img_pt[2]) const;
+                                                                
+  /**
+   * @brief Projects a single 3D scene point in the image plane, using the 
+   *        transformation provided in input. The rotation is expressed using the
+   *        angle-axis notation.
+   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
+   * 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    */
   template < typename _T > inline void angAxProject( const _T r_vec[3], const _T t_vec[3], 
@@ -290,13 +432,13 @@ public:
    *        angle-axis notation, the distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_vec Rotation vector, in exponential notation (angle-axis)
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
@@ -311,13 +453,13 @@ public:
    *        quaternion
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_quat Quaternion that represents the rotation. 
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
@@ -332,13 +474,13 @@ public:
    *        quaternion, the distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_quat Quaternion that represents the rotation. 
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
@@ -347,7 +489,6 @@ public:
                                                                       const _T scene_pt[3], _T img_pt[2], 
                                                                       _T &depth ) const;
                                                                       
-// XXX
   /**
    * 
    * @brief Projects a single 3D scene point in the image plane, using the 
@@ -355,13 +496,13 @@ public:
    *        quaternion
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_quat Quaternion that represents the rotation. 
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
@@ -377,13 +518,13 @@ public:
    *        quaternion, the distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param r_quat Quaternion that represents the rotation. 
-   * @param t_vec Translation vector
-   * @param scene_pt Input 3D scene point
-   * @param img_pt Output 2D image point
-   * @param depth Output z coordinate of the point in the camera reference frame
+   * @param[in] r_quat Quaternion that represents the rotation. 
+   * @param[in] t_vec Translation vector
+   * @param[in] scene_pt Input 3D scene point
+   * @param[out] img_pt Output 2D image point
+   * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * If the point is projected outside the image, or it is not possible to project 
+   * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
@@ -398,11 +539,12 @@ public:
    *        into a 3D scene point, assuming the point is the camera reference frame.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param img_pt Input 2D image point
-   * @param depth Input z coordinate of the point in the camera reference frame
-   * @param scene_pt Output 3D scene point
+   * @param[in] img_pt Input 2D image point
+   * @param[in] depth Input z coordinate of the point in the camera reference frame
+   * @param[in] scene_pt Output 3D scene point
    * 
-   * No checks are made to verify whether the input pixel is inside the image
+   * \note See normalize() function
+   * \warning No checks are made to verify whether the input pixel is inside the image
    */    
   template< typename _T > inline void unproject( const _T img_pt[2], const _T &depth,
                                                  _T scene_pt[3] ) const;
@@ -414,11 +556,11 @@ public:
    *        The distortion parameters are not used.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
-   * @param img_pt Input 2D image point
-   * @param depth Input z coordinate of the point in the camera reference frame
-   * @param scene_pt Output 3D scene point
+   * @param[in] img_pt Input 2D image point
+   * @param[in] depth Input z coordinate of the point in the camera reference frame
+   * @param[out] scene_pt Output 3D scene point
    * 
-   * No checks are made to verify whether the input pixel is inside the image
+   * \warning No checks are made to verify whether the input pixel is inside the image
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */ 
   template< typename _T > inline void unprojectWithoutDistortion( const _T img_pt[2], const _T &depth,
@@ -524,7 +666,59 @@ template < typename _T >
   dest_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
   dest_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
 }
+
+template< typename _T >  
+  inline void PinholeCameraModel::project( const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
+  const _T &z = scene_pt[2];
   
+  if( z <= _T(0) )
+  {
+    img_pt[0] =  _T(-1);
+    img_pt[1] =  _T(-1);
+    return;
+  }
+  
+  _T inv_z = _T(1.0)/z;
+  norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
+  
+  denormalize( norm_img_pt, img_pt );
+
+  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
+      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+  {
+    img_pt[0] =  _T(-1);
+    img_pt[1] =  _T(-1);
+  }
+}
+
+template< typename _T >  
+  inline void PinholeCameraModel::projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
+  const _T &z = scene_pt[2];
+  
+  if( z <= _T(0) )
+  {
+    img_pt[0] =  _T(-1);
+    img_pt[1] =  _T(-1);
+    return;
+  }
+  
+  _T inv_z = _T(1.0)/z;
+  norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
+  
+  denormalizeWithoutDistortion( norm_img_pt, img_pt );
+
+  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
+      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+  {
+    img_pt[0] =  _T(-1);
+    img_pt[1] =  _T(-1);
+  }
+}
+
 template< typename _T >  
   inline void PinholeCameraModel::project( const _T scene_pt[3], 
                                            _T img_pt[2], _T &depth ) const
@@ -532,7 +726,7 @@ template< typename _T >
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
   const _T &z = scene_pt[2];
   
-  if( z == _T(0) )
+  if( z <= _T(0) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -563,7 +757,7 @@ template< typename _T >
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
   const _T &z = scene_pt[2];
   
-  if( z == _T(0) )
+  if( z <= _T(0) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -585,6 +779,86 @@ template< typename _T >
   }
   else
     depth = z;
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::angAxProject( const _T r_vec[3], const _T t_vec[3], 
+                                         const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  project( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                          const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectWithoutDistortion( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::quatProject( const _T r_quat[4], const _T t_vec[3], 
+                                        const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  project( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                         const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectWithoutDistortion( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+void PinholeCameraModel::quatProject ( const Eigen::Quaternion< _T >& r_quat, 
+                                       const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
+                                       const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T tmp_r_quat[4], tmp_t_vec[3];
+  cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
+  tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
+  quatProject( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
+}
+
+template < typename _T > inline 
+void PinholeCameraModel::quatProjectWithoutDistortion ( const Eigen::Quaternion< _T >& r_quat, 
+                                                        const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
+                                                        const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T tmp_r_quat[4], tmp_t_vec[3];
+  cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
+  tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
+  quatProjectWithoutDistortion( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
 }
 
 template < typename _T > inline 
