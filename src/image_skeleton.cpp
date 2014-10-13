@@ -262,7 +262,7 @@ void cv_ext::graphExtraction( cv::Mat &skeleton, std::vector<cv::Point2f> &nodes
     min_dist = 1;
   }
 
-  cv::Mat index_mat = cv::Mat(skeleton.size(), cv::DataType<int>::type, cvRealScalar(-1)),
+  cv::Mat index_mat = cv::Mat(skeleton.size(), cv::DataType<int>::type, cv::Scalar(-1)),
           mask(skeleton.size(), cv::DataType<uchar>::type), tmp_skel;
 
   shrinkIntersections( skeleton, tmp_skel );
