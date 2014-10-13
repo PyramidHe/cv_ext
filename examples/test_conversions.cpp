@@ -9,14 +9,14 @@ int main(int argc, char** argv)
   cv::Vec<float, 3> vf_r_vec_init, vf_t_vec_init, vf_r_vec, vf_t_vec;
   cv::Vec<double, 3> vd_r_vec_init, vd_t_vec_init, vd_r_vec, vd_t_vec;
   
-  static CvRNG rng = cvRNG();
-  vd_r_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_r_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_r_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  cv::RNG rng;
+  vd_r_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_r_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_r_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
   
-  vf_r_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_r_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_r_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  vf_r_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform( -1.0, 1.0 );
+  vf_r_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform( -1.0, 1.0 );
+  vf_r_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform( -1.0, 1.0 );
 
   vf_r_vec = vf_r_vec_init;
   vd_r_vec = vd_r_vec_init;
@@ -95,21 +95,21 @@ int main(int argc, char** argv)
   else
     printf("rotMat2Exp/exp2RotMat : test double passed\n");
   
-  vd_r_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_r_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_r_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  vd_r_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_r_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_r_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
 
-  vd_t_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_t_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vd_t_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  vd_t_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_t_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vd_t_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
   
-  vf_r_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_r_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_r_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  vf_r_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vf_r_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vf_r_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
 
-  vf_t_vec_init[0] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_t_vec_init[1] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
-  vf_t_vec_init[2] = (cvRandReal(&rng) > 0.5?1:-1)*cvRandReal(&rng);
+  vf_t_vec_init[0] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vf_t_vec_init[1] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
+  vf_t_vec_init[2] = ( rng.uniform( 0.0, 1.0 ) > 0.5?1:-1)*rng.uniform(-1.0, 1.0 );
 
   vf_r_vec = vf_r_vec_init;
   vf_t_vec = vf_t_vec_init;
