@@ -15,7 +15,7 @@ namespace cv_ext
 * @param[in] scale The input points coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template < typename _TPoint2 > void drawPoints( cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                cv::Scalar color = CV_RGB( 255,255,255 ),
+                                                cv::Scalar color = cv::Scalar( 255,255,255 ),
                                                 double scale = 1.0 );
 /**
 * @brief Draw a set of normals directions in an image provided in input
@@ -32,7 +32,7 @@ template < typename _TPoint2 > void drawPoints( cv::Mat &img, const std::vector<
 template < typename _TPoint2, typename _T > 
   void drawNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &poses, 
                               const std::vector< _T > &normals_dirs, 
-                              cv::Scalar color = CV_RGB( 255,255,255 ),int normal_length = 10,
+                              cv::Scalar color = cv::Scalar( 255,255,255 ),int normal_length = 10,
                               double scale = 1.0 );
   
 /**
@@ -47,7 +47,7 @@ template < typename _TPoint2, typename _T >
 * @param[in] scale The input segments coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template <typename _TVec4> void drawSegments( cv::Mat &img, const std::vector< _TVec4 > &segments,
-                                              cv::Scalar color = CV_RGB( 255,255,255 ), 
+                                              cv::Scalar color = cv::Scalar( 255,255,255 ), 
                                               int tickness = 1, double scale = 1.0 );
 
 /**
@@ -61,7 +61,7 @@ template <typename _TVec4> void drawSegments( cv::Mat &img, const std::vector< _
 * @param[in] scale The input points coordinates will be scaled by this scale factor before drawing (e.g, scale*x, scale*y)
 */  
 template < typename _TPoint2 > void drawCircles( cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                 int radius = 1, cv::Scalar color = CV_RGB( 255,255,255 ),
+                                                 int radius = 1, cv::Scalar color = cv::Scalar( 255,255,255 ),
                                                  double scale = 1.0 );
 
 /**
@@ -77,6 +77,6 @@ template < typename _TPoint2 > void drawCircles( cv::Mat &img, const std::vector
 *             The motion vectors are drawn only for non-zero pixels in the mask.
 */
 cv::Mat drawDenseOptFlow ( const cv::Mat &flow, const cv::Mat &img, int step,
-                           cv::Scalar color = CV_RGB( 255,255,255 ), const cv::Mat &mask = cv::Mat() );
+                           cv::Scalar color = cv::Scalar( 255,255,255 ), const cv::Mat &mask = cv::Mat() );
 
 }
