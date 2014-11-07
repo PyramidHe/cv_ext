@@ -18,6 +18,24 @@ namespace cv_ext
 class PinholeCameraModel
 {
 public:
+  
+   /**
+   * @brief Default constructor: canonical camera model, focal len = 1, center = (0,0), no distortion
+   */
+   PinholeCameraModel() :
+    orig_img_width_(1), 
+    orig_img_height_(1),
+    term_epsilon_(1e-7)
+  {
+    orig_fx_ = orig_fy_ = 1.0;
+    orig_cx_ = orig_cy_ = 0.0;
+    
+    setSizeScaleFactor( 1.0 );
+    
+    has_dist_coeff_ = false;
+    dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
+  }
+  
   /**
    * @brief Constructor: just checks and stores inputs
    * 
