@@ -98,16 +98,17 @@ int main ( int argc, char**argv )
     cv_ext::showImage ( hdr,"CVExt Mertens merge ", true, 10 );
 
 
-//     timer.reset();
-//     
-//     cv::Ptr<cv::MergeMertens> merge_mertens = cv::createMergeMertens(1,1,1);
-//     merge_mertens->process(images, hdr);
-// 
-//     std::cout<<"OpenCV Merge Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
-//     
-//     cv_ext::showImage ( hdr,"OpenCV Merge Mertens" );
+#ifdef USE_OPENCV3
+    timer.reset();
+    
+    cv::Ptr<cv::MergeMertens> merge_mertens = cv::createMergeMertens(1,1,1);
+    merge_mertens->process(images, hdr);
 
-
+    std::cout<<"OpenCV Merge Mertens elapsed time : "<<timer.elapsedTimeMs() <<std::endl;
+    
+    cv_ext::showImage ( hdr,"OpenCV Merge Mertens" );
+#endif
+    
     images = gl_images;
   }
   
