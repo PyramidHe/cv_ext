@@ -46,6 +46,7 @@ target_link_libraries( cv_ext
 set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 if( BUILD_CV_EXT_EXAMPLES )
+
 message("Building examples")
 
 add_executable(test_conversions examples/test_conversions.cpp)
