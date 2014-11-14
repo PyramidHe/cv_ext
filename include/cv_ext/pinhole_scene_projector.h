@@ -235,7 +235,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2];
-      cam_model_.quatProject( r_quat_, t_vec_, scene_pt, proj_pt );
+      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt );
       img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]));
     }
   }
@@ -246,7 +246,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2];
-      cam_model_.quatProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
+      cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
       img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
     }
   }
@@ -270,7 +270,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
-      cam_model_.quatProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
+      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
       img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
       scene_pts_z.push_back( depth );
     }
@@ -282,7 +282,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     {
       const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
       double proj_pt[2], depth;
-      cam_model_.quatProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
+      cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
       img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
       scene_pts_z.push_back( depth );
     }
@@ -372,8 +372,8 @@ template < typename _TSeg3D, typename _TSeg2D >
       const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
                    scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
       double proj_pt0[2], proj_pt1[2];
-      cam_model_.quatProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
-      cam_model_.quatProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
       if( proj_pt0[0] == -1 ||  proj_pt1[0] == -1 )
         img_segs.push_back( _TSeg2D( -1, -1, -1, -1 ));
       else
@@ -389,8 +389,8 @@ template < typename _TSeg3D, typename _TSeg2D >
       const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
                    scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
       double proj_pt0[2], proj_pt1[2];
-      cam_model_.quatProjectWithoutDistortion( r_quat_, t_vec_, scene_pt0, proj_pt0 );
-      cam_model_.quatProjectWithoutDistortion( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt1, proj_pt1 );
       img_segs.push_back( _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] ));
     }
   }

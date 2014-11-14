@@ -18,6 +18,24 @@ namespace cv_ext
 class PinholeCameraModel
 {
 public:
+  
+   /**
+   * @brief Default constructor: canonical camera model, focal len = 1, center = (0,0), no distortion
+   */
+   PinholeCameraModel() :
+    orig_img_width_(1), 
+    orig_img_height_(1),
+    term_epsilon_(1e-7)
+  {
+    orig_fx_ = orig_fy_ = 1.0;
+    orig_cx_ = orig_cy_ = 0.0;
+    
+    setSizeScaleFactor( 1.0 );
+    
+    has_dist_coeff_ = false;
+    dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
+  }
+  
   /**
    * @brief Constructor: just checks and stores inputs
    * 
@@ -92,7 +110,7 @@ public:
   //! @brief Provide the (scaled) size (width, height) of the image 
   cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
   
-  //! @brief Provide the original size scale factor
+  //! @brief Provide the current size scale factor
   double sizeScaleFactor() const { return size_scale_factor_; };
   
   //! @brief Provide the (scaled) X focal lenght 
@@ -306,8 +324,8 @@ public:
    * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    */
-  template < typename _T > inline void angAxProject( const _T r_vec[3], const _T t_vec[3], 
-                                                     const _T scene_pt[3], _T img_pt[2] ) const;
+  template < typename _T > inline void angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
+                                                       const _T scene_pt[3], _T img_pt[2] ) const;
   
   /**
    * @brief Projects a single 3D scene point in the image plane, using the 
@@ -324,8 +342,8 @@ public:
    * the point or it is occluded, output coordinates are set to -1.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T > inline void angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
-                                                                      const _T scene_pt[3], _T img_pt[2] ) const;
+  template < typename _T > inline void angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                                        const _T scene_pt[3], _T img_pt[2] ) const;
   
   /**
    * 
@@ -343,8 +361,8 @@ public:
    * the point or it is occluded, output coordinates are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
-  template < typename _T > inline void quatProject( const _T r_quat[4], const _T t_vec[3], 
-                                                    const _T scene_pt[3], _T img_pt[2] ) const;
+  template < typename _T > inline void quatRTProject( const _T r_quat[4], const _T t_vec[3], 
+                                                      const _T scene_pt[3], _T img_pt[2] ) const;
 
   /**
    * 
@@ -363,8 +381,8 @@ public:
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T >  inline void quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
-                                                                      const _T scene_pt[3], _T img_pt[2] ) const;
+  template < typename _T >  inline void quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                                        const _T scene_pt[3], _T img_pt[2] ) const;
                                                                       
   /**
    * 
@@ -382,9 +400,9 @@ public:
    * the point or it is occluded, output coordinates are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
-  template < typename _T > inline void quatProject( const Eigen::Quaternion<_T> &r_quat, 
-                                                    const Eigen::Matrix<_T, 3, 1> &t_vec, 
-                                                    const _T scene_pt[3], _T img_pt[2]) const;
+  template < typename _T > inline void quatRTProject( const Eigen::Quaternion<_T> &r_quat, 
+                                                      const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                      const _T scene_pt[3], _T img_pt[2]) const;
 
   /**
    * 
@@ -403,9 +421,9 @@ public:
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T >  inline void quatProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
-                                                                      const Eigen::Matrix<_T, 3, 1> &t_vec, 
-                                                                      const _T scene_pt[3], _T img_pt[2]) const;
+  template < typename _T >  inline void quatRTProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
+                                                                        const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                                        const _T scene_pt[3], _T img_pt[2]) const;
                                                                 
   /**
    * @brief Projects a single 3D scene point in the image plane, using the 
@@ -422,9 +440,9 @@ public:
    * \note If the point is projected outside the image, or it is not possible to project 
    * the point or it is occluded, output coordinates and depth are set to -1.
    */
-  template < typename _T > inline void angAxProject( const _T r_vec[3], const _T t_vec[3], 
-                                                     const _T scene_pt[3], _T img_pt[2], 
-                                                     _T &depth ) const;
+  template < typename _T > inline void angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
+                                                       const _T scene_pt[3], _T img_pt[2], 
+                                                       _T &depth ) const;
   
   /**
    * @brief Projects a single 3D scene point in the image plane, using the 
@@ -442,9 +460,9 @@ public:
    * the point or it is occluded, output coordinates and depth are set to -1.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T > inline void angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
-                                                                      const _T scene_pt[3], _T img_pt[2], 
-                                                                      _T &depth ) const;
+  template < typename _T > inline void angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                                        const _T scene_pt[3], _T img_pt[2], 
+                                                                        _T &depth ) const;
   
   /**
    * 
@@ -463,9 +481,9 @@ public:
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
-  template < typename _T > inline void quatProject( const _T r_quat[4], const _T t_vec[3], 
-                                                    const _T scene_pt[3], _T img_pt[2], 
-                                                    _T &depth ) const;
+  template < typename _T > inline void quatRTProject( const _T r_quat[4], const _T t_vec[3], 
+                                                      const _T scene_pt[3], _T img_pt[2], 
+                                                      _T &depth ) const;
 
   /**
    * 
@@ -485,9 +503,9 @@ public:
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T >  inline void quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
-                                                                      const _T scene_pt[3], _T img_pt[2], 
-                                                                      _T &depth ) const;
+  template < typename _T >  inline void quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                                        const _T scene_pt[3], _T img_pt[2], 
+                                                                        _T &depth ) const;
                                                                       
   /**
    * 
@@ -506,10 +524,10 @@ public:
    * the point or it is occluded, output coordinates and depth are set to -1.
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
-  template < typename _T > inline void quatProject( const Eigen::Quaternion<_T> &r_quat, 
-                                                    const Eigen::Matrix<_T, 3, 1> &t_vec, 
-                                                    const _T scene_pt[3], _T img_pt[2], 
-                                                    _T &depth ) const;
+  template < typename _T > inline void quatRTProject( const Eigen::Quaternion<_T> &r_quat, 
+                                                      const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                      const _T scene_pt[3], _T img_pt[2], 
+                                                      _T &depth ) const;
 
   /**
    * 
@@ -529,10 +547,10 @@ public:
    * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
-  template < typename _T >  inline void quatProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
-                                                                      const Eigen::Matrix<_T, 3, 1> &t_vec, 
-                                                                      const _T scene_pt[3], _T img_pt[2], 
-                                                                      _T &depth ) const;
+  template < typename _T >  inline void quatRTProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
+                                                                        const Eigen::Matrix<_T, 3, 1> &t_vec, 
+                                                                        const _T scene_pt[3], _T img_pt[2], 
+                                                                        _T &depth ) const;
   
   /**
    * @brief Unprojects a single image point along with its depth
@@ -782,89 +800,89 @@ template< typename _T >
 }
 
 template < typename _T > inline 
-  void PinholeCameraModel::angAxProject( const _T r_vec[3], const _T t_vec[3], 
+  void PinholeCameraModel::angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
+                                           const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  project( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                            const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
+  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectWithoutDistortion( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::quatRTProject( const _T r_quat[4], const _T t_vec[3], 
+                                          const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  project( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+  void PinholeCameraModel::quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                           const _T scene_pt[3], _T img_pt[2] ) const
+{
+  _T transf_pt[3];
+  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
+  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
+  x += t_vec[0];
+  y += t_vec[1];
+  z += t_vec[2];
+  
+  projectWithoutDistortion( transf_pt, img_pt );
+}
+
+template < typename _T > inline 
+void PinholeCameraModel::quatRTProject ( const Eigen::Quaternion< _T >& r_quat, 
+                                         const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
                                          const _T scene_pt[3], _T img_pt[2] ) const
 {
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
-  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
-  
-  project( transf_pt, img_pt );
+  _T tmp_r_quat[4], tmp_t_vec[3];
+  cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
+  tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
+  quatRTProject( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
 }
 
 template < typename _T > inline 
-  void PinholeCameraModel::angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+void PinholeCameraModel::quatRTProjectWithoutDistortion ( const Eigen::Quaternion< _T >& r_quat, 
+                                                          const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
                                                           const _T scene_pt[3], _T img_pt[2] ) const
 {
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  // ceres::AngleAxisRotatePoint uses the rodriguez formula only away from zero
-  ceres::AngleAxisRotatePoint(r_vec, scene_pt, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
-  
-  projectWithoutDistortion( transf_pt, img_pt );
-}
-
-template < typename _T > inline 
-  void PinholeCameraModel::quatProject( const _T r_quat[4], const _T t_vec[3], 
-                                        const _T scene_pt[3], _T img_pt[2] ) const
-{
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
-  
-  project( transf_pt, img_pt );
-}
-
-template < typename _T > inline 
-  void PinholeCameraModel::quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
-                                                         const _T scene_pt[3], _T img_pt[2] ) const
-{
-  _T transf_pt[3];
-  _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
-  ceres::QuaternionRotatePoint( r_quat, scene_pt, transf_pt);
-  x += t_vec[0];
-  y += t_vec[1];
-  z += t_vec[2];
-  
-  projectWithoutDistortion( transf_pt, img_pt );
-}
-
-template < typename _T > inline 
-void PinholeCameraModel::quatProject ( const Eigen::Quaternion< _T >& r_quat, 
-                                       const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
-                                       const _T scene_pt[3], _T img_pt[2] ) const
-{
   _T tmp_r_quat[4], tmp_t_vec[3];
   cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
   tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
-  quatProject( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
+  quatRTProjectWithoutDistortion( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
 }
 
 template < typename _T > inline 
-void PinholeCameraModel::quatProjectWithoutDistortion ( const Eigen::Quaternion< _T >& r_quat, 
-                                                        const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
-                                                        const _T scene_pt[3], _T img_pt[2] ) const
-{
-  _T tmp_r_quat[4], tmp_t_vec[3];
-  cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
-  tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
-  quatProjectWithoutDistortion( tmp_r_quat, tmp_t_vec, scene_pt, img_pt );
-}
-
-template < typename _T > inline 
-  void PinholeCameraModel::angAxProject( const _T r_vec[3], const _T t_vec[3], 
-                                         const _T scene_pt[3], _T img_pt[2], 
-                                         _T &depth ) const
+  void PinholeCameraModel::angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
+                                           const _T scene_pt[3], _T img_pt[2], 
+                                           _T &depth ) const
 {
   _T transf_pt[3];
   _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
@@ -878,8 +896,8 @@ template < typename _T > inline
 }
 
 template < typename _T > inline 
-  void PinholeCameraModel::angAxProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
-                                                          const _T scene_pt[3], _T img_pt[2], 
+  void PinholeCameraModel::angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
+                                                            const _T scene_pt[3], _T img_pt[2], 
                                                           _T &depth ) const
 {
   _T transf_pt[3];
@@ -894,9 +912,9 @@ template < typename _T > inline
 }
 
 template < typename _T > inline 
-  void PinholeCameraModel::quatProject( const _T r_quat[4], const _T t_vec[3], 
-                                        const _T scene_pt[3], _T img_pt[2], 
-                                        _T &depth ) const
+  void PinholeCameraModel::quatRTProject( const _T r_quat[4], const _T t_vec[3], 
+                                          const _T scene_pt[3], _T img_pt[2], 
+                                          _T &depth ) const
 {
   _T transf_pt[3];
   _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
@@ -909,9 +927,9 @@ template < typename _T > inline
 }
 
 template < typename _T > inline 
-  void PinholeCameraModel::quatProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
-                                                         const _T scene_pt[3], _T img_pt[2], 
-                                                         _T &depth ) const
+  void PinholeCameraModel::quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
+                                                           const _T scene_pt[3], _T img_pt[2], 
+                                                           _T &depth ) const
 {
   _T transf_pt[3];
   _T &x = transf_pt[0], &y = transf_pt[1], &z = transf_pt[2];
@@ -924,26 +942,26 @@ template < typename _T > inline
 }
 
 template < typename _T > inline 
-void PinholeCameraModel::quatProject ( const Eigen::Quaternion< _T >& r_quat, 
-                                       const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
-                                       const _T scene_pt[3], _T img_pt[2], _T& depth ) const
+void PinholeCameraModel::quatRTProject ( const Eigen::Quaternion< _T >& r_quat, 
+                                         const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
+                                         const _T scene_pt[3], _T img_pt[2], _T& depth ) const
 {
   _T tmp_r_quat[4], tmp_t_vec[3];
   cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
   tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
-  quatProject( tmp_r_quat, tmp_t_vec, scene_pt, img_pt, depth );
+  quatRTProject( tmp_r_quat, tmp_t_vec, scene_pt, img_pt, depth );
 }
 
 template < typename _T > inline 
-void PinholeCameraModel::quatProjectWithoutDistortion ( const Eigen::Quaternion< _T >& r_quat, 
-                                                        const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
-                                                        const _T scene_pt[3], _T img_pt[2], 
-                                                        _T& depth ) const
+void PinholeCameraModel::quatRTProjectWithoutDistortion ( const Eigen::Quaternion< _T >& r_quat, 
+                                                          const Eigen::Matrix< _T, 3 , 1  >& t_vec, 
+                                                          const _T scene_pt[3], _T img_pt[2], 
+                                                          _T& depth ) const
 {
   _T tmp_r_quat[4], tmp_t_vec[3];
   cv_ext::eigenQuat2Quat(r_quat, tmp_r_quat);
   tmp_t_vec[0] = t_vec(0); tmp_t_vec[1] = t_vec(1); tmp_t_vec[2] = t_vec(2);
-  quatProjectWithoutDistortion( tmp_r_quat, tmp_t_vec, scene_pt, img_pt, depth );
+  quatRTProjectWithoutDistortion( tmp_r_quat, tmp_t_vec, scene_pt, img_pt, depth );
 }
 
 template < typename _T > inline void PinholeCameraModel::invertMat2X2( _T m[4] ) const

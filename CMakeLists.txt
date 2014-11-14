@@ -18,7 +18,7 @@ find_package(OpenMP 3.0 REQUIRED)
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
-find_package( OpenCV 3.0 REQUIRED )
+find_package( OpenCV REQUIRED )
 find_package(Eigen REQUIRED)
 
 find_package(PCL 1.6 REQUIRED )
@@ -46,6 +46,7 @@ target_link_libraries( cv_ext
 set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 if( BUILD_CV_EXT_EXAMPLES )
+
 message("Building examples")
 
 add_executable(test_conversions examples/test_conversions.cpp)

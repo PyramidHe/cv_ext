@@ -6,7 +6,7 @@
 #include <boost/preprocessor/seq/for_each.hpp>
 
 #include <pcl/point_types.h>
-#include <opencv2/core.hpp>
+#include <opencv2/opencv.hpp>
 
 #define CV_EXT_REAL_TYPES \
   (double)                \
