@@ -644,8 +644,8 @@ template < typename _T >
 {
   _T dist_pt[2], prev_pt[2], f[2], j[4];
   
-  dist_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
-  dist_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
+  dist_pt[0] = ( src_pt[0] - _T(cx_) ) * _T(inv_fx_);
+  dist_pt[1] = ( src_pt[1] - _T(cy_) ) * _T(inv_fy_);
     
   prev_pt[0] = dest_pt[0] = dist_pt[0];
   prev_pt[1] = dest_pt[1] = dist_pt[1];  
@@ -668,8 +668,8 @@ template < typename _T >
     dest_pt[1] = j[2]*tmp_u + j[3]*tmp_v;
   
     // Exit if convergence    
-    if( std::abs<_T>(prev_pt[0] - dest_pt[0]) < term_epsilon_ &&
-        std::abs<_T>(prev_pt[1] - dest_pt[1]) < term_epsilon_ )
+    if( std::abs<_T>(prev_pt[0] - dest_pt[0]) < _T(term_epsilon_) &&
+        std::abs<_T>(prev_pt[1] - dest_pt[1]) < _T(term_epsilon_) )
       break;
     
     prev_pt[0] = dest_pt[0];
