@@ -113,7 +113,7 @@ template < typename _TPoint3D >
   for( int i = 0; i < num_rotations; i++, theta_1+= theta_1_step )
   {
     final_rot =  Eigen::AngleAxisd(theta_1, n_vec);
-    tot_rot = init_rot*final_rot;
+    tot_rot = final_rot*init_rot;
     quat_rotations.push_back( Eigen::Quaterniond(tot_rot) );
   }
 }
