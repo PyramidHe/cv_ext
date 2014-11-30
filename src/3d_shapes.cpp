@@ -107,8 +107,7 @@ template < typename _TPoint3D >
     else
       init_rot = rot_1;
   }
-      
-
+  
   // Rotate around the selected axes
   for( int i = 0; i < num_rotations; i++, theta_1+= theta_1_step )
   {
