@@ -34,7 +34,7 @@ set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
                       ${OpenCV_INCLUDE_DIRS}
-                      ${EIGEN_INCLUDE_DIR})
+                      ${EIGEN3_INCLUDE_DIR})
 
 link_directories(${OpenCV_LIB_DIR})
 
