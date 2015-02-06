@@ -1,5 +1,5 @@
 #include "cv_ext/image_inspection.h"
-#include "cv_ext/simple_timer.h"
+#include "cv_ext/timer.h"
 #include "cv_ext/debug_tools.h"
 
 int main()
@@ -15,7 +15,7 @@ int main()
   i_pts.resize(n_pts);
   e_pts.resize(n_pts);
   lens.resize(n_pts);
-  cv_ext::SimpleTimer timer;
+  cv_ext::BasicTimer timer;
   std::vector<cv_ext::IntegralImage<uchar> > int_imgs;
   int_imgs.reserve(60);
   

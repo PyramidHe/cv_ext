@@ -37,7 +37,7 @@ int main ( int argc, char**argv )
     
   loadExposureSeq ( argv[1], images, gl_images, times );
     
-  cv_ext::SimpleTimer timer;
+  cv_ext::BasicTimer timer;
 
   cv::Mat hdr, ldr;
   
