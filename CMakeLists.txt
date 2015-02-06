@@ -19,7 +19,7 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
 find_package( OpenCV REQUIRED )
-find_package(Eigen REQUIRED)
+find_package(Eigen3 REQUIRED)
 
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
@@ -34,7 +34,7 @@ set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
                       ${OpenCV_INCLUDE_DIRS}
-                      ${EIGEN_INCLUDE_DIR})
+                      ${EIGEN3_INCLUDE_DIR})
 
 link_directories(${OpenCV_LIB_DIR})
 

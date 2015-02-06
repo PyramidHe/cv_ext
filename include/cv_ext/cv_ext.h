@@ -12,5 +12,5 @@
 #include "cv_ext/base.h"
 #include "cv_ext/pinhole_camera_model.h"
 #include "cv_ext/pinhole_scene_projector.h"
-#include "cv_ext/simple_timer.h"
+#include "cv_ext/timer.h"
 #include "cv_ext/types.h"

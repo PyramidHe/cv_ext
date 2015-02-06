@@ -6,11 +6,11 @@
 
 namespace cv_ext
 {
-class SimpleTimer
+class BasicTimer
 {
 public:
   
-  SimpleTimer(){ reset(); };
+  BasicTimer(){ reset(); };
   
   void reset()
   {

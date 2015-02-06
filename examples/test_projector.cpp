@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     sample_pts.push_back(cv::Point3_<point_3Dtype>(r1, r2, 1.0 + r3));
   }
   
-  cv_ext::SimpleTimer timer;
+  cv_ext::BasicTimer timer;
   cv_ext::PinholeCameraModel cam_model( camera_matrix, 640, 480, 1.0, dist_coeff ),
                              scaled_cam_model( camera_matrix, 640, 480, 2.0, dist_coeff );
   cv_ext::PinholeSceneProjector s_proj( cam_model );
