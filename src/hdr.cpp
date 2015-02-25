@@ -439,8 +439,9 @@ template <typename _TPixDepth>
       weights[i] /= weights_sum;
         
       // For each exposure, generate a pyramid for both images and weights
-      cv_ext::ImagePyramid img_pyr( imgs[i], pyr_max_level + 1, cv::DataType<float>::type, true );
-      cv_ext::ImagePyramid weights_pyr( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      cv_ext::ImagePyramid img_pyr, weights_pyr;
+      img_pyr.buildFromImage( imgs[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      weights_pyr.buildFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
           
       for(int l = 0; l < pyr_max_level; l++) 
       {
@@ -573,8 +574,9 @@ template <typename _TPixDepth>
       weights[i] /= weights_sum;
         
       // For each exposure, generate a pyramid for both images and weights
-      cv_ext::ImagePyramid img_pyr( imgs[i], pyr_max_level + 1, cv::DataType<cv::Vec3f>::type, true );
-      cv_ext::ImagePyramid weights_pyr( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      cv_ext::ImagePyramid img_pyr, weights_pyr;
+      img_pyr.buildFromImage( imgs[i], pyr_max_level + 1, cv::DataType<cv::Vec3f>::type, true );
+      weights_pyr.buildFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
           
       for(int l = 0; l < pyr_max_level; l++) 
       {

@@ -12,15 +12,11 @@ class ImagePyramid
 public:
   
   ImagePyramid();
-  ImagePyramid( const cv::Mat &img, int pyr_levels, int pyr_img_type, bool deep_copy = true,
-                double pyr_scale_factor = 2.0, bool gaussian_pyr = true, 
-                InterpolationType interp_type = cv_ext::INTERP_NEAREST_NEIGHBOR );
-  
   ~ImagePyramid() {};
 
-  void setImage( const cv::Mat &img, int pyr_levels, int pyr_img_type, bool deep_copy = true,
-                 double pyr_scale_factor = 2.0, bool gaussian_pyr = true, 
-                InterpolationType interp_type = cv_ext::INTERP_NEAREST_NEIGHBOR );
+  void buildFromImage( const cv::Mat &img, int pyr_levels, int pyr_img_type, bool deep_copy = true,
+                       double pyr_scale_factor = 2.0, bool gaussian_pyr = true, 
+                       InterpolationType interp_type = cv_ext::INTERP_NEAREST_NEIGHBOR );
   
   int numLevels() { return pyr_num_levels_; };
   double scaleFactor() { return pyr_scale_factor_; };

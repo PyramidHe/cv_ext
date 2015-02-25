@@ -9,16 +9,9 @@ ImagePyramid::ImagePyramid() :
   pyr_scale_factor_(0.0),
   gaussian_pyr_(true) {}
 
-ImagePyramid::ImagePyramid( const cv::Mat &img, int pyr_levels, int pyr_img_type,
-                            bool deep_copy, double pyr_scale_factor, bool gaussian_pyr, 
-                            InterpolationType interp_type )
-{
-  setImage ( img, pyr_levels, pyr_img_type, deep_copy, pyr_scale_factor, gaussian_pyr, interp_type );
-}
-
-void ImagePyramid::setImage ( const cv::Mat& img, int pyr_levels, int pyr_img_type, 
-                              bool deep_copy, double pyr_scale_factor, bool gaussian_pyr, 
-                              InterpolationType interp_type )
+void ImagePyramid::buildFromImage ( const cv::Mat& img, int pyr_levels, int pyr_img_type, 
+                                    bool deep_copy, double pyr_scale_factor, bool gaussian_pyr, 
+                                    InterpolationType interp_type )
 {
   
   if ( pyr_levels < 1 || pyr_scale_factor < 1.0 || pyr_scale_factor > 2.0 )
