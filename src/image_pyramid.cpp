@@ -22,7 +22,7 @@ void ImagePyramid::setImage ( const cv::Mat& img, int pyr_levels, int pyr_img_ty
 {
   
   if ( pyr_levels < 1 || pyr_scale_factor < 1.0 || pyr_scale_factor > 2.0 )
-    throw std::invalid_argument ( "Number of pyramid levels must be >= 0,\
+    throw std::invalid_argument ( "Number of pyramid levels must be >= 1,\
                                    pyramid scale factor must be in the range [1,2]" );
   
   pyr_num_levels_ = pyr_levels; 
