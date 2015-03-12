@@ -51,6 +51,7 @@ template < typename _Ti , typename _To  > inline
   return tensor[z0].at<_Ti> ( y0, x0 );
 };
 
+
 // template < typename _Ti , typename _To  > inline 
 //   _To bilinearInterp ( const cv::Mat &img, const _To &x, const _To &y )
 // {
@@ -79,10 +80,45 @@ template < typename _Ti , typename _To  > inline
   
   Eigen::Matrix<_To, 2, 1> x_mat, y_mat;
   
-  x_mat << 1.0f- ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) ;
-  y_mat << 1.0f- ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) ;
+  x_mat << ( _To ) 1.0 - ( x - ( _To ) x0 ) , ( x - ( _To ) x0 );
+  y_mat << ( _To ) 1.0 - ( y - ( _To ) y0 ) , ( y - ( _To ) y0 );
 
   return ( x_mat.array() * (bilienar_mat*y_mat).array() ).sum();
+};
+
+template < typename _Ti , typename _To  > inline 
+  _To tensorbilinearInterp ( const std::vector< cv::Mat > &tensor, 
+                             const _To &x, const _To &y, const _To &z, 
+                             bool cyclic_z = true )
+{
+  int x0 = floor ( double ( x ) ), y0 = floor ( double ( y ) ), z0 = floor ( double ( z ) );
+  int x1 = x0 + 1, y1 = y0 + 1, z1 = z0 + 1;
+  
+  if( cyclic_z )
+  {
+    if( z0 < 0 )
+      z0 = tensor.size() -1;
+    else
+      z0 %= tensor.size();
+    z1 %= tensor.size();
+  }
+  
+  const cv::Mat &img0 = tensor[z0], &img1 = tensor[z1];
+  Eigen::Matrix<_To, 2, 2> bilienar_mat0, bilienar_mat1;
+  bilienar_mat0 << _To ( img0.at<_Ti> ( y0, x0 ) ), _To ( img0.at<_Ti> ( y1, x0 ) ),
+                   _To ( img0.at<_Ti> ( y0, x1 ) ), _To ( img0.at<_Ti> ( y1, x1 ) );
+  bilienar_mat1 << _To ( img1.at<_Ti> ( y0, x0 ) ), _To ( img1.at<_Ti> ( y1, x0 ) ),
+                   _To ( img1.at<_Ti> ( y0, x1 ) ), _To ( img1.at<_Ti> ( y1, x1 ) );
+                   
+  Eigen::Matrix<_To, 2, 1> x_mat, y_mat, z_mat;
+  
+  x_mat << ( _To ) 1.0 - ( x - ( _To ) x0 ) , ( x - ( _To ) x0 ) ;
+  y_mat << ( _To ) 1.0 - ( y - ( _To ) y0 ) , ( y - ( _To ) y0 ) ;
+  
+  _To val0 = ( x_mat.array() * (bilienar_mat0*y_mat).array() ).sum(),
+      val1 = ( x_mat.array() * (bilienar_mat1*y_mat).array() ).sum();
+      
+  return (( _To ) 1.0 - ( z - ( _To ) z0 ) ) * val0 + ( z - ( _To ) z0 ) * val1;
 };
 
 // template < typename _Ti , typename _To  > inline 
@@ -120,8 +156,9 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
                                 const ceres::Jet<_Tj, _Nj> &x, 
                                 const ceres::Jet<_Tj, _Nj> &y )
 {
-  _Tj real_x = x.a, real_y = y.a, real_out;
-  real_out = getPix< _Ti , _Tj >( img, real_x, real_y );
+  _Tj real_x = x.a, real_y = y.a;
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = getPix< _Ti , _Tj >( img, real_x, real_y );
   
   _Tj img_derivs[2];
   
@@ -131,10 +168,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
                     getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y )) / _Tj(2.0);
   img_derivs[1] = ( getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
                     getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) )) / _Tj(2.0);
-                   
-  ceres::Jet<_Tj, _Nj> out;
-  out.a = real_out;
-  
+                    
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
   
@@ -148,8 +182,9 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
                                       const ceres::Jet<_Tj, _Nj> &z,
                                       bool cyclic_z = true )
 {
-  _Tj real_x = x.a, real_y = y.a, real_z = z.a, real_z_0, real_z_1, real_out;
-  real_out = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
+  _Tj real_x = x.a, real_y = y.a, real_z = z.a;
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
   
   _Tj tensor_derivs[3];
   
@@ -162,9 +197,6 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   tensor_derivs[2] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(1.0), cyclic_z  ) - 
                        tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(1.0), cyclic_z  )) / _Tj(2.0);
                    
-  ceres::Jet<_Tj, _Nj> out;
-  out.a = real_out;
-  
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
   
@@ -200,8 +232,9 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
                                         const ceres::Jet<_Tj, _Nj> &x, 
                                         const ceres::Jet<_Tj, _Nj> &y )
 {
-  _Tj real_x = x.a, real_y = y.a, real_out;
-  real_out = bilinearInterp< _Ti , _Tj >( img, real_x, real_y );
+  _Tj real_x = x.a, real_y = y.a;
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = bilinearInterp< _Ti , _Tj >( img, real_x, real_y );
   
   _Tj img_derivs[2];
   
@@ -209,23 +242,54 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   
   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
                    bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) /
-                   _Tj(2*IMG_DERIVS_EPS);
+                   _Tj(2.0*IMG_DERIVS_EPS);
   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
                    bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) /
-                   _Tj(2*IMG_DERIVS_EPS);
+                   _Tj(2.0*IMG_DERIVS_EPS);
 
 //   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
 //                    real_out) / _Tj(IMG_DERIVS_EPS);
 //   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
 //                    real_out) / _Tj(IMG_DERIVS_EPS);
                    
-  ceres::Jet<_Tj, _Nj> out;
-  out.a = real_out;
+
   
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
   
   return out;
+};
+
+template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
+  ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const std::vector< cv::Mat > &tensor,
+                                              const ceres::Jet<_Tj, _Nj> &x, 
+                                              const ceres::Jet<_Tj, _Nj> &y,
+                                              const ceres::Jet<_Tj, _Nj> &z,
+                                              bool cyclic_z = true )
+{
+  _Tj real_x = x.a, real_y = y.a, real_z = z.a, real_z_0, real_z_1;
+  ceres::Jet<_Tj, _Nj> out;
+  out.a = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
+  
+  _Tj tensor_derivs[3];
+  
+  // Compute the numerical derivatives in the tensor
+  
+  tensor_derivs[0] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x + _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  ) - 
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x - _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  )) / 
+                       _Tj(2.0*IMG_DERIVS_EPS);
+  tensor_derivs[1] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y + _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  ) -
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y - _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  )) / 
+                       _Tj(2.0*IMG_DERIVS_EPS);
+  tensor_derivs[2] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(IMG_DERIVS_EPS), cyclic_z  ) - 
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(IMG_DERIVS_EPS), cyclic_z  )) / 
+                       _Tj(2.0*IMG_DERIVS_EPS);
+                   
+  
+  for( int i = 0; i < _Nj; i++)
+    out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
+  
+  return out;  
 };
 
 template < typename _Ti > inline float bicubicInterp ( const cv::Mat &img, const float &x, const float &y )
