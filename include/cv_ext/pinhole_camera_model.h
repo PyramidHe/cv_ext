@@ -179,7 +179,7 @@ public:
   };
   
   /**
-   * @brief Computes the real pixel coordinates of a ideal point observed from 
+   * @brief Computes the real pixel coordinates of an ideal point observed from 
    *        the normalized (canonical) camera.
    *        Typename _T represents the data type (e.g., float, double, ...)
    * 
