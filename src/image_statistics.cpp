@@ -123,7 +123,7 @@ void ImageStatistics :: computeGradientDirections( int scale_index )
     }
   }
 
-  // cv_debug::showDebugImage( gradient_dir_img_, "Gradient directions img" );
+  // cv_debug::showImage( gradient_dir_img_, "Gradient directions img" );
   
 }
 
@@ -143,7 +143,7 @@ void ImageStatistics :: computeGradientMagnitude( int scale_index )
   //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
   cv::normalize(gradient_mag_img, gradient_mag_imgs_[scale_index], 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
   
-  // cv_debug::showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );  
+  // cv_debug::showImage( gradient_mag_img_, "Gradient magnitudes img" );
 }
 
 const cv::Mat & ImageStatistics :: getIntensitiesImage( int scale_index )
