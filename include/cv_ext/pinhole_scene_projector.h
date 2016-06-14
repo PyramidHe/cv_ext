@@ -294,7 +294,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
         int selected_idx = index_mask.at<int>(y,x);
         if( selected_idx < 0 )
           index_mask.at<int>(y,x) = i;
-        else
+        else if( scene_pts_z[i] != scene_pts_z[selected_idx] )
         {
           // Occlusion
           if( scene_pts_z[i] < scene_pts_z[selected_idx] )
