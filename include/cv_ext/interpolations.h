@@ -13,9 +13,9 @@
 static inline float cubicInterp ( const float &offset, const float &v0, const float &v1, 
                                   const float &v2, const float &v3 )
 {
-  return ( ( ( ( -7.0f * v0 + 21.0f * v1 - 21.0f * v2 + 7.0f * v3 ) * offset +
-               ( 15.0f * v0 - 36.0f * v1 + 27.0f * v2 - 6.0f * v3 ) ) * offset +
-             ( -9.0f * v0 + 9.0f * v2 ) ) * offset + ( v0 + 16.0f * v1 + v2 ) ) / 18.0f;
+  return (1.0f/18.0f) * ( ( ( ( -7.0f * v0 + 21.0f * v1 - 21.0f * v2 + 7.0f * v3 ) * offset +
+                        ( 15.0f * v0 - 36.0f * v1 + 27.0f * v2 - 6.0f * v3 ) ) * offset +
+                        ( -9.0f * v0 + 9.0f * v2 ) ) * offset + ( v0 + 16.0f * v1 + v2 ) );
 }
 
 namespace cv_ext
@@ -163,11 +163,10 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   _Tj img_derivs[2];
   
   // Compute the numerical derivatives in the image
-  
-  img_derivs[0] = ( getPix< _Ti , _Tj >( img, real_x + _Tj(1.0), real_y ) - 
-                    getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y )) / _Tj(2.0);
-  img_derivs[1] = ( getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
-                    getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) )) / _Tj(2.0);
+  img_derivs[0] = _Tj(0.5)* ( getPix< _Ti , _Tj >( img, real_x + _Tj(1.0), real_y ) -
+                              getPix< _Ti , _Tj >( img, real_x - _Tj(1.0), real_y ));
+  img_derivs[1] = _Tj(0.5)* ( getPix< _Ti , _Tj >( img, real_x, real_y + _Tj(1.0) ) -
+                              getPix< _Ti , _Tj >( img, real_x, real_y - _Tj(1.0) ));
                     
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
@@ -189,13 +188,12 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   _Tj tensor_derivs[3];
   
   // Compute the numerical derivatives in the tensor
-  
-  tensor_derivs[0] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x + _Tj(1.0), real_y, real_z, cyclic_z  ) - 
-                       tensorGetPix< _Ti , _Tj >( tensor, real_x - _Tj(1.0), real_y, real_z, cyclic_z  )) / _Tj(2.0);
-  tensor_derivs[1] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y + _Tj(1.0), real_z, cyclic_z  ) -
-                       tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y - _Tj(1.0), real_z, cyclic_z  )) / _Tj(2.0);
-  tensor_derivs[2] = ( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(1.0), cyclic_z  ) - 
-                       tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(1.0), cyclic_z  )) / _Tj(2.0);
+  tensor_derivs[0] = _Tj(0.5)*( tensorGetPix< _Ti , _Tj >( tensor, real_x + _Tj(1.0), real_y, real_z, cyclic_z  ) -
+                                tensorGetPix< _Ti , _Tj >( tensor, real_x - _Tj(1.0), real_y, real_z, cyclic_z  ));
+  tensor_derivs[1] = _Tj(0.5)*( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y + _Tj(1.0), real_z, cyclic_z  ) -
+                                tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y - _Tj(1.0), real_z, cyclic_z  ));
+  tensor_derivs[2] = _Tj(0.5)*( tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(1.0), cyclic_z  ) -
+                                tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(1.0), cyclic_z  ));
                    
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
@@ -239,13 +237,12 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   _Tj img_derivs[2];
   
   // Compute the numerical derivatives in the image
-  
   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
-                   bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) /
-                   _Tj(2.0*IMG_DERIVS_EPS);
+                   bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) *
+                   _Tj(1.0/(2.0*IMG_DERIVS_EPS));
   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
-                   bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) /
-                   _Tj(2.0*IMG_DERIVS_EPS);
+                   bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) *
+                   _Tj(1.0/(2.0*IMG_DERIVS_EPS));
 
 //   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
 //                    real_out) / _Tj(IMG_DERIVS_EPS);
@@ -274,17 +271,15 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   _Tj tensor_derivs[3];
   
   // Compute the numerical derivatives in the tensor
-  
   tensor_derivs[0] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x + _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  ) - 
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x - _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  )) / 
-                       _Tj(2.0*IMG_DERIVS_EPS);
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x - _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  )) *
+                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
   tensor_derivs[1] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y + _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  ) -
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y - _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  )) / 
-                       _Tj(2.0*IMG_DERIVS_EPS);
-  tensor_derivs[2] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(IMG_DERIVS_EPS), cyclic_z  ) - 
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(IMG_DERIVS_EPS), cyclic_z  )) / 
-                       _Tj(2.0*IMG_DERIVS_EPS);
-                   
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y - _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  )) *
+                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
+  tensor_derivs[2] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(IMG_DERIVS_EPS), cyclic_z  ) -
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(IMG_DERIVS_EPS), cyclic_z  )) *
+                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
   
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);

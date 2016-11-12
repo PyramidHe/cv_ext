@@ -9,7 +9,7 @@ endif()
 
 if(NOT DEFINED BUILD_CV_EXT_EXAMPLES)
   set(BUILD_CV_EXT_EXAMPLES "OFF")
-endif(NOT DEFINED BUILD_CV_EXT_EXAMPLES)
+endif()
 
 set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
 set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
@@ -19,7 +19,7 @@ set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
 
 find_package( OpenCV REQUIRED )
-find_package(Eigen3 REQUIRED)
+find_package( Eigen3 REQUIRED )
 
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})

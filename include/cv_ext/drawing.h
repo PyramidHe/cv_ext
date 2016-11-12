@@ -70,7 +70,7 @@ template < typename _TPoint2 > void drawCircles( cv::Mat &img, const std::vector
 * @param[in] flow The dense optical flow matrix, with one motion vector for each pixel (2 channels, type float)
 * @param[in] img Image to be used as background for the resulting optical flow image (e.g., the reference image 
 *            from which the flow has been computed). It must have the same size as flow, with one or three 
-*            channels and type char. 
+*            channels.
 * @param[in] step Sample step, in pixel (i.e, drawDenseOptFlow() will draw a motion vector each step pixel)
 * @param[in] color Motion vectors color
 * @param[in] mask If not empty, it must have the same size as flow, with one channel and type char.
@@ -79,4 +79,22 @@ template < typename _TPoint2 > void drawCircles( cv::Mat &img, const std::vector
 cv::Mat drawDenseOptFlow ( const cv::Mat &flow, const cv::Mat &img, int step,
                            cv::Scalar color = cv::Scalar( 255,255,255 ), const cv::Mat &mask = cv::Mat() );
 
+/**
+* @brief Provide an image composed by two images placed side by side (or one above the other) with depicted
+*        the matches between points computed using the input dense optical flow matrix
+*
+* @param[in] flow The dense optical flow matrix, with one motion vector for each pixel (2 channels, type float)
+* @param[in] img0 The reference image from which the flow has been computed). It must have the same size as flow, with one or three
+*            channels.
+* @param[in] img1 The second image from which the flow has been computed. It must have the same size as flow, with one or three
+*            channels.
+* @param[in] step Sample step, in pixel (i.e, drawDenseOptFlow() will draw a motion vector each step pixel)
+* @param[in] color Motion vectors color
+* @param[in] side_by_side if true, the two input images are placed side by side, one above the other otherwise.
+* @param[in] mask If not empty, it must have the same size as flow, with one channel and type char.
+*             The motion vectors are drawn only for non-zero pixels in the mask.
+*/
+cv::Mat drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img0, const cv::Mat &img1,
+                          int step, cv::Scalar color, bool side_by_side = true,
+                          const cv::Mat &mask = cv::Mat() );
 }

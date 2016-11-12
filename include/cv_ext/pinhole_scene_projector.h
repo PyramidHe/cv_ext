@@ -117,19 +117,44 @@ public:
   /**
    * @brief Projects a vector of points given the 
    *        transformation previously provided with setTransformation().
+   *        If the input flag check_occlusions is true, this function deals also with occlusions.
    *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and 
    *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
    *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
    * 
    * @param[in] scene_pts Input 3D scene points
    * @param[out] img_pts Output 2D image points
+   * @param[in] check_occlusions If true, this function will take into account the occlusions between points
    * 
-   * \note If a point is projected outside the image, or it is not possible to 
-   * project the point, its coordinates are set to (-1, -1)
+   * \note If a point is projected outside the image, or it is not possible to
+   * project the point or it is occluded, its coordinates are set to (-1, -1)
    */
   template < typename _TPoint3D, typename _TPoint2D > 
     void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
-                        std::vector< _TPoint2D > &img_pts ) const ;
+                        std::vector< _TPoint2D > &img_pts,
+                        bool check_occlusions = false ) const ;
+
+  /**
+   * @brief Projects a vector of points given the
+   *        transformation previously provided with setTransformation().
+   *        This function deals with occlusions, providing in output an occlusion mask.
+   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and
+   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and
+   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
+   *
+   * @param[in] scene_pts Input 3D scene points
+   * @param[out] img_pts Output 2D image points
+   * @param[out] occ_mask Output (binary) image mask with highlighted the current positions of
+   *                      the occlusions
+   *
+   * \note If a point is projected outside the image, or it is not possible to
+   * project the point or it is occluded, its coordinates are set to (-1, -1)
+   */
+  template < typename _TPoint3D, typename _TPoint2D >
+    void projectPoints( const std::vector< _TPoint3D > &scene_pts,
+                        std::vector< _TPoint2D > &img_pts,
+                        cv::Mat &occ_mask ) const ;
+
 
   /**
    * @brief Projects a vector of 3D segments (represented by theirs start and end points)
@@ -155,27 +180,6 @@ public:
   template < typename _TSeg3D, typename _TSeg2D > 
     void projectSegments( const std::vector< _TSeg3D > &scene_segs, 
                           std::vector< _TSeg2D > &img_segs ) const ;
-                        
-  /**
-   * @brief Projects a vector of points given the 
-   *        transformation previously provided with setTransformation().
-   *        This function deals with occlusion, providing in output an occlusion mask.
-   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and 
-   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
-   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
-   * 
-   * @param[in] scene_pts Input 3D scene points
-   * @param[out] img_pts Output 2D image points
-   * @param[out] occ_mask Output (binary) image mask with highlighted the current positions of 
-   *                      the occlusions
-   * 
-   * \note If a point is projected outside the image, or it is not possible to 
-   * project the point or it is occluded, its coordinates are set to (-1, -1)
-   */
-  template < typename _TPoint3D, typename _TPoint2D > 
-    void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
-                        std::vector< _TPoint2D > &img_pts, 
-                        cv::Mat &occ_mask ) const ;
 
   
   /**
@@ -211,6 +215,11 @@ public:
                           std::vector< _TPoint3D > &scene_pts ) const;
                         
 private:
+
+  template < typename _TPoint3D, typename _TPoint2D >
+    void projectPoints( const std::vector< _TPoint3D > &scene_pts,
+                        std::vector< _TPoint2D > &img_pts,
+                        bool check_occlusions, cv::Mat occ_mask ) const;
   
   PinholeCameraModel cam_model_;
   double r_quat_[4]; 
@@ -222,94 +231,108 @@ private:
 
 template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector:: 
   projectPoints( const std::vector< _TPoint3D > &scene_pts, 
-                 std::vector< _TPoint2D > &img_pts ) const 
-{   
-  int pts_size = scene_pts.size();
-  img_pts.clear();
-  img_pts.reserve(pts_size);
-  
-  if( cam_model_.hasDistCoeff() )
-  {    
-    #pragma omp parallel for if( parallelism_enabled_ )
-    for( int i = 0; i < pts_size; i++)
-    {
-      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
-      double proj_pt[2];
-      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt );
-      img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]));
-    }
-  }
-  else
-  {
-    #pragma omp parallel for if( parallelism_enabled_ )
-    for( int i = 0; i < pts_size; i++)
-    {
-      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
-      double proj_pt[2];
-      cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
-      img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
-    }
-  }
+                 std::vector< _TPoint2D > &img_pts,
+                 bool check_occlusions ) const
+{
+  projectPoints( scene_pts, img_pts,check_occlusions, cv::Mat() );
 }
 
 template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     projectPoints( const std::vector< _TPoint3D > &scene_pts, std::vector< _TPoint2D > &img_pts, 
                    cv::Mat &occ_mask ) const 
 {
+  occ_mask = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
+  projectPoints( scene_pts, img_pts, true, occ_mask );
+}
+
+template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
+    projectPoints( const std::vector< _TPoint3D > &scene_pts, std::vector< _TPoint2D > &img_pts,
+                   bool check_occlusions, cv::Mat occ_mask ) const
+{
   int pts_size = scene_pts.size();
   img_pts.clear();
   img_pts.reserve(pts_size);
-  
-  std::vector<double> scene_pts_z;
-  scene_pts_z.reserve(pts_size);
-    
-  if( cam_model_.hasDistCoeff() )
-  {    
-    #pragma omp parallel for if( parallelism_enabled_ )
+
+  if( check_occlusions )
+  {
+    std::vector<double> scene_pts_z;
+    scene_pts_z.reserve(pts_size);
+
+    if( cam_model_.hasDistCoeff() )
+    {
+      #pragma omp parallel for if( parallelism_enabled_ )
+      for( int i = 0; i < pts_size; i++)
+      {
+        const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+        double proj_pt[2], depth;
+        cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
+        img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
+        scene_pts_z.push_back( depth );
+      }
+    }
+    else
+    {
+      #pragma omp parallel for if( parallelism_enabled_ )
+      for( int i = 0; i < pts_size; i++)
+      {
+        const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+        double proj_pt[2], depth;
+        cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
+        img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
+        scene_pts_z.push_back( depth );
+      }
+    }
+
+    cv::Mat index_mask = cv::Mat_<int>(cam_model_.imgHeight(), cam_model_.imgWidth(), -1);
+    bool has_mask = !occ_mask.empty();
+
     for( int i = 0; i < pts_size; i++)
     {
-      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
-      double proj_pt[2], depth;
-      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
-      img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
-      scene_pts_z.push_back( depth );
+      if( img_pts[i].x >= 0 )
+      {
+        int x = round(img_pts[i].x), y = round(img_pts[i].y);
+        int selected_idx = index_mask.at<int>(y,x);
+        if( selected_idx < 0 )
+          index_mask.at<int>(y,x) = i;
+        else if( scene_pts_z[i] != scene_pts_z[selected_idx] )
+        {
+          // Occlusion
+          if( scene_pts_z[i] < scene_pts_z[selected_idx] )
+          {
+            img_pts[selected_idx] = _TPoint2D( -1, -1 );
+            index_mask.at<int>(y,x) = i;
+          }
+          else
+            img_pts[i] = _TPoint2D( -1, -1 );
+          
+          if( has_mask )
+            occ_mask.at<uchar>(y,x) = 255;
+        }
+      }
     }
   }
   else
   {
-    #pragma omp parallel for if( parallelism_enabled_ )
-    for( int i = 0; i < pts_size; i++)
+    if( cam_model_.hasDistCoeff() )
     {
-      const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
-      double proj_pt[2], depth;
-      cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
-      img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
-      scene_pts_z.push_back( depth );
-    }
-  }
-  
-
-  cv::Mat index_mask = cv::Mat_<int>(cam_model_.imgHeight(), cam_model_.imgWidth(), -1);
-  occ_mask = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
-  for( int i = 0; i < pts_size; i++)
-  {
-    if( img_pts[i].x >= 0 )
-    {
-      int x = round(img_pts[i].x), y = round(img_pts[i].y);
-      int selected_idx = index_mask.at<int>(y,x);
-      if( selected_idx < 0 )
-        index_mask.at<int>(y,x) = i;
-      else
+      #pragma omp parallel for if( parallelism_enabled_ )
+      for( int i = 0; i < pts_size; i++)
       {
-        // Occlusion
-        if( scene_pts_z[i] < scene_pts_z[selected_idx] )
-        {
-          img_pts[selected_idx] = _TPoint2D( -1, -1 );
-          index_mask.at<int>(y,x) = i;
-        }
-        else
-          img_pts[i] = _TPoint2D( -1, -1 );       
-        occ_mask.at<uchar>(y,x) = 255;
+        const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+        double proj_pt[2];
+        cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt );
+        img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]));
+      }
+    }
+    else
+    {
+      #pragma omp parallel for if( parallelism_enabled_ )
+      for( int i = 0; i < pts_size; i++)
+      {
+        const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
+        double proj_pt[2];
+        cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
+        img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
       }
     }
   }

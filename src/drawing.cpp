@@ -4,20 +4,22 @@
 #include "cv_ext/image_inspection.h"
 #include "cv_ext/types.h"
 
-template < typename _TPoint2 > void cv_ext::drawPoints(cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                       cv::Scalar color, double scale )
+using namespace cv;
+
+template < typename _TPoint2 > void cv_ext::drawPoints(Mat &img, const std::vector< _TPoint2 > &pts,
+                                                       Scalar color, double scale )
 {
   drawCircles( img, pts, 1, color, scale );
 }
 
 
 template < typename _TPoint2, typename _T  > 
-  void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _TPoint2 > &pts, 
-                                      const std::vector< _T > &normals_dirs, cv::Scalar color, 
+  void cv_ext::drawNormalsDirections( Mat &img, const std::vector< _TPoint2 > &pts,
+                                      const std::vector< _T > &normals_dirs, Scalar color,
                                       int normal_length, double scale )
 {
   float m, dx,dy;
-  cv::Point p1, p2;
+  Point p1, p2;
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
   {
@@ -33,47 +35,47 @@ template < typename _TPoint2, typename _T  >
 
     if( p1.x >= 0 && p1.y >= 0 && p2.x >= 0 && p2.y >= 0 &&
         p1.x < width && p1.y < height && p2.x < width && p2.y < height )
-      cv::line(img, p1, p2, color, 1, 8, 0);
+      line(img, p1, p2, color, 1, 8, 0);
   }
 }
 
-template <typename _TVec4> void cv_ext::drawSegments( cv::Mat &img, const std::vector< _TVec4 > &segments,
-                                                      cv::Scalar color, int tickness, double scale )
+template <typename _TVec4> void cv_ext::drawSegments( Mat &img, const std::vector< _TVec4 > &segments,
+                                                      Scalar color, int tickness, double scale )
 {
-  cv::Point2i pt0, pt1;
+  Point2i pt0, pt1;
   int seg_size = segments.size();
   scale = 1./scale;
   for(int i = 0; i < seg_size; i++)
   {
     const _TVec4 &s = segments[i];
-    pt0 = cv::Point(round(scale*s[0]),round(scale*s[1]));
-    pt1 = cv::Point(round(scale*s[2]),round(scale*s[3]));
+    pt0 = Point(round(scale*s[0]),round(scale*s[1]));
+    pt1 = Point(round(scale*s[2]),round(scale*s[3]));
 
-    cv::line(img, pt0, pt1, color, tickness);
+    line(img, pt0, pt1, color, tickness);
   }
 }
 
-// template <typename _TVec4> void cv_ext::drawSegmentsWithNormalsDirections( cv::Mat &img, cv::Mat &norm_dir_img,
+// template <typename _TVec4> void cv_ext::drawSegmentsWithNormalsDirections( Mat &img, Mat &norm_dir_img,
 //                                                                            const std::vector< _TVec4 > &segments,
-//                                                                            cv::Scalar color, double scale )
+//                                                                            Scalar color, double scale )
 // {
-//   cv::Point2i pt0, pt1;
+//   Point2i pt0, pt1;
 //   int seg_size = segments.size();
 //   scale = 1./scale;
-//   std::vector<cv::Point> line_pts;
+//   std::vector<Point> line_pts;
 //   for(int i = 0; i < seg_size; i++)
 //   {
 //     const _TVec4 &s = segments[i];
-//     pt0 = cv::Point(round(scale*s[0]),round(scale*s[1]));
-//     pt1 = cv::Point(round(scale*s[2]),round(scale*s[3]));
+//     pt0 = Point(round(scale*s[0]),round(scale*s[1]));
+//     pt1 = Point(round(scale*s[2]),round(scale*s[3]));
 // 
 //     getLinePoints( pt0, pt1, line_pts );
-//     cv::line(img, pt0, pt1, color, tickness);
+//     line(img, pt0, pt1, color, tickness);
 //   }
 // }
 
-template < typename _TPoint2 > void cv_ext::drawCircles( cv::Mat &img, const std::vector< _TPoint2 > &pts,
-                                                         int radius, cv::Scalar color, double scale )
+template < typename _TPoint2 > void cv_ext::drawCircles( Mat &img, const std::vector< _TPoint2 > &pts,
+                                                         int radius, Scalar color, double scale )
 {
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
@@ -81,40 +83,50 @@ template < typename _TPoint2 > void cv_ext::drawCircles( cv::Mat &img, const std
     const float xc = scale*pts[i].x, yc = scale*pts[i].y;
     
     if( xc >= 0 && yc >= 0 && xc <= width - 1 && yc <= height - 1)
-      cv::circle( img, cv::Point2f(round(xc),round(yc)),radius,cv::Scalar(color),-1,8 );
+      circle( img, Point2f(round(xc),round(yc)),radius,Scalar(color),-1,8 );
   }
 }
 
-cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int step, 
-                                  cv::Scalar color, const cv::Mat &mask )
+Mat cv_ext::drawDenseOptFlow( const Mat &flow, const Mat &img, int step,
+                                  Scalar color, const Mat &mask )
 {
-  if( flow.depth() != cv::DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
-      img.rows != flow.rows || img.cols != flow.cols || img.depth() != cv::DataType<uchar>::type ||
-      (img.channels() != 1 && img.channels() != 3) ||
-      (!mask.empty() && ( mask.depth() != cv::DataType<uchar>::type || mask.channels() != 1 ||
+  if( flow.depth() != DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
+      img.rows != flow.rows || img.cols != flow.cols || (img.channels() != 1 && img.channels() != 3) ||
+      (!mask.empty() && ( mask.depth() != DataType<uchar>::type || mask.channels() != 1 ||
          mask.rows != flow.rows || mask.cols != flow.cols ) ) )
-    throw std::invalid_argument("Unsopported images");
+    throw std::invalid_argument("Unsopported  or incompatible images");
  
-  cv::Mat flow_img(flow.rows, flow.cols, cv::DataType< cv::Vec< uchar, 3 > >::type );
+  Mat flow_img(flow.rows, flow.cols, DataType< Vec< uchar, 3 > >::type );
+
+  Mat tmp_img = img;
+
   if( img.channels() == 1 )
-    cv::cvtColor(img, flow_img, cv::COLOR_GRAY2BGR );
+  {
+    if( img.type() != DataType<uchar>::type )
+      img.convertTo(tmp_img, DataType< uchar >::type);
+    cvtColor(tmp_img, flow_img, COLOR_GRAY2BGR );
+  }
   else
-    img.copyTo(flow_img);
+  {
+    if( img.type() != DataType< Vec3b >::type )
+      img.convertTo(tmp_img, DataType< Vec3b >::type);
+    tmp_img.copyTo(flow_img);
+  }
   
   if( !mask.empty() )
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
       const uchar *mask_p = mask.ptr<uchar>(y);
-      const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
+      const Point2f *flow_p = flow.ptr<Point2f>(y);
       
       for(int x = 0; x < flow_img.cols; x += step, mask_p += step, flow_p += step ) 
       {
         if( *mask_p )
         {
-          const cv::Point2f &fxy = *flow_p;
-          cv::line(flow_img, cv::Point(x,y), 
-          cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
+          const Point2f &fxy = *flow_p;
+          line(flow_img, Point(x,y),
+          Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
         }
       }
     }
@@ -123,13 +135,13 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
   {
     for(int y = 0; y < flow_img.rows; y += step)
     {
-      const cv::Point2f *flow_p = flow.ptr<cv::Point2f>(y);
+      const Point2f *flow_p = flow.ptr<Point2f>(y);
       
       for(int x = 0; x < flow_img.cols; x += step, flow_p += step ) 
       {
-        const cv::Point2f &fxy = *flow_p;
-        cv::line(flow_img, cv::Point(x,y), 
-                  cv::Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
+        const Point2f &fxy = *flow_p;
+        line(flow_img, Point(x,y),
+                  Point( cvRound(x + fxy.x), cvRound(y +fxy.y) ), color);
       }
     }
   }
@@ -137,27 +149,116 @@ cv::Mat cv_ext::drawDenseOptFlow( const cv::Mat &flow, const cv::Mat &img, int s
   return flow_img;
 }
 
+Mat cv_ext::drawDenseOptFlow( const Mat &flow, const Mat &img0, const Mat &img1,
+                                  int step, Scalar color, bool side_by_side, const Mat &mask )
+{
+  if( flow.depth() != DataType<float>::type || !flow.rows || !flow.cols || flow.channels() != 2 ||
+      img0.rows != flow.rows || img0.cols != flow.cols || (img0.channels() != 1 && img0.channels() != 3) ||
+      img1.rows != flow.rows || img1.cols != flow.cols || (img1.channels() != 1 && img1.channels() != 3) ||
+      (!mask.empty() && ( mask.depth() != DataType<uchar>::type || mask.channels() != 1 ||
+         mask.rows != flow.rows || mask.cols != flow.cols ) ) )
+    throw std::invalid_argument("Unsopported or incompatible images");
+
+  Mat flow_img( (side_by_side?1:2)*img0.rows, (side_by_side?2:1)*img0.cols, DataType< Vec3b >::type );
+
+  Mat tmp_img0 = img0, tmp_img1 = img1;
+
+  if( img0.channels() == 1 )
+  {
+    if( img0.type() != DataType<uchar>::type )
+      img0.convertTo(tmp_img0, DataType< uchar >::type);
+
+    if( img1.type() != DataType<uchar>::type )
+      img1.convertTo(tmp_img1, DataType< uchar >::type);
+
+    if( side_by_side )
+    {
+      cvtColor(tmp_img0, flow_img.colRange(0,img0.cols), COLOR_GRAY2BGR );
+      cvtColor(tmp_img1, flow_img.colRange(img0.cols,2*img0.cols), COLOR_GRAY2BGR );
+    }
+    else
+    {
+      cvtColor(tmp_img0, flow_img.rowRange(0,img0.rows), COLOR_GRAY2BGR );
+      cvtColor(tmp_img1, flow_img.rowRange(img0.rows,2*img0.rows), COLOR_GRAY2BGR );
+    }
+  }
+  else
+  {
+    if( img0.type() != DataType< Vec3b >::type )
+      img0.convertTo(tmp_img0, DataType< Vec3b >::type);
+
+    if( img1.type() != DataType< Vec3b >::type )
+      img1.convertTo(tmp_img1, DataType< Vec3b >::type);
+
+    if( side_by_side )
+    {
+      tmp_img0.copyTo(flow_img.colRange(0,img0.cols));
+      tmp_img1.copyTo(flow_img.colRange(img0.cols,2*img0.cols));
+    }
+    else
+    {
+      tmp_img0.copyTo(flow_img.rowRange(0,img0.rows));
+      tmp_img1.copyTo(flow_img.rowRange(img0.rows,2*img0.rows));
+    }
+  }
+
+  if( !mask.empty() )
+  {
+    for(int y = 0; y < flow.rows; y += step)
+    {
+      const uchar *mask_p = mask.ptr<uchar>(y);
+      const Point2f *flow_p = flow.ptr<Point2f>(y);
+
+      for(int x = 0; x < flow.cols; x += step, mask_p += step, flow_p += step )
+      {
+        if( *mask_p )
+        {
+          const Point2f &fxy = *flow_p;
+          line(flow_img, Point(x,y),
+                  Point( cvRound( (side_by_side?img0.cols:0) + x + fxy.x),
+                             cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
+        }
+      }
+    }
+  }
+  else
+  {
+    for(int y = 0; y < flow.rows; y += step)
+    {
+      const Point2f *flow_p = flow.ptr<Point2f>(y);
+
+      for(int x = 0; x < flow.cols; x += step, flow_p += step )
+      {
+        const Point2f &fxy = *flow_p;
+        line(flow_img, Point(x,y),
+                  Point( cvRound( (side_by_side?img0.cols:0) + x + fxy.x),
+                             cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
+      }
+    }
+  }
+  return flow_img;
+}
 
 
 #define CV_EXT_INSTANTIATE_drawPoints(_T) \
-template void cv_ext::drawPoints(cv::Mat &img, const std::vector< _T > &pts, \
-                                 cv::Scalar color, double scale );
+template void cv_ext::drawPoints(Mat &img, const std::vector< _T > &pts, \
+                                 Scalar color, double scale );
 
 #define CV_EXT_INSTANTIATE_drawNormalsDirections(_T) \
-template void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
-                                             const std::vector< float > &normals_dirs, cv::Scalar color, \
+template void cv_ext::drawNormalsDirections( Mat &img, const std::vector< _T > &pts, \
+                                             const std::vector< float > &normals_dirs, Scalar color, \
                                              int normal_length, double scale ); \
-template void cv_ext::drawNormalsDirections( cv::Mat &img, const std::vector< _T > &pts, \
-                                             const std::vector< double > &normals_dirs, cv::Scalar color, \
+template void cv_ext::drawNormalsDirections( Mat &img, const std::vector< _T > &pts, \
+                                             const std::vector< double > &normals_dirs, Scalar color, \
                                              int normal_length, double scale );
                                          
 #define CV_EXT_INSTANTIATE_drawSegments(_T) \
-template void cv_ext::drawSegments( cv::Mat &img, const std::vector< _T > &segments, \
-                                    cv::Scalar color, int tickness, double scale );
+template void cv_ext::drawSegments( Mat &img, const std::vector< _T > &segments, \
+                                    Scalar color, int tickness, double scale );
                         
 #define CV_EXT_INSTANTIATE_drawCircles(_T) \
-template void cv_ext::drawCircles( cv::Mat &img, const std::vector< _T > &pts, \
-                                   int radius, cv::Scalar color, double scale );
+template void cv_ext::drawCircles( Mat &img, const std::vector< _T > &pts, \
+                                   int radius, Scalar color, double scale );
                                    
 CV_EXT_INSTANTIATE( drawPoints, CV_EXT_2D_POINT_TYPES );
 CV_EXT_INSTANTIATE( drawNormalsDirections, CV_EXT_2D_POINT_TYPES );
