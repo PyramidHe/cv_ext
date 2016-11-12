@@ -5,6 +5,45 @@
 
 namespace cv_ext
 {
+enum SpecialKeys
+{
+  KEY_SPACE = 32,
+  KEY_ENTER = 10,
+  KEY_BS = 65288,
+  KEY_CANC = 65535,
+  KEY_ESCAPE = 27,
+  KEY_UP = 65362,
+  KEY_DOWN = 65364,
+  KEY_RIGHT = 65363,
+  KEY_LEFT = 65361,
+  KEY_PAGE_UP = 65365,
+  KEY_PAGE_DOWN = 65366,
+  KEY_F1 = 65470,
+  KEY_F2 = 65471,
+  KEY_F3 = 65472,
+  KEY_F4 = 65473,
+  KEY_F5 = 65474,
+  KEY_F6 = 65475,
+  KEY_F7 = 65476,
+  KEY_F8 = 65477,
+  KEY_F9 = 65478,
+  KEY_F10 = 65479,
+  KEY_F11 = 65480,
+  KEY_F12 = 65481,
+  KEY_HOME = 65360,
+  KEY_END = 65367
+};
+
+/**
+* @brief Waits for a pressed key, same as cv::waitKey() but fixed
+*
+* @param[in] delay Delay in milliseconds. 0 is the special value that means "forever"
+*
+* @returns The code of the pressed key (e.g., an ascii character or a special character,
+*          see SpecialKeys= or -1 if no key was pressed before the specified time had elapsed.
+*/
+int waitKey( int delay = 0 );
+
 /**
 * @brief Simple image viewer
 * 
