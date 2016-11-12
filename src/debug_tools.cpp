@@ -5,6 +5,11 @@
 
 #include <pcl/visualization/cloud_viewer.h>
 
+int cv_ext::waitKey( int delay )
+{
+  return cv::waitKey()&0xFFFF;
+}
+
 void cv_ext::showImage( const cv::Mat &img, const std::string &win_name, 
                         bool normalize, int sleep )
 {
