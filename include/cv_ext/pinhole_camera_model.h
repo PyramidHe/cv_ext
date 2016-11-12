@@ -98,7 +98,150 @@ public:
         dist_k5_ = tmp_dist_coeff(7,0);      
     }
   }
-  
+
+
+  /**
+   * @brief Equality operator is typically implemented in terms of operator==:
+   *
+   * @param[in] l A PinholeCameraModel object
+   * @param[in] r Another PinholeCameraModel object
+   */
+  friend bool operator==(const PinholeCameraModel& l, const PinholeCameraModel& r)
+  {
+    if( l.orig_img_width_ != r.orig_img_width_ ||
+        l.orig_img_height_ != r.orig_img_height_ ||
+        l.img_width_ != r.img_width_ ||
+        l.img_height_ != r.img_height_ ||
+        l.size_scale_factor_  != r.size_scale_factor_ ||
+        l.has_dist_coeff_ != r.has_dist_coeff_ ||
+        l.orig_fx_ != r.orig_fx_ ||
+        l.orig_fy_ != r.orig_fy_ ||
+        l.orig_cx_ != r.orig_cx_ ||
+        l.orig_cy_ != r.orig_cy_ ||
+        l.fx_ != r.fx_ ||
+        l.fy_ != r.fy_ ||
+        l.cx_ != r.cx_ ||
+        l.cy_ != r.cy_ ||
+        l.inv_fx_ != r.inv_fx_ ||
+        l.inv_fy_ != r.inv_fy_ ||
+        l.dist_px_ != r.dist_px_ ||
+        l.dist_py_ != r.dist_py_ ||
+        l.dist_k0_ != r.dist_k0_ ||
+        l.dist_k1_ != r.dist_k1_ ||
+        l.dist_k2_ != r.dist_k2_ ||
+        l.dist_k3_ != r.dist_k3_ ||
+        l.dist_k4_ != r.dist_k4_ ||
+        l.dist_k5_ != r.dist_k5_ ||
+        l.term_epsilon_ != r.term_epsilon_ )
+      return false;
+    else
+      return true;
+  }
+
+  /**
+   * @brief Inequality operator is typically implemented in terms of operator==:
+   *
+   * @param[in] l A PinholeCameraModel object
+   * @param[in] r Another PinholeCameraModel object
+   */
+  friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); }
+
+  /**
+   * @brief Read all the PinholeCameraModel object members from a YAML file
+   *
+   * @param[in] filename The filename: the file extension should be "yml" or "yaml",
+   *                     otherwise the extension is automatically added
+   */
+  inline void readFromFile( std::string filename )
+  {
+    int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
+    std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
+    std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
+
+    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") )
+      filename += ".yml";
+
+    cv::FileStorage fs(filename, cv::FileStorage::READ);
+
+    fs["img_width"]>>orig_img_width_;
+    fs["img_height"]>>orig_img_height_;
+    fs["size_scale_factor"]>>size_scale_factor_;
+
+    fs["fx"]>>orig_fx_;
+    fs["fy"]>>orig_fy_;
+    fs["cx"]>>orig_cx_;
+    fs["cy"]>>orig_cy_;
+
+    setSizeScaleFactor( size_scale_factor_ );
+
+    int has_dist_coeff;
+    fs["has_dist_coeff"]>>has_dist_coeff;
+    has_dist_coeff_ = (has_dist_coeff != 0);
+
+    if(has_dist_coeff_)
+    {
+      fs["dist_px"]>>dist_px_;
+      fs["dist_py"]>>dist_py_;
+      fs["dist_k0"]>>dist_k0_;
+      fs["dist_k1"]>>dist_k1_;
+      fs["dist_k2"]>>dist_k2_;
+      fs["dist_k3"]>>dist_k3_;
+      fs["dist_k4"]>>dist_k4_;
+      fs["dist_k5"]>>dist_k5_;
+    }
+
+    fs["term_epsilon"]>>term_epsilon_;
+
+    fs.release();
+  };
+
+  /**
+   * @brief Write all the PinholeCameraModel object members to a YAML file
+   *
+   * @param[in] filename The filename: the file extension should be "yml" or "yaml",
+   *                     otherwise the extension is automatically added
+   */
+  inline void writeToFile( std::string filename )
+  {
+    int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
+    std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
+    std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
+
+    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") )
+      filename += ".yml";
+
+    cv::FileStorage fs(filename, cv::FileStorage::WRITE);
+
+    fs<<"img_width"<<orig_img_width_;
+    fs<<"img_height"<<orig_img_height_;
+    fs<<"size_scale_factor"<<size_scale_factor_;
+
+    fs<<"fx"<<orig_fx_;
+    fs<<"fy"<<orig_fy_;
+    fs<<"cx"<<orig_cx_;
+    fs<<"cy"<<orig_cy_;
+
+    setSizeScaleFactor( size_scale_factor_ );
+
+    fs<<"has_dist_coeff"<<((has_dist_coeff_)?1:0);
+
+    if(has_dist_coeff_)
+    {
+      fs<<"dist_px"<<dist_px_;
+      fs<<"dist_py"<<dist_py_;
+      fs<<"dist_k0"<<dist_k0_;
+      fs<<"dist_k1"<<dist_k1_;
+      fs<<"dist_k2"<<dist_k2_;
+      fs<<"dist_k3"<<dist_k3_;
+      fs<<"dist_k4"<<dist_k4_;
+      fs<<"dist_k5"<<dist_k5_;
+    }
+
+    fs<<"term_epsilon"<<term_epsilon_;
+
+    fs.release();
+  };
+
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };
 
