@@ -3,9 +3,9 @@ project( cv_ext )
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
-if(NOT DEFINED CMAKE_BUILD_TYPE)
+if ("${CMAKE_BUILD_TYPE}" STREQUAL "")
   set(CMAKE_BUILD_TYPE "Release")
-endif(NOT DEFINED CMAKE_BUILD_TYPE) 
+endif()
 
 if(NOT DEFINED BUILD_CV_EXT_EXAMPLES)
   set(BUILD_CV_EXT_EXAMPLES "OFF")
