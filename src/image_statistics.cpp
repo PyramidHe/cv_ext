@@ -94,8 +94,6 @@ void ImageStatistics :: computeEigenMagnitude( int scale_index )
   cv::magnitude(lamda1_mat, lamda2_mat, eigen_mag_imgs_[scale_index]);
   cv::normalize(eigen_mag_imgs_[scale_index], eigen_mag_imgs_[scale_index], 
                 1e-8, 1.0, cv::NORM_MINMAX);  
-  
-  // cv_debug::showDebugImage( eigen_mag_img_, "Eigen magnitudes img" );
 }
 
 void ImageStatistics :: computeGradientDirections( int scale_index )
@@ -122,9 +120,6 @@ void ImageStatistics :: computeGradientDirections( int scale_index )
         *dir_p = M_PI/2;
     }
   }
-
-  // cv_debug::showDebugImage( gradient_dir_img_, "Gradient directions img" );
-  
 }
 
 void ImageStatistics :: computeGradientMagnitude( int scale_index )
@@ -142,8 +137,6 @@ void ImageStatistics :: computeGradientMagnitude( int scale_index )
   // WARNING
   //cv::pow(gradient_mag_img,1.5,gradient_mag_img);
   cv::normalize(gradient_mag_img, gradient_mag_imgs_[scale_index], 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
-  
-  // cv_debug::showDebugImage( gradient_mag_img_, "Gradient magnitudes img" );  
 }
 
 const cv::Mat & ImageStatistics :: getIntensitiesImage( int scale_index )
