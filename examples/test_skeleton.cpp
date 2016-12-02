@@ -1,7 +1,6 @@
 #include <opencv2/opencv.hpp>
 
-#include "cv_ext/image_skeleton.h"
-#include "cv_ext/timer.h"
+#include "cv_ext/cv_ext.h"
 
 void plotGraph( cv::Mat &img, std::vector<cv::Point2f> &nodes, 
                               std::vector< std::vector<int> > &edges,
@@ -56,7 +55,7 @@ int main(int argc, char** argv)
   cv::imshow("voronoi",graph);
   cv::imshow("voronoi2X",graph2X);
   
-  while(cv::waitKey() != 27);
+  while(cv_ext::waitKeyboard() != 27);
   
   return 0;
 }

@@ -109,7 +109,7 @@ int main ( int argc, char**argv )
     cv_ext::showImage ( hdr,"OpenCV Merge Mertens" );
 #endif
    
-    while( cv::waitKey() != 27 ) ;
+    while( cv_ext::waitKeyboard() != 27 ) ;
     images = gl_images;
   }
   

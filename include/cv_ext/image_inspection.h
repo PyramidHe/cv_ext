@@ -7,7 +7,7 @@
 #include <boost/concept_check.hpp>
 #include <cv_ext/interpolations.h>
 
-// TODO Complete doxygen docs, remove IntegralImage2 ??
+
 namespace cv_ext
 {
 /**
@@ -21,230 +21,231 @@ namespace cv_ext
  */  
 void getLinePoints( const cv::Point &p0, const cv::Point &p1, std::vector<cv::Point> &line_pts );
 
-/** 
- * @brief Calculates the integral of a single channel image, along the direction specified in input.
- *        Typenames _Tin and _Tout represent the input and output image pixel depths, respectively 
- *        (e.g., _Tin can be uchar, float, double, ..., see CV_EXT_PIXEL_DEPTH_TYPES in cv_ext/types.h, 
+/**
+ * @brief Object that represents a "directional" integral image of a single channel input image,
+ *        along a specified direction (orientation) d, where d should be [-M_PI/2, M_PI/2).
+ *        In a directional integral an image each pixel (x,y) represents the sum of all previous pixel
+ *        of the line with direction d the pixel (x,y) belongs to.
+ *        This object can be used to quickly compute the sum of values in segments of given direction
+ * .
+ *        Typenames _Tin and _Tout represent the input image and integral image pixel depths, respectively
+ *        (e.g., _Tin can be uchar, float, double, ..., see CV_EXT_PIXEL_DEPTH_TYPES in cv_ext/types.h,
  *               _Tout can be uint32_t, uint64_t, float or double )
- * 
- * @param[in] src_img Input, source image
- * @param[out] int_img Output, integral image
- * @param[in] direction Direction used to compute the inegral image (it should be [-M_PI/2, M_PI/2), but
- *                      a normalization is performed internally)
- * 
- * \note The integral image is computed following a line computed using the
- * bresenham algorithm, see getLinePoints() function
  */
-template < typename _Tin, typename _Tout> 
-  void computeIntagralImage( const cv::Mat& src_img, cv::Mat& int_img, double direction = 0 );
-
-  
-template <typename _Tin > class IntegralImage
+template <typename _Tin, typename _Tout> class DirectionalIntegralImage
 {
 public:
+
+ /**
+  * @brief Constructor that internally builds the directional integral image with size (width+1, hight+1),
+  *        where (width, hight) the size of the input image.
+  *
+  * @param[in] src_img Input, source image
+  * @param[in] direction Direction (in image reference frame) used to compute the inegral image
+  *                      (it should be [-M_PI/2, M_PI/2), but a normalization is performed internally)
+  *
+  * \note The integral image is computed following a line computed using the
+  * bresenham algorithm, see getLinePoints() function
+  */
+  DirectionalIntegralImage( const cv::Mat& src_img, double direction = 0 );
+  ~DirectionalIntegralImage(){};
   
-  IntegralImage( const cv::Mat& src_img, double direction = 0 );
-  ~IntegralImage(){};
-  
-  const cv::Mat &img(){ return int_img_; };
-  double direction() { return direction_; };
-  
-  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment ) const;
-  template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
-                                                            const _TPoint2D &p1 ) const;
-  template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
-                                                     const _T &p1_x, const _T &p1_y ) const;
-  
-  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment, 
-                                                         int &len  ) const;
-  template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
-                                                            const _TPoint2D &p1,
-                                                            int &len ) const;
-  template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
-                                                     const _T &p1_x, const _T &p1_y,
-                                                     int &len ) const;
+ /**
+  * @brief Provides the direction associated with the directional integral image
+  */
+  double direction() const { return direction_; };
+
+ /**
+  * @brief Provides the line points offsets to be used to compute the summations
+  *
+  * @param[out] line_pts Output line points
+  */
+  void getLinePattern( std::vector<cv::Point> &pattern ) const;
+
+ /**
+  * @brief Return true if the line pattern used to compute the summations mainly traverses the x axis,
+  *        otherwise it mainly traverses the x axis
+  *
+  * If true, the direction is in [-M_PI/, M_PI/4), otherwise the direction is outside this interval.
+  */
+  bool isXMajor() const{ return x_major_; };
+
+ /**
+  * @brief Return the sum of values in a segment (along a specific direction, see direction())
+  *        computed using the directional integral image.
+  *
+  * @param[in] p0 Segment first point
+  * @param[in] p1 Segment second point
+  *
+  * One of the two points (the one with the smaller x or y coordinate, it depends on direction, see isXMajor())
+  * will be prometed as segment starting point. The end point will be computed as a sort of "nearest neighbour" of the
+  * other points along a specific direction (see direction())
+  *
+  * The template type _TPoint2D represents the point coordinates type (e.g., cv::Point2i ).
+  * It should have x and y fields.
+  * \note Floating point coordinates will be converted to integer by truncation
+  */
+  template < typename _TPoint2D > inline _Tout getSegmentSum( _TPoint2D &p0, _TPoint2D &p1 ) const;
+
+ /**
+  * @brief Return the sum of values in a segment (along a specific direction, see direction())
+  *        computed using the directional integral image.
+  *
+  * @param[in] line_seg Four components vector, containing the coordinates (x0,y0) of the first segment point
+  *                     followed by the coordinates (x1,y1) of the second segment point
+  *
+  * One of the two points (the one with the smaller x or y coordinate, it depends on direction, see isXMajor())
+  * will be prometed as segment starting point. The end point will be computed as a sort of "nearest neighbour" of the
+  * other points along a specific direction (see direction())
+  *
+  * The template type _TVec4 represents the 4D vector type (e.g., cv::Vec4i ).
+  * It should have the operator [].
+  * \note Floating point coordinates will be converted to integer by truncation
+  */
+  template < typename _TVec4 > inline _Tout getSegmentSum( const _TVec4 &line_seg ) const;
+
+ /**
+  * @brief Return the sum of values in a segment (along a specific direction, see direction())
+  *        computed using the directional integral image.
+  *
+  * @param[in] p0_x X coordinate of the first segment point
+  * @param[in] p0_y Y coordinate of the first segment point
+  * @param[in] p1_x X coordinate of the second segment point
+  * @param[in] p1_y Y coordinate of the second segment point
+  *
+  * One of the two points (the one with the smaller x or y coordinate, it depends on direction, see isXMajor())
+  * will be prometed as segment starting point. The end point will be computed as a sort of "nearest neighbour" of the
+  * other points along a specific direction (see direction())
+  *
+  * The template type _T represents the coordinates type (e.g., uint32_t ).
+  * \note Floating point coordinates will be converted to integer by truncation
+  */
+  template < typename _T > inline _Tout getSegmentSum( _T p0_x, _T p0_y, _T p1_x, _T p1_y ) const;
+
+ /**
+  * @brief Return the sum of values in a segment (along a specific direction, see direction())
+  *        computed using the directional integral image.
+  *
+  * @param[in] p0 Segment start segment point
+  * @param[in] len Segment length
+  *
+  * The end point will be computed along a specific direction (see direction())
+  *
+  * The template type _TPoint2D represents the point coordinates type (e.g., cv::Point2i ).
+  * It should have x and y fields.
+  * \note Floating point coordinates will be converted to integer by truncation
+  */
+  template < typename _TPoint2D > inline _Tout getSegmentSum( _TPoint2D p0, int len ) const;
+
+ /**
+  * @brief Return the sum of values in a segment (along a specific direction, see direction())
+  *        computed using the directional integral image.
+  *
+  * @param[in] p0_x X coordinate of the start segment point
+  * @param[in] p0_y Y coordinate of the start segment point
+  * @param[in] len Segment length
+  *
+  * The end point will be computed along a specific direction (see direction())
+  *
+  * The template type _T represents the coordinates type (e.g., uint32_t ).
+  * \note Floating point coordinates will be converted to integer by truncation
+  */
+  template < typename _T > inline _Tout getSegmentSum( _T p0_x, _T p0_y, int len ) const;
+
 private:
+
+  //! Core function used to compoute the directional integral image
+  void computeIntegralImage( const cv::Mat& src_img );
+
+  //! The directional integral image
   cv::Mat int_img_;
+  //! Input image size
   int w_, h_;
+  //! Offset used for image look-up
+  int offset_x_, offset_y_;
+  //! Direction (in image reference frame) used to compute the inegral image
   double direction_;
+  //! True if the line pattern used to compute the summations mainly traverses the x axis
   bool x_major_;
+  //! The line points offset to be used to compute the summations
+  std::vector<cv::Point> line_pattern_;
+  //! Look-up table used to quickly retrive the x or y coordinates of the segments' second point
   std::vector<int> lut_;
 };
 
 // Some implementations
-template < typename _Tin > template < typename _TVec4 > inline 
-  double IntegralImage<_Tin>::getLineSum( const _TVec4 &line_segment ) const
-{
-  int len;
-  return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3], len );
-}
 
-template < typename _Tin > template < typename _TPoint2D > inline 
-  double IntegralImage<_Tin>::getLineSum( const _TPoint2D &p0, const _TPoint2D &p1 ) const
+template < typename _Tin, typename _Tout > template < typename _TPoint2D > inline
+  _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _TPoint2D &p0, _TPoint2D &p1 ) const
 {
-  int len;
-  return getLineSum( p0.x, p0.y, p1.x, p1.y, len );
-}
+  return getSegmentSum( p0.x, p0.y, p1.x, p1.y );
+};
 
-template < typename _Tin > template < typename _T > inline 
-  double IntegralImage<_Tin>::getLineSum( const _T &p0_x, const _T &p0_y,
-                                          const _T &p1_x, const _T &p1_y ) const
+template < typename _Tin, typename _Tout > template < typename _TVec4 > inline
+  _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( const _TVec4 &line_seg ) const
 {
-  int len;
-  return getLineSum( p0_x, p0_y, p1_x, p1_y, len );
-}
+  return getSegmentSum( line_seg[0], line_seg[1], line_seg[2], line_seg[3] );
+};
 
-template < typename _Tin > template < typename _TVec4 > inline 
-  double IntegralImage<_Tin>::getLineSum( const _TVec4 &line_segment, int &len ) const
+template < typename _Tin, typename _Tout > template < typename _T > inline
+  _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _T p0_x, _T p0_y, _T p1_x, _T p1_y ) const
 {
-  return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3], len );
-}
-
-template < typename _Tin > template < typename _TPoint2D > inline 
-  double IntegralImage<_Tin>::getLineSum( const _TPoint2D &p0, const _TPoint2D &p1, int &len ) const
-{
-  return getLineSum( p0.x, p0.y, p1.x, p1.y, len );
-}
-
-template < typename _Tin > template < typename _T > inline 
-  double IntegralImage<_Tin>::getLineSum( const _T &p0_x, const _T &p0_y,
-                                          const _T &p1_x, const _T &p1_y,
-                                          int &len ) const
-{
-  _T len_x = p1_x > p0_x ? p1_x - p0_x : p0_x - p1_x,
-     len_y = p1_y > p0_y ? p1_y - p0_y : p0_y - p1_y;;
-  
-  len = round( len_x>len_y ? len_x : len_y ) + 1;
-  int h_len = len>>1, odd;
-  if(len%2) odd = 1; else odd = 0;
-
-  cv::Point c = cv::Point((p0_x + p1_x)/2, (p0_y + p1_y)/2);
-  
   if( x_major_ )
   {
-    cv::Point p0, p1;
-    p0.x = c.x - h_len  - odd;  p1.x = c.x + h_len;
-
-    if( p0.x >= 0 && p1.x >= 0 && p0.x < w_ && p1.x < w_ )
+    if( p1_x > p0_x )
     {
-      int dy0 = lut_[p0.x] - lut_[c.x] , dy1 = lut_[p1.x] - lut_[c.x];
-
-      p0.y = c.y + dy0;
-      p1.y = c.y + dy1;
-
-      if( p0.y >= 0 && p1.y >= 0 && p0.y < h_ && p1.y < h_ )
-      {
-        return int_img_.at<double> ( p1.y, p1.x ) - int_img_.at<double> ( p0.y, p0.x);         
-      }
+      p0_y += offset_y_;
+      p1_x++;
+      p1_y = p0_y + lut_[p1_x] - lut_[p0_x];
+      return int_img_.at<_Tout> ( p1_y, p1_x ) - int_img_.at<_Tout> ( p0_y, p0_x);
+    }
+    else
+    {
+      p1_y += offset_y_;
+      p0_x++;
+      p0_y = p1_y + lut_[p0_x] - lut_[p1_x];
+      return int_img_.at<_Tout> ( p0_y, p0_x) - int_img_.at<_Tout> ( p1_y, p1_x );
     }
   }
   else
   {
-    cv::Point p0, p1;
-    if( direction_ > 0 )
+    if( p1_y > p0_y )
     {
-      p0.y = c.y - h_len  - odd;  p1.y = c.y + h_len;
+      p0_x += offset_x_;
+      p1_y++;
+      p1_x = p0_x + lut_[p1_y] - lut_[p0_y];
+      return int_img_.at<_Tout> ( p1_y, p1_x ) - int_img_.at<_Tout> ( p0_y, p0_x);
     }
     else
     {
-      p0.y = c.y + h_len  + odd;  p1.y = c.y - h_len;
-    }
-
-    if( p0.y >= 0 && p1.y >= 0 && p0.y < h_ && p1.y < h_ )
-    {
-      int dx0 = lut_[p0.y] - lut_[c.y], dx1 = lut_[p1.y] - lut_[c.y];
-     
-      p0.x = c.x + dx0;
-      p1.x = c.x + dx1;
-
-      if( p0.x >= 0 && p1.x >= 0 && p0.x < w_ && p1.x < w_ )
-      {
-        return int_img_.at<double> ( p1.y, p1.x ) - int_img_.at<double> ( p0.y, p0.x);
-      }
+      p1_x += offset_x_;
+      p0_y++;
+      p0_x = p1_x + lut_[p0_y] - lut_[p1_y];
+      return int_img_.at<_Tout> ( p0_y, p0_x) - int_img_.at<_Tout> ( p1_y, p1_x );
     }
   }
-  return std::numeric_limits< double >::max();
 }
 
-template <typename _Tin> class IntegralImage2
+template < typename _Tin, typename _Tout > template < typename _TPoint2D > inline
+  _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _TPoint2D p0, int len ) const
 {
-public:
-  
-  IntegralImage2( const cv::Mat& src_img, double direction = 0 );
-  
-  const cv::Mat &img(){ return int_img_; };
-  double direction() { return direction_; };
-  
-  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment ) const
-  {
-    int len;
-    return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3], len );
-  };
-  template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
-                                                            const _TPoint2D &p1 ) const
-  {
-    int len;
-    return getLineSum( p0.x, p0.y, p1.x, p1.y, len );
-  };
-
-  template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
-                                                     const _T &p1_x, const _T &p1_y ) const
-  {
-    int len;
-    return getLineSum( p0_x, p0_y, p1_x, p1_y, len );    
-  }
-  template < typename _TVec4 > inline double getLineSum( const _TVec4 &line_segment, int len ) const
-  {
-    return getLineSum( line_segment[0], line_segment[1], line_segment[2], line_segment[3], len );
-  };
-  template < typename _TPoint2D > inline double getLineSum( const _TPoint2D &p0, 
-                                                            const _TPoint2D &p1, int len ) const
-  {
-    return getLineSum( p0.x, p0.y, p1.x, p1.y, len );
-  };
-  
-  template < typename _T > inline double getLineSum( const _T &p0_x, const _T &p0_y,
-                                                     const _T &p1_x, const _T &p1_y, 
-                                                     int len ) const
-  {
-    _T len_x = p1_x > p0_x ? p1_x - p0_x : p0_x - p1_x,
-       len_y = p1_y > p0_y ? p1_y - p0_y : p0_y - p1_y;
-    
-    len = round( len_x>len_y ? len_x : len_y ) + 1;
-    int h_len = len/2, odd;
-    
-    cv::Point_<_T> c = cv::Point_<_T>((p0_x + p1_x)/2, (p0_y + p1_y)/2);
-    if(len%2) odd = 1; else odd = 0;
-    
-    cv::Point_<_T> int_c( round( c.x*cos_d_ - c.y*sin_d_), 
-                          round( c.x*sin_d_ + c.y*cos_d_ ) );
-
-    int_c -= offset_;
-    
-    cv::Point_<_T> p0, p1;
-    p0.x = int_c.x - _T(h_len) - _T(odd);  p1.x = int_c.x + _T(h_len);
-    p0.y = p1.y = int_c.y;
-    
-    if( p0.x >= 0 && p1.x >= 0 && p0.x < w_ && p1.x < w_ && p0.y >= 0 && p0.y < h_ )
-    {
-      double val0 = int_img_.at<double> ( p0.y, p0.x),
-             val1 = int_img_.at<double> ( p1.y, p1.x );
-             
-      if( val0 != -1 && val1 != -1 )
-        return val1 - val0;
-    }
-    return std::numeric_limits< double >::max();
-  };
-  
-private:
-  
-  void computeIntagral( const cv::Mat& src_img );
-  
-  cv::Mat int_img_;
-  double direction_;
-  int w_, h_;
-  cv::Point offset_;
-  double cos_d_, sin_d_;
+  return getSegmentSum( p0.x, p0.y, len );
 };
 
+template < typename _Tin, typename _Tout > template < typename _T > inline
+  _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _T p0_x, _T p0_y, int len ) const
+{
+  if( x_major_ )
+  {
+    p0_y += offset_y_;
+    _T p1_x = p0_x + len, p1_y = p0_y + lut_[p1_x] - lut_[p0_x];
+    return int_img_.at<_Tout> ( p1_y, p1_x ) - int_img_.at<_Tout> ( p0_y, p0_x);
+  }
+  else
+  {
+    p0_x += offset_x_;
+    _T p1_y = p0_y + len, p1_x = p0_x+ lut_[p1_y] - lut_[p0_y];
+    return int_img_.at<_Tout> ( p1_y, p1_x ) - int_img_.at<_Tout> ( p0_y, p0_x);
+  }
+}
 }

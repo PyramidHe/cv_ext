@@ -2,6 +2,9 @@
 
 #include <opencv2/opencv.hpp>
 #include <Eigen/Geometry>
+#include <limits.h>
+#include <cstdlib>
+
 
 namespace cv_ext
 {
@@ -42,7 +45,27 @@ enum SpecialKeys
 * @returns The code of the pressed key (e.g., an ascii character or a special character,
 *          see SpecialKeys= or -1 if no key was pressed before the specified time had elapsed.
 */
-int waitKey( int delay = 0 );
+int waitKeyboard( int delay = 0 );
+
+/**
+* @brief Provides a random RGB color.
+*
+* @returns A 3D random vector representing the 3 color components.
+*/
+cv::Vec3b randRGBColor();
+
+/**
+* @brief Map an unisigned value into an RGB color, creating a "rainbow like" color gradient
+*        from blue (smallest value) to red (biggest value)
+*
+* @param[in] val The value to be mapped
+* @param[in] max_val The maximum allowed value. All values gratest than max_val will
+*                    be mapped to the same color as max_val
+*
+* @returns A 3D vector representing the 3 color components, in the BGR color format used by opencv
+*/
+cv::Vec3b map2RGB( uint32_t val, uint32_t max_val );
+
 
 /**
 * @brief Simple image viewer

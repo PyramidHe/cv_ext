@@ -8,6 +8,14 @@
 
 #include "cv_ext/conversions.h"
 
+/**
+ * TODO
+ *
+ * - Optimize checks in point plausibility (e.g.   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) ||
+ *   img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) ))
+ *
+ */
+
 namespace cv_ext
 {
 /**
