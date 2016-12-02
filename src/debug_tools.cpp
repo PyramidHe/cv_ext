@@ -5,9 +5,54 @@
 
 #include <pcl/visualization/cloud_viewer.h>
 
-int cv_ext::waitKey( int delay )
+int cv_ext::waitKeyboard( int delay )
 {
   return cv::waitKey()&0xFFFF;
+}
+
+cv::Vec3b cv_ext::randRGBColor()
+{
+  return cv::Vec3b(rand()%255, rand()%255, rand()%255);
+}
+
+cv::Vec3b cv_ext::map2RGB( uint32_t val, uint32_t max_val )
+{
+  // We take here inspiration from the HSV to RGB color conversion
+  cv::Vec3b out;
+  double h = double(val)/max_val;
+  if( h >= 1.0 ) h = 0.99999999;
+  h *= 4.0;
+  uint32_t i = h;
+  double f = h - i;
+  double q = (1.0 - f);
+  double t = f;
+
+  switch(i)
+  {
+    case 0:
+        out[0] = 255;
+        out[1] = 255*t;
+        out[2] = 0;
+        break;
+    case 1:
+        out[0] = 255*q;
+        out[1] = 255;
+        out[2] = 0;
+        break;
+    case 2:
+        out[0] = 0;
+        out[1] = 255;
+        out[2] = 255*t;
+        break;
+    case 3:
+    default:
+        out[0] = 0;
+        out[1] = 255*q;
+        out[2] = 255;
+        break;
+  }
+
+  return out;
 }
 
 void cv_ext::showImage( const cv::Mat &img, const std::string &win_name, 
@@ -29,9 +74,9 @@ void cv_ext::showImage( const cv::Mat &img, const std::string &win_name,
     cv::imshow(win_name,img);
 
   if( sleep )
-    cv::waitKey(sleep);
+    cv_ext::waitKeyboard(sleep);
   else
-    while ( cv::waitKey() != 27);
+    while ( cv_ext::waitKeyboard() != 27);
 }
 
 
