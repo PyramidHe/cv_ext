@@ -7,7 +7,7 @@
 
 int cv_ext::waitKeyboard( int delay )
 {
-  return cv::waitKey()&0xFFFF;
+  return cv::waitKey( delay )&0xFFFF;
 }
 
 cv::Vec3b cv_ext::randRGBColor()
