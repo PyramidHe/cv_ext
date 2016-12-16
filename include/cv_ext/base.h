@@ -4,10 +4,39 @@
 
 namespace cv_ext
 {
+
+/**
+ * @brief Simple but efficient function to round a positive real value to nearest integer value
+ *
+ * @param[in] val The value to be rounded, it should be >= 0
+ * @return The rounded value
+ *
+ * \note For negative input values, the returned results will be wrong
+ */
+template < typename _T > inline int roundPositive ( _T val )
+{
+  return ((int)(val + 0.5f));
+};
+
+/**
+ * @brief Simple but efficient function to round a negative real value to nearest integer value
+ *
+ * @param[in] val The value to be rounded, it should be <= 0
+ * @return The rounded value
+ *
+ * \note For positive input values, the returned results will be wrong
+ */
+template < typename _T > inline int roundNegative ( _T val )
+{
+  return ((int)(val - 0.5f));
+};
+
+inline int roundNegative(float x){ return ((int)(x + 0.5f));};
+
 /**
  * @brief Normalize a general input angle between -M_PI and M_PI
  *
- * @param ang The input angle
+ * @param[in] ang The input angle
  * @return The normalized angle, [ -M_PI, M_PI )
  */
 template < typename _T > inline _T normalizeAngle ( _T ang )
@@ -29,7 +58,7 @@ template < typename _T > inline _T normalizeAngle ( _T ang )
 /**
  * @brief Provide the L2-norm of a 2D point
  *
- * @param pt The input point
+ * @param[in] pt The input point
  * @return The L2-norm
  * 
  * The template type _TPoint2D represents a 2D point (e.g., cv::Point2d ). 
@@ -46,7 +75,7 @@ double norm2D(const _TPoint2D& pt)
 /**
  * @brief Provide the L2-norm of a 3D point
  *
- * @param pt The input point
+ * @param[in] pt The input point
  * @return The L2-norm
  * 
  * The template type _TPoint3D represents a 3D point (e.g., cv::Point3d ). 
