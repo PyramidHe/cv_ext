@@ -9,7 +9,7 @@ using namespace cv;
 template < typename _TPoint2 > void cv_ext::drawPoints(Mat &img, const std::vector< _TPoint2 > &pts,
                                                        Scalar color, double scale )
 {
-  drawCircles( img, pts, 1, color, scale );
+  drawCircles( img, pts, 0, color, scale );
 }
 
 
@@ -28,13 +28,13 @@ template < typename _TPoint2, typename _T  >
     dx = normal_length*cos(normals_dirs[i]);
     dy = normal_length*sin(normals_dirs[i]);
     
-    p1.x = round(scale*xc-dx/2);
-    p1.y = round(scale*yc-dy/2);
-    p2.x = round(scale*xc+dx/2);
-    p2.y = round(scale*yc+dy/2);
+    p1.x = cvRound(scale*xc-dx/2);
+    p1.y = cvRound(scale*yc-dy/2);
+    p2.x = cvRound(scale*xc+dx/2);
+    p2.y = cvRound(scale*yc+dy/2);
 
-    if( p1.x >= 0 && p1.y >= 0 && p2.x >= 0 && p2.y >= 0 &&
-        p1.x < width && p1.y < height && p2.x < width && p2.y < height )
+    if ( unsigned(p1.x) < unsigned(width) && unsigned(p1.y) < unsigned(height) &&
+         unsigned(p2.x) < unsigned(width) && unsigned(p2.y) < unsigned(height) )
       line(img, p1, p2, color, 1, 8, 0);
   }
 }
@@ -48,8 +48,8 @@ template <typename _TVec4> void cv_ext::drawSegments( Mat &img, const std::vecto
   for(int i = 0; i < seg_size; i++)
   {
     const _TVec4 &s = segments[i];
-    pt0 = Point(round(scale*s[0]),round(scale*s[1]));
-    pt1 = Point(round(scale*s[2]),round(scale*s[3]));
+    pt0 = Point(cvRound(scale*s[0]),cvRound(scale*s[1]));
+    pt1 = Point(cvRound(scale*s[2]),cvRound(scale*s[3]));
 
     line(img, pt0, pt1, color, tickness);
   }
@@ -66,8 +66,8 @@ template <typename _TVec4> void cv_ext::drawSegments( Mat &img, const std::vecto
 //   for(int i = 0; i < seg_size; i++)
 //   {
 //     const _TVec4 &s = segments[i];
-//     pt0 = Point(round(scale*s[0]),round(scale*s[1]));
-//     pt1 = Point(round(scale*s[2]),round(scale*s[3]));
+//     pt0 = Point(cvRound(scale*s[0]),cvRound(scale*s[1]));
+//     pt1 = Point(cvRound(scale*s[2]),cvRound(scale*s[3]));
 // 
 //     getLinePoints( pt0, pt1, line_pts );
 //     line(img, pt0, pt1, color, tickness);
@@ -80,10 +80,9 @@ template < typename _TPoint2 > void cv_ext::drawCircles( Mat &img, const std::ve
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
   {
-    const float xc = scale*pts[i].x, yc = scale*pts[i].y;
-    
-    if( xc >= 0 && yc >= 0 && xc <= width - 1 && yc <= height - 1)
-      circle( img, Point2f(round(xc),round(yc)),radius,Scalar(color),-1,8 );
+    int xc = cvRound(scale*pts[i].x), yc = cvRound(scale*pts[i].y);
+    if ( unsigned(xc) < unsigned(width) && unsigned(yc) < unsigned(height) )
+      circle( img, Point(cvRound(xc),cvRound(yc)),radius,Scalar(color),-1,8 );
   }
 }
 
@@ -216,7 +215,7 @@ Mat cv_ext::drawDenseOptFlow( const Mat &flow, const Mat &img0, const Mat &img1,
           const Point2f &fxy = *flow_p;
           line(flow_img, Point(x,y),
                   Point( cvRound( (side_by_side?img0.cols:0) + x + fxy.x),
-                             cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
+                         cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
         }
       }
     }
@@ -232,7 +231,7 @@ Mat cv_ext::drawDenseOptFlow( const Mat &flow, const Mat &img0, const Mat &img1,
         const Point2f &fxy = *flow_p;
         line(flow_img, Point(x,y),
                   Point( cvRound( (side_by_side?img0.cols:0) + x + fxy.x),
-                             cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
+                         cvRound( (side_by_side?0:img0.rows) + y +fxy.y) ), color);
       }
     }
   }

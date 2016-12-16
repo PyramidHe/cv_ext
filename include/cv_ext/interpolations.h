@@ -4,6 +4,8 @@
 #include <opencv2/opencv.hpp>
 #include <ceres/jet.h>
 
+#include <cv_ext/base.h>
+
 /* TODO
  *
  * IMPORTNAT: Check derivatives computation
@@ -28,7 +30,7 @@ static const double IMG_DERIVS_EPS = 1.0e-3;
 template < typename _Ti , typename _To  > inline 
   _To getPix ( const cv::Mat &img, const _To &x, const _To &y )
 {
-  int x0 = round ( double ( x ) ), y0 = round ( double ( y ) );
+  int x0 = roundPositive( x ), y0 = roundPositive( y );
   return img.at<_Ti> ( y0, x0 );
 };
 
@@ -37,9 +39,9 @@ template < typename _Ti , typename _To  > inline
                      const _To &x, const _To &y, const _To &z, 
                      bool cyclic_z = true )
 {
-  int x0 = round ( double ( x ) ), 
-      y0 = round ( double ( y ) ),
-      z0 = round ( double ( z ) );
+  int x0 = roundPositive( x ),
+      y0 = roundPositive( y ),
+      z0 = cvRound( double ( z ) ); // z could be negative, so use opencv cvRound() function
       
   if( cyclic_z )
   {
@@ -234,15 +236,13 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> out;
   out.a = bilinearInterp< _Ti , _Tj >( img, real_x, real_y );
   
-  _Tj img_derivs[2];
+  _Tj img_derivs[2], idt = _Tj(1.0/(2.0*IMG_DERIVS_EPS));
   
   // Compute the numerical derivatives in the image
-  img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
-                   bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) *
-                   _Tj(1.0/(2.0*IMG_DERIVS_EPS));
+  img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) -
+                   bilinearInterp< _Ti , _Tj >( img, real_x - _Tj(IMG_DERIVS_EPS), real_y )) * idt;
   img_derivs[1] = (bilinearInterp< _Ti , _Tj >( img, real_x, real_y + _Tj(IMG_DERIVS_EPS) ) -
-                   bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) *
-                   _Tj(1.0/(2.0*IMG_DERIVS_EPS));
+                   bilinearInterp< _Ti , _Tj >( img, real_x, real_y - _Tj(IMG_DERIVS_EPS) )) * idt;
 
 //   img_derivs[0] = (bilinearInterp< _Ti , _Tj >( img, real_x + _Tj(IMG_DERIVS_EPS), real_y ) - 
 //                    real_out) / _Tj(IMG_DERIVS_EPS);
@@ -268,19 +268,16 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> out;
   out.a = tensorGetPix< _Ti , _Tj >( tensor, real_x, real_y, real_z, cyclic_z );
   
-  _Tj tensor_derivs[3];
+  _Tj tensor_derivs[3], idt = _Tj(1.0/(2.0*IMG_DERIVS_EPS));
   
   // Compute the numerical derivatives in the tensor
   tensor_derivs[0] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x + _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  ) - 
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x - _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  )) *
-                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x - _Tj(IMG_DERIVS_EPS), real_y, real_z, cyclic_z  )) * idt;
   tensor_derivs[1] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y + _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  ) -
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y - _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  )) *
-                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y - _Tj(IMG_DERIVS_EPS), real_z, cyclic_z  )) * idt;
   tensor_derivs[2] = ( tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z + _Tj(IMG_DERIVS_EPS), cyclic_z  ) -
-                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(IMG_DERIVS_EPS), cyclic_z  )) *
-                       _Tj(1.0/(2.0*IMG_DERIVS_EPS));
-  
+                       tensorbilinearInterp< _Ti , _Tj >( tensor, real_x, real_y, real_z - _Tj(IMG_DERIVS_EPS), cyclic_z  )) * idt;
+
   for( int i = 0; i < _Nj; i++)
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
   
