@@ -11,8 +11,10 @@
 /**
  * TODO
  *
- * - Optimize checks in point plausibility (e.g.   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) ||
+ * - Specialize something in order to improve the "inside image" control,  i.e.
+ *   optimize checks in point plausibility (e.g.   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) ||
  *   img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) ))
+ * - Change std::abs() to something more efficient
  *
  */
 
