@@ -57,8 +57,8 @@ public:
    *                              the scaled image has 1/4 pixels of the original).
    * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
    *                       of the camera: it could be a 4 to 8 by 1 matrix
-   * @param[in] termination_epsilon; The desired accuracy used in the termination criteria,
-   *                                 e.g., in the point normalization
+   * @param[in] termination_epsilon The desired accuracy used in the termination criteria,
+   *                                e.g., in the point normalization
    * 
    */
    PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
