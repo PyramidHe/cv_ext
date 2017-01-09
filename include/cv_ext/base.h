@@ -31,6 +31,24 @@ template < typename _T > inline int roundNegative ( _T val )
   return ((int)(val - 0.5f));
 };
 
+/**
+ * @brief BUG Returns an approximation ot the arc tangent of x
+ *
+ * @param[in] x Value whose arc tangent is computed.
+ * @return Principal arc tangent of x (approximatred)
+ *
+ * This is a fast arctan approximation taken from the paper:
+ *
+ * Rajan, S. Sichun Wang Inkol, R. Joyal, A., "Efficient approximations for the arctangent function", May 2006
+ *
+ * The code comes from the webpage: http://nghiaho.com/?p=997
+ */
+// inline double fastAtan( double x )
+// {
+//   // 0.78539816339744830962 =~ M_PI/4
+//   return 0.7853 * x - x * ( fabs(x) - 1) * (0.2447 + 0.0663*fabs(x) );
+// }
+
 inline int roundNegative(float x){ return ((int)(x + 0.5f));};
 
 /**
