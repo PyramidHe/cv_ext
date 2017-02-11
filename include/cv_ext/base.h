@@ -49,7 +49,6 @@ template < typename _T > inline int roundNegative ( _T val )
 //   return 0.7853 * x - x * ( fabs(x) - 1) * (0.2447 + 0.0663*fabs(x) );
 // }
 
-inline int roundNegative(float x){ return ((int)(x + 0.5f));};
 
 /**
  * @brief Normalize a general input angle between -M_PI and M_PI
