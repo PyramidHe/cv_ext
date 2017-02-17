@@ -3,7 +3,7 @@
 
 #include "cv_ext/image_skeleton.h"
 
-static void shrinkIntersections( cv::Mat &skeleton, cv::Mat &dst )
+static void shrinkIntersections( const cv::Mat &skeleton, cv::Mat &dst )
 {
   cv::Mat mask = cv::Mat::zeros(skeleton.size(), cv::DataType<uchar>::type);//skeleton.clone();
   dst = skeleton.clone();
@@ -85,7 +85,8 @@ static void shrinkIntersections( cv::Mat &skeleton, cv::Mat &dst )
   
   for( int y = 1; y < skeleton.rows - 1; y++)
   {
-    uchar *s_p = skeleton.ptr<uchar>(y);
+    // WARNING Unused s_p pointer
+    const uchar *s_p = skeleton.ptr<uchar>(y);
     uchar *m_p = mask.ptr<uchar>(y);
     uchar *d_p = dst.ptr<uchar>(y);
     s_p++;
@@ -117,6 +118,7 @@ static void shrinkIntersections( cv::Mat &skeleton, cv::Mat &dst )
     }
   } 
 }
+
 static void findNeighborNodes( int src_node_idx, int x, int y, cv::Mat &mask, cv::Mat &index_mat,
                                std::vector<cv::Point2f> &nodes, 
                                std::vector< std::vector<int> > &edges )
@@ -158,12 +160,15 @@ static void findNeighborNodes( int src_node_idx, int x, int y, cv::Mat &mask, cv
         findNeighborNodes(src_node_idx, tx, ty, mask, index_mat, nodes, edges);
 }
 
-void cv_ext::morphThinning( cv::Mat &src, cv::Mat &dst, bool binarize, uchar thresh )
+void cv_ext::morphThinning( const cv::Mat& src, cv::Mat& dst, bool binarize, uchar thresh )
 {
   if( src.depth() != cv::DataType<uchar>::type || src.channels() != 1 ||
     !src.rows || !src.cols )
     throw std::invalid_argument("Unsopported input image");
   
+  if( &src == &dst )
+    throw std::invalid_argument("Unsopported in-place call: using input image as destination image: ");
+
   cv::Mat bin_img;
   
   if( binarize )
@@ -248,9 +253,9 @@ void cv_ext::morphThinning( cv::Mat &src, cv::Mat &dst, bool binarize, uchar thr
 }
 
 
-void cv_ext::graphExtraction( cv::Mat &skeleton, std::vector<cv::Point2f> &nodes, 
-                                    std::vector< std::vector<int> > &edges, 
-                                    bool find_leafs, int min_dist )
+void cv_ext::graphExtraction( const cv::Mat &skeleton, std::vector<cv::Point2f> &nodes,
+                              std::vector< std::vector<int> > &edges,
+                              bool find_leafs, int min_dist )
 {
   if( skeleton.depth() != cv::DataType<uchar>::type || skeleton.channels() != 1 ||
     !skeleton.rows || !skeleton.cols )
