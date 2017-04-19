@@ -44,7 +44,7 @@ namespace cv_ext
     cv::Rodrigues(tmp_r_vec, r_mat );
   }
   
-  template <typename _T> inline void exp2RotMat( const cv::Mat &r_vec, 
+  template <typename _T> inline void exp2RotMat( const cv::Mat &r_vec,
                                                 Eigen::Matrix<_T, 3, 3> &r_mat )
   {
     if( r_vec.rows < 3 )
@@ -55,7 +55,7 @@ namespace cv_ext
     openCv2Eigen<_T, 3, 3>( tmp_r_mat, r_mat );
   }
 
-  template <typename _T> inline void exp2RotMat( const cv::Vec<_T, 3> &r_vec, 
+  template <typename _T> inline void exp2RotMat( const cv::Vec<_T, 3> &r_vec,
                                                 Eigen::Matrix<_T, 3, 3> &r_mat)
   {
     cv::Mat_<_T>tmp_r_vec(r_vec), tmp_r_mat;
@@ -82,7 +82,7 @@ namespace cv_ext
     r_vec[0] = tmp_r_vec(0); r_vec[1] = tmp_r_vec(1); r_vec[2] = tmp_r_vec(2);
   }
   
-  template <typename _T> inline void rotMat2Exp( const Eigen::Matrix<_T, 3, 3> &r_mat, 
+  template <typename _T> inline void rotMat2Exp( const Eigen::Matrix<_T, 3, 3> &r_mat,
                                                 cv::Mat &r_vec )
   {
     cv::Mat_<_T> tmp_r_mat;
@@ -90,7 +90,7 @@ namespace cv_ext
     cv::Rodrigues(tmp_r_mat, r_vec );
   }
   
-  template <typename _T> inline void rotMat2Exp( const Eigen::Matrix<_T, 3, 3> &r_mat, 
+  template <typename _T> inline void rotMat2Exp( const Eigen::Matrix<_T, 3, 3> &r_mat,
                                                 cv::Vec<_T, 3> &r_vec )
   {
     cv::Mat_<_T> tmp_r_vec;
@@ -99,7 +99,7 @@ namespace cv_ext
   }
   
   template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, 
-                                                   const cv::Mat &t_vec, 
+                                                   const cv::Mat &t_vec,
                                                    cv::Mat &g_mat )
   {
     if( r_vec.rows < 3 || t_vec.rows < 3)
@@ -116,15 +116,15 @@ namespace cv_ext
   }
 
   template <typename _T> inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, 
-                                                   const cv::Vec<_T, 3> &t_vec, 
+                                                   const cv::Vec<_T, 3> &t_vec,
                                                    cv::Mat &g_mat )
   {
     cv::Mat_<_T> tmp_r_vec(r_vec), tmp_t_vec(t_vec);
     exp2TransfMat<_T>( tmp_r_vec, tmp_t_vec, g_mat );
   }
   
-  template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, 
-                                                   const cv::Mat &t_vec, 
+  template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec,
+                                                   const cv::Mat &t_vec,
                                                    Eigen::Matrix<_T, 4, 4> &g_mat )
   {
     if(r_vec.rows < 3 || t_vec.rows < 3 )
@@ -139,8 +139,8 @@ namespace cv_ext
              0,          0,          0,          1;
   }
 
-  template <typename _T> inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, 
-                                                   const cv::Vec<_T, 3> &t_vec, 
+  template <typename _T> inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec,
+                                                   const cv::Vec<_T, 3> &t_vec,
                                                    Eigen::Matrix<_T, 4, 4> &g_mat )
   {
     cv::Mat_<_T>tmp_r_vec(r_vec), tmp_t_vec(t_vec);
@@ -164,7 +164,7 @@ namespace cv_ext
   }
   
   template <typename _T> inline void transfMat2Exp( const cv::Mat &g_mat, 
-                                                   cv::Vec<_T, 3> &r_vec, 
+                                                   cv::Vec<_T, 3> &r_vec,
                                                    cv::Vec<_T, 3> &t_vec )
   {
     if( g_mat.rows < 4 || g_mat.cols < 4)
@@ -176,7 +176,7 @@ namespace cv_ext
     t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
   }  
 
-  template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat, 
+  template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat,
                                                    cv::Mat &r_vec, cv::Mat &t_vec )
   {
     cv::Mat_< _T > r_mat = (cv::Mat_< _T >(3, 3) 
@@ -188,8 +188,8 @@ namespace cv_ext
     t_vec = (cv::Mat_< _T >(3, 1)<<g_mat(0,3), g_mat(1,3), g_mat(2,3));
   }
   
-  template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat, 
-                                                   cv::Vec<_T, 3> &r_vec, 
+  template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat,
+                                                   cv::Vec<_T, 3> &r_vec,
                                                    cv::Vec<_T, 3> &t_vec )
   {
     cv::Mat_<_T> tmp_r_vec, tmp_t_vec;
