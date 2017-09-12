@@ -168,7 +168,8 @@ public:
     std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
     std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
 
-    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") )
+    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
+        ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
       filename += ".yml";
 
     cv::FileStorage fs(filename, cv::FileStorage::READ);
@@ -217,7 +218,8 @@ public:
     std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
     std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
 
-    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") )
+    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
+        ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
       filename += ".yml";
 
     cv::FileStorage fs(filename, cv::FileStorage::WRITE);
