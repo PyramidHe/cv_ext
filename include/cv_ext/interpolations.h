@@ -5,6 +5,7 @@
 #include <ceres/jet.h>
 
 #include <cv_ext/base.h>
+#include <cv_ext/image_tensor.h>
 
 /* TODO
  *
@@ -35,7 +36,7 @@ template < typename _Ti , typename _To  > inline
 };
 
 template < typename _Ti , typename _To  > inline 
-  _To tensorGetPix ( const std::vector< cv::Mat > &tensor, 
+  _To tensorGetPix ( const ImageTensor &tensor, 
                      const _To &x, const _To &y, const _To &z, 
                      bool cyclic_z = true )
 {
@@ -46,9 +47,9 @@ template < typename _Ti , typename _To  > inline
   if( cyclic_z )
   {
     if( z0 < 0 )
-      z0 = tensor.size() -1;
+      z0 = tensor.depth() -1;
     else
-      z0 %= tensor.size();
+      z0 %= tensor.depth();
   }
   return tensor[z0].at<_Ti> ( y0, x0 );
 };
@@ -89,7 +90,7 @@ template < typename _Ti , typename _To  > inline
 };
 
 template < typename _Ti , typename _To  > inline 
-  _To tensorbilinearInterp ( const std::vector< cv::Mat > &tensor, 
+  _To tensorbilinearInterp ( const ImageTensor &tensor, 
                              const _To &x, const _To &y, const _To &z, 
                              bool cyclic_z = true )
 {
@@ -99,10 +100,10 @@ template < typename _Ti , typename _To  > inline
   if( cyclic_z )
   {
     if( z0 < 0 )
-      z0 = tensor.size() -1;
+      z0 = tensor.depth() -1;
     else
-      z0 %= tensor.size();
-    z1 %= tensor.size();
+      z0 %= tensor.depth();
+    z1 %= tensor.depth();
   }
   
   const cv::Mat &img0 = tensor[z0], &img1 = tensor[z1];
@@ -129,10 +130,10 @@ template < typename _Ti , typename _To  > inline
 //                              bool cyclic_z = true )
 // {
 //   int z0 = floor ( double ( z ) ), z1 = z0 + 1;
-//   if( cyclic_z && z1 >= tensor.size() )
+//   if( cyclic_z && z1 >= tensor.depth() )
 //   {
-//     z0 %= tensor.size() - 1;
-//     z1 %= tensor.size() - 1;
+//     z0 %= tensor.depth() - 1;
+//     z1 %= tensor.depth() - 1;
 //   }
 //   // BUG Devi usare mod()
 //   z1 = z0 + 1;
@@ -177,7 +178,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
 };
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
-  ceres::Jet<_Tj, _Nj> tensorGetPix ( const std::vector< cv::Mat > &tensor,
+  ceres::Jet<_Tj, _Nj> tensorGetPix ( const ImageTensor &tensor,
                                       const ceres::Jet<_Tj, _Nj> &x, 
                                       const ceres::Jet<_Tj, _Nj> &y,
                                       const ceres::Jet<_Tj, _Nj> &z,
@@ -258,7 +259,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
 };
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
-  ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const std::vector< cv::Mat > &tensor,
+  ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const ImageTensor &tensor,
                                               const ceres::Jet<_Tj, _Nj> &x, 
                                               const ceres::Jet<_Tj, _Nj> &y,
                                               const ceres::Jet<_Tj, _Nj> &z,

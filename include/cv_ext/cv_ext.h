@@ -7,6 +7,7 @@
 #include "cv_ext/image_inspection.h"
 #include "cv_ext/image_skeleton.h"
 #include "cv_ext/image_statistics.h"
+#include "cv_ext/image_tensor.h"
 #include "cv_ext/interpolations.h"
 #include "cv_ext/hdr.h"
 #include "cv_ext/base.h"
