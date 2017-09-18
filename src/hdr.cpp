@@ -440,8 +440,8 @@ template <typename _TPixDepth>
         
       // For each exposure, generate a pyramid for both images and weights
       cv_ext::ImagePyramid img_pyr, weights_pyr;
-      img_pyr.buildGuassianPyrFromImage( imgs[i], pyr_max_level + 1, cv::DataType<float>::type, true );
-      weights_pyr.buildGuassianPyrFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      img_pyr.buildGaussianPyrFromImage( imgs[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      weights_pyr.buildGaussianPyrFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
           
       for(int l = 0; l < pyr_max_level; l++) 
       {
@@ -575,8 +575,8 @@ template <typename _TPixDepth>
         
       // For each exposure, generate a pyramid for both images and weights
       cv_ext::ImagePyramid img_pyr, weights_pyr;
-      img_pyr.buildGuassianPyrFromImage( imgs[i], pyr_max_level + 1, cv::DataType<cv::Vec3f>::type, true );
-      weights_pyr.buildGuassianPyrFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
+      img_pyr.buildGaussianPyrFromImage( imgs[i], pyr_max_level + 1, cv::DataType<cv::Vec3f>::type, true );
+      weights_pyr.buildGaussianPyrFromImage( weights[i], pyr_max_level + 1, cv::DataType<float>::type, true );
           
       for(int l = 0; l < pyr_max_level; l++) 
       {

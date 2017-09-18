@@ -12,7 +12,7 @@ ImagePyramid::ImagePyramid() :
   gaussian_pyr_(true),
   interp_type_(cv_ext::INTERP_NEAREST_NEIGHBOR){}
 
-void ImagePyramid::buildGuassianPyrFromImage( const Mat &img, int pyr_num_levels, 
+void ImagePyramid::buildGaussianPyrFromImage( const Mat &img, int pyr_num_levels, 
                                               int pyr_img_type, bool deep_copy )
 {
   if( pyr_num_levels < 1 )

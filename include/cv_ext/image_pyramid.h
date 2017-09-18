@@ -36,7 +36,7 @@ public:
    * \note The pyramid is not precomputed, each level is computed on demand. If you want to pre-compute the whole image,
    * use precomputeAllLevels()
    */  
-  void buildGuassianPyrFromImage( const cv::Mat &img, int pyr_num_levels, 
+  void buildGaussianPyrFromImage( const cv::Mat &img, int pyr_num_levels, 
                                   int pyr_img_type = -1, bool deep_copy = true );
 
   /**
