@@ -10,7 +10,7 @@ namespace cv_ext
 /**
  * @brief ImagePyramid is an utility class used to produce a gaussian or a general image pyramid 
  *        from an input image
- */  
+ */
 class ImagePyramid
 {
 public:

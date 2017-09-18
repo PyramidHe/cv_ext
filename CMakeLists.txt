@@ -11,12 +11,12 @@ if(NOT DEFINED BUILD_CV_EXT_EXAMPLES)
   set(BUILD_CV_EXT_EXAMPLES "OFF")
 endif()
 
-set(STD_FLAGS_DEBUG "-Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
-set(STD_FLAGS_RELEASE "-Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=nocona -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
+# set(STD_FLAGS_DEBUG "-std=c++11 -Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
+# set(STD_FLAGS_RELEASE "-std=c++11 -Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=native -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
 
 find_package(OpenMP 3.0 REQUIRED)
-set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS}")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS}")
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11 -march=native")
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -march=native -O3")
 
 find_package( OpenCV REQUIRED )
 find_package( Eigen3 REQUIRED )
