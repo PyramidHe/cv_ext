@@ -84,7 +84,8 @@ PCL_XYZ_POINT_TYPES
 namespace cv_ext
 {
     
-enum MemoryAlignment{ MEM_ALIGN_NONE = 0, MEM_ALIGN_16 = 16, MEM_ALIGN_32 = 32 };
+enum MemoryAlignment{ MEM_ALIGN_NONE = 0, MEM_ALIGN_16 = 16, MEM_ALIGN_32 = 32, MEM_ALIGN_64 = 64, 
+                      MEM_ALIGN_128 = 128, MEM_ALIGN_256 = 256, MEM_ALIGN_512 = 512 };
 enum CoordinateAxis { COORDINATE_X_AXIS, COORDINATE_Y_AXIS, COORDINATE_Z_AXIS };
 enum InterpolationType { INTERP_NEAREST_NEIGHBOR, INTERP_BILINEAR, INTERP_BICUBIC };
 enum WeightFunctionType { TRIANGLE_WEIGHT, GAUSSIAN_WEIGHT };
