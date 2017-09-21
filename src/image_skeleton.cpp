@@ -139,7 +139,7 @@ static void findNeighborNodes( int src_node_idx, int x, int y, cv::Mat &mask, cv
         {
           bool add_neighbor = true;
           std::vector<int> &neighbors = edges[src_node_idx];
-          for( int i = 0; i < neighbors.size(); i++)
+          for( int i = 0; i < int(neighbors.size()); i++)
             if(neighbors[i] == neighbor_idx)
               add_neighbor = false;
 
@@ -357,7 +357,7 @@ void cv_ext::graphExtraction( const cv::Mat &skeleton, std::vector<cv::Point2f> 
     }
   }
 
-  for( int i = 0; i < nodes.size(); i++)
+  for( int i = 0; i < int(nodes.size()); i++)
   {
     nodes[i].x /= n_nodes[i];
     nodes[i].y /= n_nodes[i];
@@ -368,7 +368,7 @@ void cv_ext::graphExtraction( const cv::Mat &skeleton, std::vector<cv::Point2f> 
   edges.clear();
   edges.resize(nodes.size());
     
-  for( int i = 0; i < nodes.size(); i++)
+  for( int i = 0; i < int(nodes.size()); i++)
   {
     int x = cvRound(nodes[i].x), y = cvRound(nodes[i].y);
     findNeighborNodes(i, x, y, mask, index_mat, nodes, edges);

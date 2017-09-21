@@ -16,7 +16,7 @@ namespace cv_ext
 template < typename _T > inline int roundPositive ( _T val )
 {
   return ((int)(val + 0.5f));
-};
+}
 
 /**
  * @brief Simple but efficient function to round a negative real value to nearest integer value
@@ -29,7 +29,7 @@ template < typename _T > inline int roundPositive ( _T val )
 template < typename _T > inline int roundNegative ( _T val )
 {
   return ((int)(val - 0.5f));
-};
+}
 
 /**
  * @brief BUG Returns an approximation ot the arc tangent of x

@@ -452,4 +452,4 @@ template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSce
   }  
 }
 
-};
+}

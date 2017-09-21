@@ -132,7 +132,7 @@ template < typename _Tin, typename _Tout>
       // Index of the last pattern element that lies inside the image
       int last_i = -1;
 
-      for( int i = 0; i < line_pattern_.size() - 1; i++ )
+      for( int i = 0; i < int(line_pattern_.size()) - 1; i++ )
       {
         Point &p = line_pattern_[i];
         int &x = p.x, y = p.y + iy;
@@ -187,7 +187,7 @@ template < typename _Tin, typename _Tout>
       // Index of the last pattern element that lies inside the image
       int last_i = -1;
 
-      for( int i = 0; i < line_pattern_.size() - 1; i++ )
+      for( int i = 0; i < int(line_pattern_.size()) - 1; i++ )
       {
         Point &p = line_pattern_[i];
         int x = p.x + ix, y = p.y;
@@ -222,4 +222,4 @@ template class cv_ext::DirectionalIntegralImage< _T, uint64_t >; \
 template class cv_ext::DirectionalIntegralImage< _T, float >; \
 template class cv_ext::DirectionalIntegralImage< _T, double >;
 
-CV_EXT_INSTANTIATE( DirectionalIntegralImage, CV_EXT_PIXEL_DEPTH_TYPES );
+CV_EXT_INSTANTIATE( DirectionalIntegralImage, CV_EXT_PIXEL_DEPTH_TYPES )

@@ -98,7 +98,7 @@ void HDR<_TPixDepth>::checkData ( const std::vector<cv::Mat> &imgs, const std::v
     throw std::invalid_argument ( "Unsupported image: only grey level or RGB images are supported and with same \
                                    type as the one in the template paramater (uchar or ushort)" );
 
-  for ( int i = 0 ; i < imgs.size() ; i++ )
+  for ( int i = 0 ; i < int(imgs.size()); i++ )
   {
     if ( imgs[i].size() != imgs[0].size() || imgs[i].type() != imgs[0].type() || exp_times[i] <= 0 )
       throw std::invalid_argument ( "Input images should have the same type an size and the exposure \
@@ -116,7 +116,7 @@ void HDR<_TPixDepth>::checkData ( const std::vector<cv::Mat> &imgs ) const
     throw std::invalid_argument ( "Unsupported image: only grey level or RGB images are supported and with same \
                                    type as the one in the template paramater (uchar or ushort)" );
 
-  for ( int i = 0 ; i < imgs.size() ; i++ )
+  for ( int i = 0 ; i < int(imgs.size()) ; i++ )
   {
     if ( imgs[i].size() != imgs[0].size() || imgs[i].type() != imgs[0].type())
       throw std::invalid_argument ( "Input images should have the same type an size" );
@@ -133,7 +133,7 @@ template <typename _TPixDepth> DebevecHDR<_TPixDepth>::DebevecHDR()
 
 template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const std::vector<double> &responses )
 {
-  if ( responses.size() != this->pix_levels_ || gl_weights_.size() != this->pix_levels_ )
+  if ( int(responses.size()) != this->pix_levels_ || int(gl_weights_.size()) != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong responses size (it must be equal to \
                                   the number of possible pixel values)" );
 
@@ -146,7 +146,7 @@ template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const
 
 template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( const std::vector<double> &weights )
 {
-  if ( weights.size() != this->pix_levels_ )
+  if ( int(weights.size()) != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong weights size (it must be equal to \
                                    the number of possible pixel values)" );
 
@@ -159,7 +159,7 @@ template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( const s
 
 template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const std::vector<cv::Vec3d> &responses )
 {
-  if ( responses.size() != this->pix_levels_ || gl_weights_.size() != this->pix_levels_ )
+  if ( int(responses.size()) != this->pix_levels_ || int(gl_weights_.size()) != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong responses size (it must be equal to \
                                   the number of possible pixel values)" );
 
@@ -172,7 +172,7 @@ template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setResponses ( const
 
 template <typename _TPixDepth> void DebevecHDR<_TPixDepth>::setWeights ( const std::vector<cv::Vec3d> &weights )
 {
-  if ( weights.size() != this->pix_levels_ )
+  if ( int(weights.size()) != this->pix_levels_ )
     throw std::invalid_argument ( "Wrong weights size (it must be equal to \
                                    the number of possible pixel values)" );
 
@@ -216,7 +216,7 @@ template <typename _TPixDepth>
   void DebevecHDR<_TPixDepth>::merge ( const std::vector<cv::Mat> &imgs, cv::Mat &hdr_img ) const
 {
   std::vector<float> exp_times( imgs.size() );
-  for( int i = 0; i < imgs.size(); i++)
+  for( int i = 0; i < int(imgs.size()); i++)
     exp_times[i] = 1.0;
   this->merge( imgs, exp_times, hdr_img );
 }
@@ -401,7 +401,6 @@ template <typename _TPixDepth>
       w_sum_p = weights_sum.ptr< float > ( y );
       w_sum_p++;
       
-      static int gen_counter = 0, con_counter = 0, exp_counter = 0;
       for ( int x = 1; x < width - 1; x++, w_sum_p++ )
       {
         // For each exposure
@@ -702,5 +701,5 @@ void GammaTonemap::compute ( const cv::Mat& hdr_img, cv::Mat& ldr_img ) const
 #define CV_EXT_INSTANTIATE_DebevecHDR(_T) template class DebevecHDR<_T>;
 #define CV_EXT_INSTANTIATE_MertensHDR(_T) template class MertensHDR<_T>;
 
-CV_EXT_INSTANTIATE( DebevecHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES );
-CV_EXT_INSTANTIATE( MertensHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES );
+CV_EXT_INSTANTIATE( DebevecHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES )
+CV_EXT_INSTANTIATE( MertensHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES )

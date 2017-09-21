@@ -33,7 +33,7 @@ template < typename _Ti , typename _To  > inline
 {
   int x0 = roundPositive( x ), y0 = roundPositive( y );
   return img.at<_Ti> ( y0, x0 );
-};
+}
 
 template < typename _Ti , typename _To  > inline 
   _To tensorGetPix ( const ImageTensor &tensor, 
@@ -52,7 +52,7 @@ template < typename _Ti , typename _To  > inline
       z0 %= tensor.depth();
   }
   return tensor[z0].at<_Ti> ( y0, x0 );
-};
+}
 
 
 // template < typename _Ti , typename _To  > inline 
@@ -87,7 +87,7 @@ template < typename _Ti , typename _To  > inline
   y_mat << ( _To ) 1.0 - ( y - ( _To ) y0 ) , ( y - ( _To ) y0 );
 
   return ( x_mat.array() * (bilienar_mat*y_mat).array() ).sum();
-};
+}
 
 template < typename _Ti , typename _To  > inline 
   _To tensorbilinearInterp ( const ImageTensor &tensor, 
@@ -122,7 +122,7 @@ template < typename _Ti , typename _To  > inline
       val1 = ( x_mat.array() * (bilienar_mat1*y_mat).array() ).sum();
       
   return (( _To ) 1.0 - ( z - ( _To ) z0 ) ) * val0 + ( z - ( _To ) z0 ) * val1;
-};
+}
 
 // template < typename _Ti , typename _To  > inline 
 //   _To tensorBilinearInterp ( const std::vector< cv::Mat > &tensor, 
@@ -175,7 +175,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
   
   return out;  
-};
+}
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> tensorGetPix ( const ImageTensor &tensor,
@@ -202,7 +202,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
   
   return out;  
-};
+}
 
 /* 
  * Pixel coordinates depends on the _Nj input (optimization) parameters x, y, z, t, ...:
@@ -256,7 +256,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
     out.v(i,0) = img_derivs[0]*x.v(i,0) + img_derivs[1]*y.v(i,0);
   
   return out;
-};
+}
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
   ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const ImageTensor &tensor,
@@ -283,7 +283,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
     out.v(i,0) = tensor_derivs[0]*x.v(i,0) + tensor_derivs[1]*y.v(i,0) + tensor_derivs[2]*z.v(i,0);
   
   return out;  
-};
+}
 
 template < typename _Ti > inline float bicubicInterp ( const cv::Mat &img, const float &x, const float &y )
 {
@@ -303,6 +303,6 @@ template < typename _Ti > inline float bicubicInterp ( const cv::Mat &img, const
   }
 
   return cubicInterp ( dy, v[0],v[1],v[2],v[3] );
-};
+}
 
 }

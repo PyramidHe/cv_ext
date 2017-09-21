@@ -94,7 +94,7 @@ template <typename _TPoint3D>
   cloud->is_dense = true;
   cloud->points.reserve ( points_size );
 
-  for ( size_t i = 0; i < points_size; ++i )
+  for ( int i = 0; i < int(points_size); ++i )
     cloud->points.push_back( pcl::PointXYZ( points[i].x, points[i].y, points[i].z) );
 
   boost::shared_ptr<pcl::visualization::PCLVisualizer> 
@@ -108,7 +108,7 @@ template <typename _TPoint3D>
       viewer->addCoordinateSystem (1.0);
     else
     {
-      for(int i = 0; i < axes_transf.size(); i++)
+      for(int i = 0; i < int(axes_transf.size()); i++)
         viewer->addCoordinateSystem (1.0, axes_transf[i]);
     }
   }
@@ -130,4 +130,4 @@ template void cv_ext::show3DPoints( const std::vector< _T > &points, \
                                     const std::string &win_name, \
                                     bool show_axes, const std::vector< Eigen::Affine3f > &axes_transf );
 
-CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES );
+CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )

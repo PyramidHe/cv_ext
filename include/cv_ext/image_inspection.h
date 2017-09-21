@@ -179,13 +179,13 @@ template < typename _Tin, typename _Tout > template < typename _TPoint2D > inlin
   _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _TPoint2D &p0, _TPoint2D &p1 ) const
 {
   return getSegmentSum( p0.x, p0.y, p1.x, p1.y );
-};
+}
 
 template < typename _Tin, typename _Tout > template < typename _TVec4 > inline
   _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( const _TVec4 &line_seg ) const
 {
   return getSegmentSum( line_seg[0], line_seg[1], line_seg[2], line_seg[3] );
-};
+}
 
 template < typename _Tin, typename _Tout > template < typename _T > inline
   _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _T p0_x, _T p0_y, _T p1_x, _T p1_y ) const
@@ -230,7 +230,7 @@ template < typename _Tin, typename _Tout > template < typename _TPoint2D > inlin
   _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _TPoint2D p0, int len ) const
 {
   return getSegmentSum( p0.x, p0.y, len );
-};
+}
 
 template < typename _Tin, typename _Tout > template < typename _T > inline
   _Tout DirectionalIntegralImage<_Tin, _Tout >::getSegmentSum( _T p0_x, _T p0_y, int len ) const

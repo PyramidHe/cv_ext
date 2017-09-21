@@ -46,7 +46,7 @@ void ImageTensor::create ( int rows, int cols, int depth, int data_type, MemoryA
     int tensor_data_step = cols_ + ((cols_%vec_size) ? (vec_size - (cols_%vec_size)) : 0);
     int data_chunk_size = rows_ * tensor_data_step * elem_size;
     // Allocate just one memory portinon for the whole vector of tensors
-    void *data_buf_ = _mm_malloc (data_chunk_size*depth, (size_t)align );
+    data_buf_ = _mm_malloc (data_chunk_size*depth, (size_t)align );
     char *tensor_data_chunk = (char *)data_buf_;
     
     for( int i = 0; i < depth; i++ )

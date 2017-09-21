@@ -130,7 +130,7 @@ template < typename _TPoint3D >
                                              int num_rotations, CoordinateAxis aligned_axis )
 {
   quat_rotations.clear();
-  for( int i = 0; i < vecs.size(); i++ )
+  for( int i = 0; i < int(vecs.size()); i++ )
     sampleRotations( vecs[i], quat_rotations, num_rotations, aligned_axis );
 }
 
@@ -331,7 +331,7 @@ template < typename _TPoint3D >
   
   if( radius != 1.0)
   {
-    for( int i = 0; i < sphere_points.size(); i++ )
+    for( int i = 0; i < int(sphere_points.size()); i++ )
     {
       sphere_points[i].x *= radius;
       sphere_points[i].y *= radius;
@@ -381,7 +381,7 @@ template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int refin
 template void cv_ext::createIcospherePolarCap( std::vector<_T> &cap_points, int num_refinements, \
                                                double latitude_angle, double radius, bool only_north_cap );
 
-CV_EXT_INSTANTIATE( sampleRotationsAroundVector, CV_EXT_3D_POINT_TYPES );
-CV_EXT_INSTANTIATE( sampleRotationsAroundVectors, CV_EXT_3D_POINT_TYPES );
-CV_EXT_INSTANTIATE( createIcosphere, CV_EXT_3D_POINT_TYPES );
-CV_EXT_INSTANTIATE( createIcospherePolarCap, CV_EXT_3D_POINT_TYPES );
+CV_EXT_INSTANTIATE( sampleRotationsAroundVector, CV_EXT_3D_POINT_TYPES )
+CV_EXT_INSTANTIATE( sampleRotationsAroundVectors, CV_EXT_3D_POINT_TYPES )
+CV_EXT_INSTANTIATE( createIcosphere, CV_EXT_3D_POINT_TYPES )
+CV_EXT_INSTANTIATE( createIcospherePolarCap, CV_EXT_3D_POINT_TYPES )

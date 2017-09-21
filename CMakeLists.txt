@@ -3,20 +3,37 @@ project( cv_ext )
 cmake_minimum_required (VERSION 2.8) 
 cmake_policy(SET CMP0015 NEW)
 
-if ("${CMAKE_BUILD_TYPE}" STREQUAL "")
-  set(CMAKE_BUILD_TYPE "Release")
-endif()
+if(NOT CMAKE_BUILD_TYPE)
+    message(STATUS "Build type automatically set to 'Release'")
+    set(CMAKE_BUILD_TYPE "Release" )
+else(NOT CMAKE_BUILD_TYPE)
+    message(STATUS "Build type: '${CMAKE_BUILD_TYPE}'") 
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        message(STATUS "WARNING: you will get poor performance!")
+    endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+endif(NOT CMAKE_BUILD_TYPE)
 
-if(NOT DEFINED BUILD_CV_EXT_EXAMPLES)
-  set(BUILD_CV_EXT_EXAMPLES "OFF")
-endif()
+option(BUILD_CV_EXT_EXAMPLES "Build examples" OFF)
 
-# set(STD_FLAGS_DEBUG "-std=c++11 -Wall -g -D__STDC_CONSTANT_MACROS -D_GO_PARALLEL_ -pthread")
-# set(STD_FLAGS_RELEASE "-std=c++11 -Wall -D__STDC_CONSTANT_MACROS -pthread -export-dynamic -march=native -mfpmath=sse -ftree-vectorize -fextended-identifiers -O3")
+find_package(OpenMP REQUIRED)
+find_package(OpenMP REQUIRED)
 
-find_package(OpenMP 3.0 REQUIRED)
-set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11 -march=native")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -march=native -O3")
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
+  message(STATUS "Compiling for x86 / x86_64 architectures")
+  
+  set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=native")
+  
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS} -O3")
+  
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
+  message(STATUS "Compiling for ARM v7 architectures")
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -mcpu=cortex-a53 -mfloat-abi=hard -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")  
+else()
+  message(STATUS "Unsupported architecture: using default compiler flags")
+endif ()
+
 
 find_package( OpenCV REQUIRED )
 find_package( Eigen3 REQUIRED )

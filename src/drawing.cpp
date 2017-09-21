@@ -18,7 +18,7 @@ template < typename _TPoint2, typename _T  >
                                       const std::vector< _T > &normals_dirs, Scalar color,
                                       int normal_length, double scale )
 {
-  float m, dx,dy;
+  float dx,dy;
   Point p1, p2;
   int pts_size = pts.size(), width = img.cols, height = img.rows;
   for(int i = 0; i< pts_size; i++)
@@ -259,7 +259,7 @@ template void cv_ext::drawSegments( Mat &img, const std::vector< _T > &segments,
 template void cv_ext::drawCircles( Mat &img, const std::vector< _T > &pts, \
                                    int radius, Scalar color, double scale );
                                    
-CV_EXT_INSTANTIATE( drawPoints, CV_EXT_2D_POINT_TYPES );
-CV_EXT_INSTANTIATE( drawNormalsDirections, CV_EXT_2D_POINT_TYPES );
-CV_EXT_INSTANTIATE( drawSegments, CV_EXT_4D_VECTOR_TYPES );
-CV_EXT_INSTANTIATE( drawCircles, CV_EXT_2D_POINT_TYPES );
+CV_EXT_INSTANTIATE( drawPoints, CV_EXT_2D_POINT_TYPES )
+CV_EXT_INSTANTIATE( drawNormalsDirections, CV_EXT_2D_POINT_TYPES )
+CV_EXT_INSTANTIATE( drawSegments, CV_EXT_4D_VECTOR_TYPES )
+CV_EXT_INSTANTIATE( drawCircles, CV_EXT_2D_POINT_TYPES )
