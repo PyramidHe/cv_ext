@@ -124,6 +124,23 @@ static AlignedAllocator& getAlignedAllocator512()
 
 AlignedMat::AlignedMat( MemoryAlignment align )
 {
+  setAllocator( align );
+}
+
+AlignedMat::AlignedMat ( int rows, int cols, int data_type, MemoryAlignment align ) : Mat ( rows, cols, data_type )
+{
+  setAllocator( align );
+  create(cv::Size(cols,rows), data_type );
+}
+
+AlignedMat::AlignedMat ( Size size, int data_type, MemoryAlignment align ) : Mat ( data_type, data_type, data_type )
+{
+  setAllocator( align );
+  create(size, data_type);
+}
+
+void AlignedMat::setAllocator( MemoryAlignment align )
+{
   switch(align)
   {
     case MEM_ALIGN_NONE:

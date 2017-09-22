@@ -25,9 +25,9 @@ public:
   /**
    * @brief Constructor: create a preallocated tensor with the size provided in input
    * 
-   * @param [in] rows New number of rows
-   * @param [in] cols New number of columns
-   * @param [in] depth New number of depths (i.e., the number of images)
+   * @param [in] rows New tensor number of rows
+   * @param [in] cols New tensor number of columns
+   * @param [in] depth New tensor number of depths (i.e., the number of images)
    * @param [in] data_type New matrix type, use cv::DataType< T >::type 
    * @param [in] align If not MEM_ALIGN_NONE, the data will be aligned at the requested boundary
    * 
