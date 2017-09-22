@@ -139,6 +139,20 @@ AlignedMat::AlignedMat ( Size size, int data_type, MemoryAlignment align ) : Mat
   create(size, data_type);
 }
 
+AlignedMat::AlignedMat ( int rows, int cols, int data_type, const Scalar& s, MemoryAlignment align ) : Mat ()
+{
+  setAllocator( align );
+  create(cv::Size(cols,rows), data_type );
+  this->Mat::operator=(s);
+}
+
+AlignedMat::AlignedMat ( Size size, int data_type, const Scalar& s, MemoryAlignment align ) : Mat ()
+{
+  setAllocator( align );
+  create(size, data_type);
+  this->Mat::operator=(s);
+}
+
 void AlignedMat::setAllocator( MemoryAlignment align )
 {
   switch(align)
