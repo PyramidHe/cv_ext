@@ -1,12 +1,12 @@
 #pragma once
 
 #include <cv_ext/types.h>
-#include <memory>
 
 namespace cv_ext
 {
 /**
- * @brief ImageTensor represents a 3D tensor (i.e., a 3D matrix) by means a simple vector of Open CV images (cv::Mat)
+ * @brief ImageTensor represents a 3D tensor (i.e., a 3D matrix) by means a simple vector of Open CV images (cv::Mat). It supports to specify 
+ *        the memory aligned (16, 32, 64, .. bytes).
  */ 
 class ImageTensor
 {

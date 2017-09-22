@@ -1,5 +1,7 @@
 #include "cv_ext/image_tensor.h"
 
+#include <memory>
+
 using namespace cv;
 using namespace cv_ext;
 
@@ -45,7 +47,7 @@ void ImageTensor::create ( int rows, int cols, int depth, int data_type, MemoryA
     int vec_size = align/elem_size;
     int tensor_data_step = cols_ + ((cols_%vec_size) ? (vec_size - (cols_%vec_size)) : 0);
     int data_chunk_size = rows_ * tensor_data_step * elem_size;
-    // Allocate just one memory portinon for the whole vector of tensors
+    // Allocate just one memory portion for the whole vector of tensors
     data_buf_ = _mm_malloc (data_chunk_size*depth, (size_t)align );
     char *tensor_data_chunk = (char *)data_buf_;
     

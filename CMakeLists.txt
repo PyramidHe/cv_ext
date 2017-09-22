@@ -73,6 +73,13 @@ target_link_libraries( test_conversions
                        
 set_target_properties( test_conversions PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_aligned_mat examples/test_aligned_mat.cpp)
+target_link_libraries( test_aligned_mat
+                       cv_ext
+                       ${OpenCV_LIBS})
+                       
+set_target_properties( test_aligned_mat PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
+
 add_executable(test_skeleton examples/test_skeleton.cpp)
 target_link_libraries( test_skeleton
                        cv_ext
