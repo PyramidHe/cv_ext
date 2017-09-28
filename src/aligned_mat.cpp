@@ -1,6 +1,18 @@
 #include "cv_ext/aligned_mat.h"
 
+#if defined(__arm__)
+
+#include <cstdlib>
+#define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
+#define ALIGNED_FREE(p) free((void *)(p))
+
+#else
+
 #include <mm_malloc.h>
+#define ALIGNED_MALLOC(size, alignment) _mm_malloc((size_t)(size), (size_t)(alignment))
+#define ALIGNED_FREE(p) _mm_free((void *)(p))
+
+#endif
 
 using namespace cv;
 using namespace cv_ext;
@@ -41,7 +53,7 @@ public:
         }
       }
     }
-    uchar* data = data0 ? ( uchar* ) data0 : ( uchar* ) _mm_malloc (total , (size_t)align_ );
+    uchar* data = data0 ? ( uchar* ) data0 : ( uchar* ) ALIGNED_MALLOC (total , (size_t)align_ );
     UMatData* u = new UMatData ( this );
     u->data = u->origdata = data;
     u->size = total;
@@ -73,7 +85,7 @@ public:
     CV_Assert ( u->refcount == 0 );
     if ( ! ( u->flags & UMatData::USER_ALLOCATED ) )
     {
-      _mm_free ( u->origdata );
+      ALIGNED_FREE ( u->origdata );
       u->origdata = 0;
     }
     delete u;

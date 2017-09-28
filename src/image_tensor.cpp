@@ -1,6 +1,19 @@
 #include "cv_ext/image_tensor.h"
 
+#if defined(__arm__)
+
+#include <cstdlib>
+#define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
+#define ALIGNED_FREE(p) free((void *)(p))
+
+#else
+
 #include <mm_malloc.h>
+#define ALIGNED_MALLOC(size, alignment) _mm_malloc((size_t)(size), (size_t)(alignment))
+#define ALIGNED_FREE(p) _mm_free((void *)(p))
+
+#endif
+
 
 using namespace cv;
 using namespace cv_ext;
@@ -23,7 +36,7 @@ ImageTensor::~ImageTensor()
 void ImageTensor::releaseBuf()
 {
   if( data_buf_ )
-    _mm_free( data_buf_ );
+    ALIGNED_FREE( data_buf_ );
   data_buf_ = nullptr;
 }
 
@@ -48,7 +61,7 @@ void ImageTensor::create ( int rows, int cols, int depth, int data_type, MemoryA
     int tensor_data_step = cols_ + ((cols_%vec_size) ? (vec_size - (cols_%vec_size)) : 0);
     int data_chunk_size = rows_ * tensor_data_step * elem_size;
     // Allocate just one memory portion for the whole vector of tensors
-    data_buf_ = _mm_malloc (data_chunk_size*depth, (size_t)align );
+    data_buf_ = ALIGNED_MALLOC (data_chunk_size*depth, (size_t)align );
     char *tensor_data_chunk = (char *)data_buf_;
     
     for( int i = 0; i < depth; i++ )
