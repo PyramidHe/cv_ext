@@ -1,6 +1,6 @@
 #include "cv_ext/image_tensor.h"
 
-#include <memory>
+#include <mm_malloc.h>
 
 using namespace cv;
 using namespace cv_ext;
