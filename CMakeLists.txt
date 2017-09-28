@@ -1,7 +1,6 @@
 project( cv_ext )
 
-cmake_minimum_required (VERSION 2.8) 
-cmake_policy(SET CMP0015 NEW)
+cmake_minimum_required(VERSION 3.0)
 
 if(NOT CMAKE_BUILD_TYPE)
     message(STATUS "Build type automatically set to 'Release'")
@@ -15,7 +14,6 @@ endif(NOT CMAKE_BUILD_TYPE)
 
 option(BUILD_CV_EXT_EXAMPLES "Build examples" OFF)
 
-find_package(OpenMP REQUIRED)
 find_package(OpenMP REQUIRED)
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
