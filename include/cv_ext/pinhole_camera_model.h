@@ -104,9 +104,14 @@ public:
   inline int imgWidth() const { return img_width_; };
   //! @brief Provide the (scaled) image height
   inline int imgHeight() const { return img_height_; };
+
+  //! @brief Provide the (scaled) region of interest width  
+  inline int roiWidth() const { return roi_width_; };
+  //! @brief Provide the (scaled) region of interest height
+  inline int roiHeight() const { return roi_height_; };
   
   //! @brief Provide the (scaled) size (width, height) of the image 
-  cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
+  inline cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
   
   //! @brief Provide the current size scale factor
   double sizeScaleFactor() const { return size_scale_factor_; };
@@ -127,16 +132,25 @@ public:
   inline const double &fx() const { return fx_; };
   //! @brief Provide the (scaled) Y focal lenght 
   inline const double &fy() const { return fy_; };
-  //! @brief Provide the (scaled) X coordinate of the projection center
+  //! @brief Provide the (scaled) X coordinate of the image projection center
   inline const double &cx() const { return cx_; };
-  //! @brief Provide the (scaled) y coordinate of the projection center
+  //! @brief Provide the (scaled) y coordinate of the image projection center
   inline const double &cy() const { return cy_; };
-
-  //! @brief Provide the 3 by 3 camera matrix
+  //! @brief Provide the (scaled) X coordinate of the projection center relative to the region of interest 
+  inline const double &roiCx() const { return roi_cx_; };
+  //! @brief Provide the (scaled) y coordinate of the projection center relative to the region of interest 
+  inline const double &roiCy() const { return roi_cy_; };
+  
+  //! @brief Provide the (scaled) 3 by 3 image camera matrix
   cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_, 
                                                                    0,   fy_, cy_, 
                                                                    0,   0,   1); };
-                                                                      
+
+  //! @brief Provide the (scaled) 3 by 3 camera matrix relative to the region of interest 
+  cv::Mat roiCameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   roi_cx_, 
+                                                                   0,   fy_, roi_cy_, 
+                                                                   0,   0,   1); };
+                                                                   
   //! @brief Provide the distortion coefficient Px
   inline const double &distPx() const { return dist_px_; };
   //! @brief Provide the distortion coefficient Py
@@ -276,9 +290,6 @@ public:
    * 
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
-   * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
    */    
   template< typename _T > inline void project( const _T scene_pt[3], _T img_pt[2] ) const;
                                                
@@ -292,9 +303,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point 
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */ 
   template< typename _T > inline void projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2] ) const;
   
@@ -308,8 +318,7 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    */    
   template< typename _T > inline void project( const _T scene_pt[3], 
                                                _T img_pt[2], _T &depth ) const;
@@ -326,9 +335,8 @@ public:
    * @param[out] img_pt Output 2D image point 
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
-   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */ 
   template< typename _T > inline void projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2], 
                                                                 _T &depth ) const;
@@ -345,8 +353,7 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    */
   template < typename _T > inline void angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
                                                        const _T scene_pt[3], _T img_pt[2] ) const;
@@ -363,9 +370,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   * \note Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    */
   template < typename _T > inline void angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
                                                                         const _T scene_pt[3], _T img_pt[2] ) const;
@@ -383,9 +389,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    */
   template < typename _T > inline void quatRTProject( const _T r_quat[4], const _T t_vec[3], 
                                                       const _T scene_pt[3], _T img_pt[2] ) const;
@@ -403,9 +408,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note IfIt is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T >  inline void quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
@@ -424,9 +428,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
   template < typename _T > inline void quatRTProject( const Eigen::Quaternion<_T> &r_quat, 
                                                       const Eigen::Matrix<_T, 3, 1> &t_vec, 
@@ -445,9 +448,8 @@ public:
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T >  inline void quatRTProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
@@ -467,8 +469,7 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
    */
   template < typename _T > inline void angAxRTProject( const _T r_vec[3], const _T t_vec[3], 
                                                        const _T scene_pt[3], _T img_pt[2], 
@@ -487,9 +488,8 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
-   * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T > inline void angAxRTProjectWithoutDistortion( const _T r_vec[3], const _T t_vec[3], 
                                                                         const _T scene_pt[3], _T img_pt[2], 
@@ -531,9 +531,8 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T >  inline void quatRTProjectWithoutDistortion( const _T r_quat[4], const _T t_vec[3], 
@@ -554,9 +553,8 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    */
   template < typename _T > inline void quatRTProject( const Eigen::Quaternion<_T> &r_quat, 
                                                       const Eigen::Matrix<_T, 3, 1> &t_vec, 
@@ -577,9 +575,8 @@ public:
    * @param[out] img_pt Output 2D image point
    * @param[out] depth Output z coordinate of the point in the camera reference frame
    * 
-   * \note If the point is projected outside the image, or it is not possible to project 
-   * the point or it is occluded, output coordinates and depth are set to -1.
-   * It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
+   * \warning No checks are made to verify whether the input pixel is inside the image.
+   * \note It is not assumed that r_quat has unit norm, but it is assumed that the norm is non-zero.
    * Use this function for efficiency reasons if the distortion parameters are zero or negligible.
    */
   template < typename _T >  inline void quatRTProjectWithoutDistortion( const Eigen::Quaternion<_T> &r_quat, 
@@ -732,25 +729,10 @@ template< typename _T >
 {
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
   const _T &z = scene_pt[2];
-  
-  if( z <= _T(0) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    return;
-  }
-  
   _T inv_z = _T(1.0)/z;
   norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
   
   denormalize( norm_img_pt, img_pt );
-
-  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-  }
 }
 
 template< typename _T >  
@@ -758,25 +740,10 @@ template< typename _T >
 {
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
   const _T &z = scene_pt[2];
-  
-  if( z <= _T(0) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    return;
-  }
-  
   _T inv_z = _T(1.0)/z;
   norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
   
   denormalizeWithoutDistortion( norm_img_pt, img_pt );
-
-  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-  }
 }
 
 template< typename _T >  
@@ -784,30 +751,11 @@ template< typename _T >
                                            _T img_pt[2], _T &depth ) const
 {
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
-  const _T &z = scene_pt[2];
-  
-  if( z <= _T(0) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    depth = _T(-1);
-    return;
-  }
-  
-  _T inv_z = _T(1.0)/z;
+  depth = scene_pt[2];
+  _T inv_z = _T(1.0)/depth;
   norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
   
   denormalize( norm_img_pt, img_pt );
-
-  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    depth = _T(-1);
-  }
-  else
-    depth = z;
 }
 
 template< typename _T >  
@@ -815,30 +763,11 @@ template< typename _T >
                                                             _T &depth ) const
 {
   _T norm_img_pt[2] = {scene_pt[0], scene_pt[1]};
-  const _T &z = scene_pt[2];
-  
-  if( z <= _T(0) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    depth = _T(-1);
-    return;
-  }
-  
-  _T inv_z = _T(1.0)/z;
+  depth = scene_pt[2];
+  _T inv_z = _T(1.0)/depth;
   norm_img_pt[0] *= inv_z; norm_img_pt[1] *= inv_z;
   
   denormalizeWithoutDistortion( norm_img_pt, img_pt );
-
-  if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
-  {
-    img_pt[0] =  _T(-1);
-    img_pt[1] =  _T(-1);
-    depth = _T(-1);
-  }
-  else
-    depth = z;
 }
 
 template < typename _T > inline 
