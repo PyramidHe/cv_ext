@@ -20,7 +20,6 @@ public:
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
-
    * 
    * @param [in] rows New matrix number of rows
    * @param [in] cols New matrix number of columns
@@ -40,7 +39,6 @@ public:
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
-
    * 
    * @param [in] rows New matrix number of rows
    * @param [in] cols New matrix number of columns

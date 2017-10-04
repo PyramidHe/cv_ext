@@ -8,18 +8,9 @@
 
 #include "cv_ext/conversions.h"
 
-/**
- * TODO
- *
- * - Specialize something in order to improve the "inside image" control,  i.e.
- *   optimize checks in point plausibility (e.g.   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) ||
- *   img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) ))
- * - Change std::abs() to something more efficient
- *
- */
-
 namespace cv_ext
 {
+
 /**
  * @brief PinholeCameraModel represents a Pinhole model camera. It stores 
  *        the camera intrinsic parameters and it provides functions for point distortion and
@@ -30,21 +21,9 @@ class PinholeCameraModel
 public:
   
    /**
-   * @brief Default constructor: canonical camera model, focal len = 1, center = (0,0), no distortion
+   * @brief Default (empty) constructor: canonical camera model, focal len = 1, center = (0,0), no distortion
    */
-   PinholeCameraModel() :
-    orig_img_width_(1), 
-    orig_img_height_(1),
-    term_epsilon_(1e-7)
-  {
-    orig_fx_ = orig_fy_ = 1.0;
-    orig_cx_ = orig_cy_ = 0.0;
-    
-    setSizeScaleFactor( 1.0 );
-    
-    has_dist_coeff_ = false;
-    dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
-  }
+   PinholeCameraModel(){};
   
   /**
    * @brief Constructor: just checks and stores inputs
@@ -52,88 +31,29 @@ public:
    * @param[in] camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
    * @param[in] img_width Width in pixel of the original (unscaled) image 
    * @param[in] img_height Height in pixel of the original (unscaled) image
-   * @param[in] size_scale_factor The scale factor of the image, the camera matrix and the image size will be scaled accordling 
-   *                              (size_scale_factor must be equal or greater than 1. size_scale_factor == 2 means 
-   *                              the scaled image has 1/4 pixels of the original).
    * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
    *                       of the camera: it could be a 4 to 8 by 1 matrix
-   * @param[in] termination_epsilon The desired accuracy used in the termination criteria,
-   *                                e.g., in the point normalization
-   * 
    */
    PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
-                      double size_scale_factor = 1.0, const cv::Mat &dist_coeff = cv::Mat(),
-                      double termination_epsilon = 1e-7 ) :
-    orig_img_width_(img_width), 
-    orig_img_height_(img_height),
-    term_epsilon_(termination_epsilon)
-  {
-    if( img_width <= 0 || img_height <= 0 )
-      throw std::invalid_argument("PinholeCameraModel::img_width and img_height must be > 0");
-      
-    if( camera_matrix.channels() != 1 || 
-        camera_matrix.rows != 3 || camera_matrix.cols != 3 || 
-        ( !dist_coeff.empty() && (dist_coeff.channels() != 1 ||
-          dist_coeff.rows < 4 || dist_coeff.cols != 1 )))
-      throw std::invalid_argument("PinholeCameraModel::camera_matrix or dist_coeff wrong size");
-
-    cv::Mat_<double>tmp_cam_mat(camera_matrix);
-    
-    orig_fx_ = tmp_cam_mat(0,0); 
-    orig_fy_ = tmp_cam_mat(1,1);
-    orig_cx_ = tmp_cam_mat(0,2); 
-    orig_cy_ = tmp_cam_mat(1,2);
-    
-    setSizeScaleFactor( size_scale_factor );
-    
-    has_dist_coeff_ = !dist_coeff.empty();
-    dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
-    
-    if( has_dist_coeff_ )
-    {
-      cv::Mat_<double>tmp_dist_coeff(dist_coeff);
-
-      dist_k0_ = tmp_dist_coeff(0,0);
-      dist_k1_ = tmp_dist_coeff(1,0); 
-      dist_px_ = tmp_dist_coeff(2,0);
-      dist_py_ = tmp_dist_coeff(3,0);
-      
-      if( tmp_dist_coeff.rows > 4 )
-        dist_k2_ = tmp_dist_coeff(4,0);
-      if( tmp_dist_coeff.rows > 5 )
-        dist_k3_ = tmp_dist_coeff(5,0);
-      if( tmp_dist_coeff.rows > 6 )
-        dist_k4_ = tmp_dist_coeff(6,0);
-      if( tmp_dist_coeff.rows > 7 )
-        dist_k5_ = tmp_dist_coeff(7,0);      
-    }
-  }
-
+                       const cv::Mat &dist_coeff = cv::Mat() );
 
   /**
-   * @brief Equality operator is typically implemented in terms of operator==:
+   * @brief Equality operator
    *
    * @param[in] l A PinholeCameraModel object
-   * @param[in] r Another PinholeCameraModel object
+   * @param[in] r Another PinholeCameraModel 
+   * 
+   * \note The current scale factors and the region of interests of the two objects are not considered
    */
   friend bool operator==(const PinholeCameraModel& l, const PinholeCameraModel& r)
   {
     if( l.orig_img_width_ != r.orig_img_width_ ||
         l.orig_img_height_ != r.orig_img_height_ ||
-        l.img_width_ != r.img_width_ ||
-        l.img_height_ != r.img_height_ ||
-        l.size_scale_factor_  != r.size_scale_factor_ ||
         l.has_dist_coeff_ != r.has_dist_coeff_ ||
         l.orig_fx_ != r.orig_fx_ ||
         l.orig_fy_ != r.orig_fy_ ||
         l.orig_cx_ != r.orig_cx_ ||
         l.orig_cy_ != r.orig_cy_ ||
-        l.fx_ != r.fx_ ||
-        l.fy_ != r.fy_ ||
-        l.cx_ != r.cx_ ||
-        l.cy_ != r.cy_ ||
-        l.inv_fx_ != r.inv_fx_ ||
-        l.inv_fy_ != r.inv_fy_ ||
         l.dist_px_ != r.dist_px_ ||
         l.dist_py_ != r.dist_py_ ||
         l.dist_k0_ != r.dist_k0_ ||
@@ -141,118 +61,41 @@ public:
         l.dist_k2_ != r.dist_k2_ ||
         l.dist_k3_ != r.dist_k3_ ||
         l.dist_k4_ != r.dist_k4_ ||
-        l.dist_k5_ != r.dist_k5_ ||
-        l.term_epsilon_ != r.term_epsilon_ )
+        l.dist_k5_ != r.dist_k5_ )
       return false;
     else
       return true;
   }
 
   /**
-   * @brief Inequality operator is typically implemented in terms of operator==:
+   * @brief Inequality operator
    *
    * @param[in] l A PinholeCameraModel object
    * @param[in] r Another PinholeCameraModel object
+   * 
+   * \note The current scale factors and the region of interests of the two objects are not considered
    */
-  friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); }
+  friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
   /**
    * @brief Read all the PinholeCameraModel object members from a YAML file
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   *
+   * \note The scale factor and the region of interest are set to their default values
    */
-  inline void readFromFile( std::string filename )
-  {
-    int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-    std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
-    std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
-
-    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
-        ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
-      filename += ".yml";
-
-    cv::FileStorage fs(filename, cv::FileStorage::READ);
-
-    fs["img_width"]>>orig_img_width_;
-    fs["img_height"]>>orig_img_height_;
-    fs["size_scale_factor"]>>size_scale_factor_;
-
-    fs["fx"]>>orig_fx_;
-    fs["fy"]>>orig_fy_;
-    fs["cx"]>>orig_cx_;
-    fs["cy"]>>orig_cy_;
-
-    setSizeScaleFactor( size_scale_factor_ );
-
-    int has_dist_coeff;
-    fs["has_dist_coeff"]>>has_dist_coeff;
-    has_dist_coeff_ = (has_dist_coeff != 0);
-
-    if(has_dist_coeff_)
-    {
-      fs["dist_px"]>>dist_px_;
-      fs["dist_py"]>>dist_py_;
-      fs["dist_k0"]>>dist_k0_;
-      fs["dist_k1"]>>dist_k1_;
-      fs["dist_k2"]>>dist_k2_;
-      fs["dist_k3"]>>dist_k3_;
-      fs["dist_k4"]>>dist_k4_;
-      fs["dist_k5"]>>dist_k5_;
-    }
-
-    fs["term_epsilon"]>>term_epsilon_;
-
-    fs.release();
-  };
+  void readFromFile( std::string filename );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a YAML file
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   * 
+   * \note The current scale factor and the current region of interest are not saved   
    */
-  inline void writeToFile( std::string filename )
-  {
-    int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-    std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
-    std::string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
-
-    if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
-        ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
-      filename += ".yml";
-
-    cv::FileStorage fs(filename, cv::FileStorage::WRITE);
-
-    fs<<"img_width"<<orig_img_width_;
-    fs<<"img_height"<<orig_img_height_;
-    fs<<"size_scale_factor"<<size_scale_factor_;
-
-    fs<<"fx"<<orig_fx_;
-    fs<<"fy"<<orig_fy_;
-    fs<<"cx"<<orig_cx_;
-    fs<<"cy"<<orig_cy_;
-
-    setSizeScaleFactor( size_scale_factor_ );
-
-    fs<<"has_dist_coeff"<<((has_dist_coeff_)?1:0);
-
-    if(has_dist_coeff_)
-    {
-      fs<<"dist_px"<<dist_px_;
-      fs<<"dist_py"<<dist_py_;
-      fs<<"dist_k0"<<dist_k0_;
-      fs<<"dist_k1"<<dist_k1_;
-      fs<<"dist_k2"<<dist_k2_;
-      fs<<"dist_k3"<<dist_k3_;
-      fs<<"dist_k4"<<dist_k4_;
-      fs<<"dist_k5"<<dist_k5_;
-    }
-
-    fs<<"term_epsilon"<<term_epsilon_;
-
-    fs.release();
-  };
+  void writeToFile( std::string filename );
 
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };
@@ -267,7 +110,19 @@ public:
   
   //! @brief Provide the current size scale factor
   double sizeScaleFactor() const { return size_scale_factor_; };
+
+  /**
+   * @brief Provide the current image region of interest (see setRegionOfInterest())
+   */
+  cv::Rect regionOfInterest() { return roi_; };
   
+  /**
+   * @brief Provide the desired accuracy used in the termination criteria, 
+   *        e.g., in the point normalization
+   *
+   **/
+  double terminationEpsilon(){ return term_epsilon_; };
+   
   //! @brief Provide the (scaled) X focal lenght 
   inline const double &fx() const { return fx_; };
   //! @brief Provide the (scaled) Y focal lenght 
@@ -278,9 +133,9 @@ public:
   inline const double &cy() const { return cy_; };
 
   //! @brief Provide the 3 by 3 camera matrix
-  cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0, cx_, 0, 
-                                                                      fy_, cy_, 
-                                                                      0, 0, 1); };
+  cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_, 
+                                                                   0,   fy_, cy_, 
+                                                                   0,   0,   1); };
                                                                       
   //! @brief Provide the distortion coefficient Px
   inline const double &distPx() const { return dist_px_; };
@@ -300,7 +155,7 @@ public:
   //! @brief Provide the distortion coefficient K5
   inline const double &distK5() const { return dist_k5_; };
   
-  //! @brief Provide the (4 to 8 by 1) distortion coefficients matrix
+  //! @brief Provide the an 8 by 1 distortion coefficients matrix
   cv::Mat distorsionCoeff() const
   { 
     return (cv::Mat_<double>(8,1) <<   dist_k0_, dist_k1_, 
@@ -308,35 +163,41 @@ public:
                                        dist_k2_, dist_k3_, 
                                        dist_k4_, dist_k5_);
   };
-   
+  
   /**
    * @brief Set a new size scale factor, the camera matrix and the image size will be scaled accordling 
    *        
-   * @param[in] scale_factor The scale factor: it must be equal or greater than 1. scale == 2 means 
+   * @param[in] scale_factor The scale factor: it must be greater than 0 (e.g., scale == 2 means 
    *                         the scaled image has 1/4 pixels of the original).
    */
-  void setSizeScaleFactor( double scale_factor ) 
-  { 
-    size_scale_factor_ = scale_factor;
-    if( size_scale_factor_ < 1.0)
-      size_scale_factor_ = 1.0;
-      
-    img_width_ = orig_img_width_/size_scale_factor_;
-    img_height_ = orig_img_height_/size_scale_factor_;
-    
-    fx_ = orig_fx_/size_scale_factor_; 
-    fy_ = orig_fy_/size_scale_factor_;
-    cx_ = orig_cx_/size_scale_factor_; 
-    cy_ = orig_cy_/size_scale_factor_;
-    
-    inv_fx_ = 1.0/fx_;
-    inv_fy_ = 1.0/fy_;
-  };
+  void setSizeScaleFactor( double scale_factor );
   
+  /**
+   * @brief Set an image region of interest (RoI). 
+   *        
+   * @param[in] roi Region of interest
+   * 
+   * Define a new image that is a rectangular portion of the original image. All the point 
+   * projection operations will provided the same outputs up to a 2D offset defind by top-left 
+   * corner of the rectangle that defines the region of interest.
+   * \bote The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
+   *       if the scale is changed, the region of interest changes accordling.
+   */
+  void setRegionOfInterest( cv::Rect& roi );
+
+  /**
+   * @brief Set the accuracy used in the termination criteria, 
+   *        e.g., in the point normalization   
+   * 
+   * @param[in] eps desired accuracy
+   **/
+   void setTerminationEpsilon( double eps ){ term_epsilon_ = eps; };
+   
   /**
    * @brief Computes the real pixel coordinates of an ideal point observed from 
    *        the normalized (canonical) camera.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] src_pt Input 2D ideal point
    * @param[out] dest_pt Output 2D real image point
@@ -348,7 +209,8 @@ public:
   /**
    * @brief Computes the real pixel coordinates of a ideal point observed from 
    *        the normalized (canonical) camera. The distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] src_pt Input 2D ideal point
    * @param[out] dest_pt Output 2D real image point
@@ -362,7 +224,8 @@ public:
   /**
    * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
    *        a point observed from the real camera.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] src_pt Input 2D real image point
    * @param[out] dest_pt Output 2D ideal point
@@ -394,7 +257,8 @@ public:
   /**
    * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
    *        a point observed from the real camera. The distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] src_pt Input 2D real image point
    * @param[out] dest_pt Output 2D ideal point
@@ -407,7 +271,8 @@ public:
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
    *        the point in the camera reference frame.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
@@ -419,9 +284,10 @@ public:
                                                
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
-   *        the point in the camera reference frame. 
+   *        the point in the camera reference frame.
    *        The distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point 
@@ -435,7 +301,8 @@ public:
   /**
    * @brief Projects a single 3D scene point in the image plane, assuming
    *        the point in the camera reference frame.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point
@@ -452,7 +319,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, assuming
    *        the point in the camera reference frame. 
    *        The distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] scene_pt Input 3D scene point
    * @param[out] img_pt Output 2D image point 
@@ -469,7 +337,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
    * @param[in] t_vec Translation vector
@@ -486,7 +355,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
    * @param[in] t_vec Translation vector
@@ -505,7 +375,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -524,7 +395,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -544,7 +416,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -564,7 +437,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -584,7 +458,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
    * @param[in] t_vec Translation vector
@@ -603,7 +478,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using the
    *        angle-axis notation, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_vec Rotation vector, in exponential notation (angle-axis)
    * @param[in] t_vec Translation vector
@@ -624,7 +500,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -645,7 +522,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -667,7 +545,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -689,7 +568,8 @@ public:
    * @brief Projects a single 3D scene point in the image plane, using the 
    *        transformation provided in input. The rotation is expressed using a
    *        quaternion, the distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. 
    * @param[in] t_vec Translation vector
@@ -710,7 +590,8 @@ public:
   /**
    * @brief Unprojects a single image point along with its depth
    *        into a 3D scene point, assuming the point is the camera reference frame.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] img_pt Input 2D image point
    * @param[in] depth Input z coordinate of the point in the camera reference frame
@@ -727,7 +608,8 @@ public:
    * @brief Unprojects a single image point along with its depth
    *        into a 3D scene point, assuming the point is the camera reference frame.
    *        The distortion parameters are not used.
-   *        Typename _T represents the data type (e.g., float, double, ...)
+   * 
+   * @tparam _T Data type (e.g., float, double, ...)
    * 
    * @param[in] img_pt Input 2D image point
    * @param[in] depth Input z coordinate of the point in the camera reference frame
@@ -741,24 +623,29 @@ public:
                                                                   
 private:
 
+  void updateCurrentParamters();
   template < typename _T > inline void invertMat2X2( _T m[4] ) const;
   template < typename _T > inline void computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2], 
                                                                      _T f[2], _T j[4] ) const;
   
+  int orig_img_width_ = 1.0, orig_img_height_ = 1.0, 
+      img_width_ = 1.0, img_height_ = 1.0,
+      roi_width_ = 1.0, roi_height_ = 1.0;
+  double size_scale_factor_ = 1.0;
+  cv::Rect orig_roi_= cv::Rect(0,0,1,1), roi_ = cv::Rect(0,0,1,1);
+  bool has_dist_coeff_ = false;
+  double orig_fx_ = 1.0, orig_fy_ = 1.0, orig_cx_ = 0.0, orig_cy_ = 0.0, 
+         fx_ = 1.0, fy_ = 1.0, inv_fx_ = 1.0, inv_fy_ = 1.0, cx_ = 0.0, cy_ = 0.0, 
+         roi_cx_ = 0.0, roi_cy_ = 0.0;
+  double dist_px_ = 0.0, dist_py_ = 0.0, 
+         dist_k0_ = 0.0, dist_k1_ = 0.0, dist_k2_ = 0.0, dist_k3_ = 0.0, dist_k4_ = 0.0, dist_k5_ = 0.0;
 
-  int orig_img_width_, orig_img_height_, img_width_, img_height_;
-  double size_scale_factor_;
-  
-  bool has_dist_coeff_;
-  double orig_fx_, orig_fy_, orig_cx_, orig_cy_, fx_, fy_, cx_, cy_, inv_fx_, inv_fy_;
-  double dist_px_, dist_py_, dist_k0_, dist_k1_, dist_k2_, dist_k3_, dist_k4_, dist_k5_;
-  
-  double term_epsilon_;
+  double term_epsilon_ = 1e-7;
 };
 
 
 /* Implementation */
-
+  
 template < typename _T > 
   inline void PinholeCameraModel::denormalize( const _T src_pt[2], 
                                                _T dest_pt[2] ) const
@@ -781,16 +668,16 @@ template < typename _T >
   _T x_dist = x * radial + tangential_x; 
   _T y_dist = y * radial + tangential_y; 
   
-  dest_pt[0] = x_dist * _T(fx_) + _T(cx_);
-  dest_pt[1] = y_dist * _T(fy_) + _T(cy_);  
+  dest_pt[0] = x_dist * _T(fx_) + _T(roi_cx_);
+  dest_pt[1] = y_dist * _T(fy_) + _T(roi_cy_);  
 }
 
 template < typename _T > 
   inline void PinholeCameraModel::denormalizeWithoutDistortion( const _T src_pt[2], 
                                                                 _T dest_pt[2] ) const
 { 
-  dest_pt[0] = src_pt[0] * _T(fx_) + _T(cx_);
-  dest_pt[1] = src_pt[1] * _T(fy_) + _T(cy_);  
+  dest_pt[0] = src_pt[0] * _T(fx_) + _T(roi_cx_);
+  dest_pt[1] = src_pt[1] * _T(fy_) + _T(roi_cy_);  
 }
 
 template < typename _T > 
@@ -799,8 +686,8 @@ template < typename _T >
 {
   _T dist_pt[2], prev_pt[2], f[2], j[4];
   
-  dist_pt[0] = ( src_pt[0] - _T(cx_) ) * _T(inv_fx_);
-  dist_pt[1] = ( src_pt[1] - _T(cy_) ) * _T(inv_fy_);
+  dist_pt[0] = ( src_pt[0] - _T(roi_cx_) ) * _T(inv_fx_);
+  dist_pt[1] = ( src_pt[1] - _T(roi_cy_) ) * _T(inv_fy_);
     
   prev_pt[0] = dest_pt[0] = dist_pt[0];
   prev_pt[1] = dest_pt[1] = dist_pt[1];  
@@ -836,8 +723,8 @@ template < typename _T >
   inline void PinholeCameraModel::normalizeWithoutDistortion( const _T src_pt[2], 
                                                               _T dest_pt[2] )  const
 {
-  dest_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
-  dest_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
+  dest_pt[0] = ( src_pt[0] - roi_cx_ ) * inv_fx_;
+  dest_pt[1] = ( src_pt[1] - roi_cy_ ) * inv_fy_;
 }
 
 template< typename _T >  
@@ -859,7 +746,7 @@ template< typename _T >
   denormalize( norm_img_pt, img_pt );
 
   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -885,7 +772,7 @@ template< typename _T >
   denormalizeWithoutDistortion( norm_img_pt, img_pt );
 
   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -913,7 +800,7 @@ template< typename _T >
   denormalize( norm_img_pt, img_pt );
 
   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
@@ -944,7 +831,7 @@ template< typename _T >
   denormalizeWithoutDistortion( norm_img_pt, img_pt );
 
   if( img_pt[0] < _T(0) || img_pt[1] < _T(0) || 
-      img_pt[0] > _T(img_width_ - 1) || img_pt[1] > _T(img_height_ - 1) )
+      img_pt[0] > _T(roi_width_ - 1) || img_pt[1] > _T(roi_height_ - 1) )
   {
     img_pt[0] =  _T(-1);
     img_pt[1] =  _T(-1);
