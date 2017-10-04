@@ -2,6 +2,13 @@ project( cv_ext )
 
 cmake_minimum_required(VERSION 3.0)
 
+add_subdirectory(doc)
+
+set(VERSION_MAJOR   0   CACHE STRING "Project major version number.")
+set(VERSION_MINOR   1   CACHE STRING "Project minor version number.")
+set(VERSION_PATCH   0   CACHE STRING "Project patch version number.")
+mark_as_advanced(VERSION_MAJOR VERSION_MINOR VERSION_PATCH)
+
 if(NOT CMAKE_BUILD_TYPE)
     message(STATUS "Build type automatically set to 'Release'")
     set(CMAKE_BUILD_TYPE "Release" )
