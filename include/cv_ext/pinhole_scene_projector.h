@@ -250,13 +250,12 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
                    bool check_occlusions, cv::Mat occ_mask ) const
 {
   int pts_size = scene_pts.size();
-  img_pts.clear();
-  img_pts.reserve(pts_size);
+  img_pts.resize(pts_size);
 
   if( check_occlusions )
   {
     std::vector<double> scene_pts_z;
-    scene_pts_z.reserve(pts_size);
+    scene_pts_z.resize(pts_size);
 
     if( cam_model_.hasDistCoeff() )
     {
@@ -266,8 +265,8 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2], depth;
         cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
-        img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
-        scene_pts_z.push_back( depth );
+        img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
+        scene_pts_z[i] = depth;
       }
     }
     else
@@ -278,8 +277,8 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2], depth;
         cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
-        img_pts.push_back( _TPoint2D( proj_pt[0], proj_pt[1]) );
-        scene_pts_z.push_back( depth );
+        img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
+        scene_pts_z[i] = depth;
       }
     }
 
@@ -321,7 +320,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2];
         cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt );
-        img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]));
+        img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       }
     }
     else
@@ -332,7 +331,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2];
         cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
-        img_pts.push_back(_TPoint2D( proj_pt[0], proj_pt[1]) );
+        img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       }
     }
   }
@@ -383,8 +382,7 @@ template < typename _TSeg3D, typename _TSeg2D >
                                                  std::vector< _TSeg2D > &img_segs ) const
 {
   int segs_size = scene_segs.size();
-  img_segs.clear();
-  img_segs.reserve(segs_size);
+  img_segs.resize(segs_size);
   
   if( cam_model_.hasDistCoeff() )
   {    
@@ -398,9 +396,9 @@ template < typename _TSeg3D, typename _TSeg2D >
       cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
       cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
       if( proj_pt0[0] == -1 ||  proj_pt1[0] == -1 )
-        img_segs.push_back( _TSeg2D( -1, -1, -1, -1 ));
+        img_segs[i] = _TSeg2D( -1, -1, -1, -1 );
       else
-        img_segs.push_back( _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] ));
+        img_segs[i] =  _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
     }
   }
   else
@@ -414,7 +412,7 @@ template < typename _TSeg3D, typename _TSeg2D >
       double proj_pt0[2], proj_pt1[2];
       cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt0, proj_pt0 );
       cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt1, proj_pt1 );
-      img_segs.push_back( _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] ));
+      img_segs[i] = _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
     }
   }
 }

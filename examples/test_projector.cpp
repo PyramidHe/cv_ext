@@ -18,10 +18,10 @@ int main(int argc, char** argv)
   t_vec.at<double>(2) = 1.0;
   
   double fx = 517.30, fy = 516.50, 
-        cx = 318.60, cy = 255.30;
+         cx = 318.60, cy = 255.30;
         
   cv::Mat camera_matrix = (cv::Mat_<double>(3,3) << fx, 0, cx, 0, fy, cy, 0, 0, 1);
-  cv::Mat dist_coeff = (cv::Mat_<double>(8,1) <<   -4.18023e-1, 5.07152440636e-1, 9.7214487e-4, 2.44e-5, -5.7843597214487474e-1, 
+  cv::Mat dist_coeff = (cv::Mat_<double>(8,1) << -4.18023e-1, 5.07152440636e-1, 9.7214487e-4, 2.44e-5, -5.7843597214487474e-1, 
                         -2e-5, 4e-6, 1e-7);
   
   //dist_coeff = cv::Mat::zeros(8,1,CV_64F);
@@ -46,15 +46,16 @@ int main(int argc, char** argv)
   }
   
   cv_ext::BasicTimer timer;
-  cv_ext::PinholeCameraModel cam_model( camera_matrix, 640, 480, 1.0, dist_coeff ),
-                             scaled_cam_model( camera_matrix, 640, 480, 2.0, dist_coeff );
-  cv_ext::PinholeSceneProjector s_proj( cam_model );
+  cv_ext::PinholeCameraModel cam_model( camera_matrix, 640, 480, dist_coeff ),
+                             scaled_cam_model( camera_matrix, 640, 480, dist_coeff );
+  scaled_cam_model.setSizeScaleFactor(2.0);
   
+  cv_ext::PinholeSceneProjector s_proj( cam_model );
   cv_ext::PinholeSceneProjector scaled_s_proj( scaled_cam_model );
   
-  // PinholeSceneProjector parallel
   s_proj.enableParallelism( true );
   s_proj.setTransformation(r_vec, t_vec );
+  
   timer.reset();
   s_proj.projectPoints( sample_pts, proj_pts_sp_parallel );
   std::cout<<"PinholeSceneProjector projection parallel: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";

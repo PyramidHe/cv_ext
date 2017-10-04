@@ -6,14 +6,14 @@ void plotGraph( cv::Mat &img, std::vector<cv::Point2f> &nodes,
                               std::vector< std::vector<int> > &edges,
                               bool draw_edges = true, float scale = 1.0f )
 {
-  for( int i = 0; i < nodes.size(); i++ )
+  for( int i = 0; i < int(nodes.size()); i++ )
   {
     cv::Point p1(cvRound(scale*nodes[i].x), cvRound(scale*nodes[i].y));
     cv::circle(img, p1, 2, cv::Scalar(0,0,255), 2);
     if(draw_edges)
     {
       std::vector<int> &neighbors = edges[i];
-      for( int j = 0; j < neighbors.size(); j++ )
+      for( int j = 0; j < int(neighbors.size()); j++ )
       {     
         cv::Point p2(cvRound(scale*nodes[neighbors[j]].x), cvRound(scale*nodes[neighbors[j]].y));
         cv::line(img, p1, p2, cv::Scalar(255,0,0) );
