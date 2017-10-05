@@ -17,7 +17,9 @@ typedef boost::shared_ptr< class PinholeSceneProjector > PinholeSceneProjectorPt
 
 /**
  * @brief Utility class used for perspective projection (using the pinhole model)
- *        It can deals with occlusions. 
+ *  
+ * It is based on the PinholeCameraModel object. It can deals with occlusions. 
+ * 
  */
 class PinholeSceneProjector
 {
@@ -55,11 +57,13 @@ public:
   bool isParallelismEnabled() const { return parallelism_enabled_; };
 
   /**
-   * @brief Set current rigid body transformation (quaternion rotation + translation)
+   * @brief Set the current rigid body transformation (quaternion rotation + translation)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
     *                  it is assumed that the norm is non-zero.
    * @param[in] t_vec Translation vector
+   * 
+   * The rigid body transformation map points from the scene frame to the camera frame
    */
   void setTransformation(const double r_quat[4], const double t_vec[3] )
   {
@@ -73,6 +77,8 @@ public:
    * @param[in] r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
     *                  it is assumed that the norm is non-zero.
    * @param[in] t_vec Translation vector
+   * 
+   * The rigid body transformation map points from the scene frame to the camera frame
    */
   void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d t_vec )
   {
@@ -81,14 +87,15 @@ public:
   };
   
   /**
-   * @brief Set current rigid body transformation (angle-axis or quaternion rotation + translation)
+   * @brief Set current rigid body transformation (axis-angle or quaternion rotation + translation)
    * 
-   * @param[in] r_vec 3 by 1 rotation vector, in exponential notation (angle-axis),
+   * @param[in] r_vec 3 by 1 rotation vector, in exponential notation (axis-angle),
    *                  or 4 x 1 quaternion that represents the rotation. 
    *                  It is not assumed that r_quat has unit norm, but
     *                 it is assumed that the norm is non-zero.
    * @param[in] t_vec 3 by 1 translation vector
    * 
+   * The rigid body transformation map points from the scene frame to the camera frame
    */
   void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
   {
@@ -113,21 +120,49 @@ public:
     }
   };
 
- 
+  /**
+   * @brief Computes the ideal point coordinates observed by a normalized (canonical) camera from 
+   *        a vector of points observed by the real camera.
+   * 
+   * @tparam _TPoint2D The image coordinates type (e.g., cv::Point2d ). It should have x and y fields, and a basic 
+   *                   constructor like _TPoint2D(T _x, T _y).
+   * 
+   * @param[in] dist_pts Input 2D real image points
+   * @param[out] norm_pts Output 2D ideal points
+   */
+  template < typename _TPoint2D > 
+    void normalizePoints( const std::vector< _TPoint2D > &dist_pts, 
+                          std::vector< _TPoint2D > &norm_pts ) const;
+   
+
+  /**
+   * @brief Computes the real pixel coordinates observed by a  by the real camera from 
+   *        a vector of points observed by the normalized (canonical) camera.
+   * 
+   * @tparam _TPoint2D The image coordinates type (e.g., cv::Point2d ). It should have x and y fields, and a basic 
+   *                   constructor like _TPoint2D(T _x, T _y).
+   * 
+   * @param[in] norm_pts Input 2D ideal points
+   * @param[out] dist_pts Output 2D real image points
+   */
+  template < typename _TPoint2D > 
+    void denormalizePoints( const std::vector< _TPoint2D > &norm_pts, 
+                            std::vector< _TPoint2D > &dist_pts ) const;
+                            
   /**
    * @brief Projects a vector of points given the 
-   *        transformation previously provided with setTransformation().
-   *        If the input flag check_occlusions is true, this function deals also with occlusions.
-   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and 
-   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
-   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
+   *        transformation previously provided with setTransformation()
+   * 
+   * @tparam _TPoint3D The 3D scene points type (e.g., cv::Point3d ). It should have x, y and z fields, 
+   *                   and a basic constructor like _TPoint3D(T _x, T _y, T _z).   
+   * @tparam _TPoint2D The image coordinates type (e.g., cv::Point2d ). It should have x and y fields, 
+   *                   and a basic constructor like _TPoint2D(T _x, T _y).   
    * 
    * @param[in] scene_pts Input 3D scene points
    * @param[out] img_pts Output 2D image points
    * @param[in] check_occlusions If true, this function will take into account the occlusions between points
    * 
-   * \note If a point is projected outside the image, or it is not possible to
-   * project the point or it is occluded, its coordinates are set to (-1, -1)
+   * If check_occlusions is set to true, the coordinates of occluded points are set to (-1, -1)
    */
   template < typename _TPoint3D, typename _TPoint2D > 
     void projectPoints( const std::vector< _TPoint3D > &scene_pts, 
@@ -137,76 +172,51 @@ public:
   /**
    * @brief Projects a vector of points given the
    *        transformation previously provided with setTransformation().
-   *        This function deals with occlusions, providing in output an occlusion mask.
-   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and
-   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and
-   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
+   * 
+   * @tparam _TPoint3D The 3D scene points type (e.g., cv::Point3d ). It should have x, y and z fields, and a basic 
+   *                   constructor like _TPoint3D(T _x, T _y, T _z).   
+   * @tparam _TPoint2D The image coordinates type (e.g., cv::Point2d ). It should have x and y fields, and a basic 
+   *                   constructor like _TPoint2D(T _x, T _y).   
    *
    * @param[in] scene_pts Input 3D scene points
    * @param[out] img_pts Output 2D image points
    * @param[out] occ_mask Output (binary) image mask with highlighted the current positions of
    *                      the occlusions
    *
-   * \note If a point is projected outside the image, or it is not possible to
-   * project the point or it is occluded, its coordinates are set to (-1, -1)
+   * This function deals with occlusions, providing in output an occlusion mask.
+   * The coordinates of occluded points are set to (-1, -1)
    */
   template < typename _TPoint3D, typename _TPoint2D >
     void projectPoints( const std::vector< _TPoint3D > &scene_pts,
                         std::vector< _TPoint2D > &img_pts,
                         cv::Mat &occ_mask ) const ;
 
-
   /**
    * @brief Projects a vector of 3D segments (represented by theirs start and end points)
    *        given the transformation previously provided with setTransformation().
    * 
+   * @tparam _TSeg3D The 3D scene segments type (e.g., cv::Vec6f ). with 6 elementsand accessible with the [x] operator
+   * @tparam _TSeg2D The 2D scene segments type (e.g., cv::Vec4f ). with 4 elements and accessible with the [x] operator
+   * 
    * @param[in] scene_segs Input 3D scene segments
    * @param[out] img_segs Output 2D image segments
-   * 
-   * The template types _TSeg3D and _TSeg2D represent the 3D and 2D segments,
-   * (e.g., cv::Vec6f ), with 6 and 4 elements, respectively,
-   * accessible with the [x] operator, e.g.:
-   * 
-   * \code
-   * _TSeg3D seg;
-   * 
-   * seg[0] = x0; seg[1] = y0; seg[2] = z0;
-   * seg[3] = x1; seg[4] = y2; seg[5] = z3;
-   * \endcode
-   * 
-   * \note If a segment is projected outside the image, or it is not possible to 
-   * project the point, all its coordinates are set to -1
    */
   template < typename _TSeg3D, typename _TSeg2D > 
     void projectSegments( const std::vector< _TSeg3D > &scene_segs, 
                           std::vector< _TSeg2D > &img_segs ) const ;
-
-  
-  /**
-   * @brief Computes the ideal point coordinates in the the normalized (canonical) camera from 
-   *        a vector of points observed from the real camera.
-   *        The template type _TPoint2D represents the image coordinates type 
-   *        (e.g., cv::Point2d ). It should have x and y fields, and a basic 
-   *        constructor like _TPoint2D(T _x, T _y).
-   * 
-   * @param[in] src_pt Input 2D real image points
-   * @param[out] dest_pt Output 2D ideal points
-   */
-  template < typename _TPoint2D > 
-    void normalizePoints( const std::vector< _TPoint2D > &dist_pts, 
-                          std::vector< _TPoint2D > &norm_pts ) const;
-   
-
+                          
   /**
    * @brief Unprojects a vector of image points along with their depths
-   *        into a vector of 3D scene points, assuming the point is the camera reference frame.
-   *        The template types _TPoint3D and _TPoint2D represent the 3D scene points and 
-   *        2D projected points types (e.g., cv::Point3d ). They should have x and y (and 
-   *        also z for _TPoint3D) fields, and basic constructors like _TPoint3D(T _x, T _y, T _z)
-   *        Typename _T represents the depth type (e.g., float, double, ...)
+   *        into a vector of 3D scene points, assuming the points are in the camera reference frame.
    * 
-   * @param[in] img_pt Input 2D image points
-   * @param[in] depth Input z coordinates (depths) of the points in the camera reference frame
+   * @tparam _TPoint3D The 3D scene points type (e.g., cv::Point3d ). It should have x, y and z fields, and a basic 
+   *                   constructor like _TPoint3D(T _x, T _y, T _z).   
+   * @tparam _TPoint2D The image coordinates type (e.g., cv::Point2d ). It should have x and y fields, and a basic 
+   *                   constructor like _TPoint2D(T _x, T _y).   
+   * 
+   * @param[in] img_pts Input 2D image points
+   * @param[in] depths Input z coordinates (depths) of the points in the camera reference frame: it should have the
+   *                   same size of img_pts
    * @param[out] scene_pt Output 3D scene points
    */
   template < typename _TPoint2D, typename _TPoint3D, typename _T > 
@@ -228,6 +238,66 @@ private:
 };
   
 /* Implementation */
+
+template < typename _TPoint2D > void PinholeSceneProjector:: 
+  normalizePoints( const std::vector< _TPoint2D > &dist_pts, std::vector< _TPoint2D > &norm_pts ) const
+{   
+  int pts_size = dist_pts.size();
+  norm_pts.resize(pts_size);
+    
+  if( cam_model_.hasDistCoeff() )
+  {    
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double dist_pt[2] = { dist_pts[i].x, dist_pts[i].y };
+      double norm_pt[2];
+      cam_model_.normalize( dist_pt, norm_pt );
+      norm_pts[i] = _TPoint2D( norm_pt[0], norm_pt[1]);
+    }
+  }
+  else
+  {
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double dist_pt[2] = { dist_pts[i].x, dist_pts[i].y };
+      double norm_pt[2];
+      cam_model_.normalizeWithoutDistortion( dist_pt, norm_pt );
+      norm_pts[i] = _TPoint2D( norm_pt[0], norm_pt[1]);
+    }
+  }
+}
+
+template < typename _TPoint2D > void PinholeSceneProjector:: 
+  denormalizePoints( const std::vector< _TPoint2D > &norm_pts, std::vector< _TPoint2D > &dist_pts ) const
+{   
+  int pts_size = norm_pts.size();
+  dist_pts.resize(pts_size);
+    
+  if( cam_model_.hasDistCoeff() )
+  {    
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double norm_pt[2] = { norm_pts[i].x, norm_pts[i].y };
+      double dist_pt[2];
+      cam_model_.denormalize( norm_pt, dist_pt );
+      dist_pts[i] = _TPoint2D( dist_pt[0], dist_pt[1]);
+    }
+  }
+  else
+  {
+    #pragma omp parallel for if( parallelism_enabled_ )
+    for( int i = 0; i < pts_size; i++)
+    {
+      const double norm_pt[2] = { norm_pts[i].x, norm_pts[i].y };
+      double dist_pt[2];
+      cam_model_.denormalizeWithoutDistortion( norm_pt, dist_pt );
+      dist_pts[i] = _TPoint2D( dist_pt[0], dist_pt[1]);
+    }
+  }
+}
 
 template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector:: 
   projectPoints( const std::vector< _TPoint3D > &scene_pts, 
@@ -287,7 +357,8 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
 
     for( int i = 0; i < pts_size; i++)
     {
-      if( img_pts[i].x >= 0 )
+      if( img_pts[i].x >= 0 && img_pts[i].y >= 0 && 
+          img_pts[i].x < cam_model_.imgWidth() && img_pts[i].y < cam_model_.imgHeight())
       {
         int x = round(img_pts[i].x), y = round(img_pts[i].y);
         int selected_idx = index_mask.at<int>(y,x);
@@ -337,46 +408,6 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
   }
 }
 
-template < typename _TPoint2D > void PinholeSceneProjector:: 
-  normalizePoints( const std::vector< _TPoint2D > &dist_pts, std::vector< _TPoint2D > &norm_pts ) const
-{   
-  int pts_size = dist_pts.size();
-  norm_pts.resize(pts_size);
-    
-  if( cam_model_.hasDistCoeff() )
-  {    
-    #pragma omp parallel for if( parallelism_enabled_ )
-    for( int i = 0; i < pts_size; i++)
-    {
-      if( dist_pts[i].x >= 0 )
-      {
-        const double dist_pt[2] = { dist_pts[i].x, dist_pts[i].y };
-        double norm_pt[2];
-        cam_model_.normalize( dist_pt, norm_pt );
-        norm_pts[i] = _TPoint2D( norm_pt[0], norm_pt[1]);
-      }
-      else
-        norm_pts[i] = _TPoint2D( -1, -1 );
-    }
-  }
-  else
-  {
-    #pragma omp parallel for if( parallelism_enabled_ )
-    for( int i = 0; i < pts_size; i++)
-    {
-      if( dist_pts[i].x >= 0 )
-      {
-        const double dist_pt[2] = { dist_pts[i].x, dist_pts[i].y };
-        double norm_pt[2];
-        cam_model_.normalizeWithoutDistortion( dist_pt, norm_pt );
-        norm_pts[i] = _TPoint2D( norm_pt[0], norm_pt[1]);
-      }
-      else
-        norm_pts[i] = _TPoint2D( -1, -1 );
-    }
-  }
-}
-
 template < typename _TSeg3D, typename _TSeg2D > 
     void PinholeSceneProjector::projectSegments( const std::vector< _TSeg3D > &scene_segs, 
                                                  std::vector< _TSeg2D > &img_segs ) const
@@ -395,10 +426,7 @@ template < typename _TSeg3D, typename _TSeg2D >
       double proj_pt0[2], proj_pt1[2];
       cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
       cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
-      if( proj_pt0[0] == -1 ||  proj_pt1[0] == -1 )
-        img_segs[i] = _TSeg2D( -1, -1, -1, -1 );
-      else
-        img_segs[i] =  _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
+      img_segs[i] =  _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
     }
   }
   else
@@ -422,6 +450,9 @@ template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSce
                    const std::vector< _T > &depths,
                    std::vector< _TPoint3D > &scene_pts ) const
 {
+  if( img_pts.size() != depths.size() )
+    throw std::invalid_argument("Image points and depth vectors should have the same size");  
+  
   int pts_size = img_pts.size();
   scene_pts.resize(pts_size);
     

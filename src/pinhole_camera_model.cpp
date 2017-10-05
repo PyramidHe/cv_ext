@@ -139,22 +139,25 @@ void PinholeCameraModel::writeToFile ( string filename )
 void PinholeCameraModel::setSizeScaleFactor ( double scale_factor ) 
 { 
   size_scale_factor_ = scale_factor;
-  if( size_scale_factor_ < 0.0)
-    size_scale_factor_ = 1.0;
+  if( size_scale_factor_ <= 0.0)
+    throw invalid_argument("PinholeCameraModel::the scale factor should be > 0");
   
   updateCurrentParamters();
 }
 
 void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
 { 
-  orig_roi_ = cv::Rect( size_scale_factor_*roi.x, size_scale_factor_*roi.y,
+  Rect tmp_roi = cv::Rect( size_scale_factor_*roi.x, size_scale_factor_*roi.y,
                         size_scale_factor_*roi.width, size_scale_factor_*roi.height );
   
-  if( orig_roi_.x < 0) orig_roi_.x = 0;
-  if( orig_roi_.y < 0) orig_roi_.y = 0;
-  if( orig_roi_.width > orig_img_width_ - orig_roi_.x ) orig_roi_.width = orig_img_width_ - orig_roi_.x;
-  if( orig_roi_.height > orig_img_height_ - orig_roi_.y ) orig_roi_.height = orig_img_height_ - orig_roi_.y;
+  if( tmp_roi.width <= 0 || tmp_roi.height <= 0 )
+    throw invalid_argument("PinholeCameraModel::the region of interest should have non zero size");
   
+  if( tmp_roi.x < 0 || tmp_roi.x >= orig_img_width_ || tmp_roi.y < 0 || tmp_roi.y >= orig_img_height_ ||
+      tmp_roi.width > orig_img_width_ - tmp_roi.x || tmp_roi.height > orig_img_height_ - tmp_roi.y )
+    throw invalid_argument("PinholeCameraModel::the region of interest should be inside the image ");  
+  
+  orig_roi_ = tmp_roi;
   updateCurrentParamters();
 }
   

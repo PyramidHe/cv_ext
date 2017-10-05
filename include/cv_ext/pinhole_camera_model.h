@@ -148,8 +148,8 @@ public:
 
   //! @brief Provide the (scaled) 3 by 3 camera matrix relative to the region of interest 
   cv::Mat roiCameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   roi_cx_, 
-                                                                   0,   fy_, roi_cy_, 
-                                                                   0,   0,   1); };
+                                                                      0,   fy_, roi_cy_, 
+                                                                      0,   0,   1); };
                                                                    
   //! @brief Provide the distortion coefficient Px
   inline const double &distPx() const { return dist_px_; };
@@ -194,7 +194,8 @@ public:
    * Define a new image that is a rectangular portion of the original image. All the point 
    * projection operations will provided the same outputs up to a 2D offset defind by top-left 
    * corner of the rectangle that defines the region of interest.
-   * \bote The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
+   * The region of interest should have non zero size, and it should be inside the image.
+   * \note The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
    *       if the scale is changed, the region of interest changes accordling.
    */
   void setRegionOfInterest( cv::Rect& roi );
@@ -974,7 +975,7 @@ template < typename _T >
   const _T &dist_x = dist_pt[0], &dist_y = dist_pt[1];
   
   _T x2 = x * x, y2 = y * y,
-     xyd, r2, r4, r6, l_radial, h_radial, 
+     xyd, r2, r4, r6, l_radial,// h_radial, 
      il_radial, il_radial2, ih_radial, tangential_x, tangential_y,
      d_l_radial_dx, d_l_radial_dy, d_ih_radial_dx, d_ih_radial_dy,
      d_tangential_x_dx, d_tangential_x_dy, d_tangential_y_dx, d_tangential_y_dy;
@@ -986,7 +987,7 @@ template < typename _T >
   ih_radial = _T(1.0) + _T(dist_k3_)*r2 + _T(dist_k4_)*r4 + _T(dist_k5_)*r6;
   
   il_radial = _T(1.0)/l_radial;
-  h_radial = _T(1.0)/ih_radial;
+//   h_radial = _T(1.0)/ih_radial;
   
   il_radial2 = _T(1.0)/(l_radial*l_radial);
   
