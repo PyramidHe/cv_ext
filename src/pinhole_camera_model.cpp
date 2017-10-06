@@ -148,7 +148,7 @@ void PinholeCameraModel::setSizeScaleFactor ( double scale_factor )
 void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
 { 
   Rect tmp_roi = cv::Rect( size_scale_factor_*roi.x, size_scale_factor_*roi.y,
-                        size_scale_factor_*roi.width, size_scale_factor_*roi.height );
+                           size_scale_factor_*roi.width, size_scale_factor_*roi.height );
   
   if( tmp_roi.width <= 0 || tmp_roi.height <= 0 )
     throw invalid_argument("PinholeCameraModel::the region of interest should have non zero size");
@@ -160,7 +160,7 @@ void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
   orig_roi_ = tmp_roi;
   updateCurrentParamters();
 }
-  
+
 void PinholeCameraModel::updateCurrentParamters() 
 {
   img_width_ = orig_img_width_/size_scale_factor_;
@@ -174,11 +174,11 @@ void PinholeCameraModel::updateCurrentParamters()
   inv_fx_ = 1.0/fx_;
   inv_fy_ = 1.0/fy_;
   
-  roi_ = Rect( orig_roi_.x/size_scale_factor_, orig_roi_.y/size_scale_factor_,
-               orig_roi_.width/size_scale_factor_, orig_roi_.height/size_scale_factor_ );
+  roi_x_ = orig_roi_.x/size_scale_factor_;
+  roi_y_ = orig_roi_.y/size_scale_factor_;
+  roi_width_ = orig_roi_.width/size_scale_factor_;
+  roi_height_ = orig_roi_.height/size_scale_factor_;
   
-  roi_cx_ = cx_ - roi_.x;
-  roi_cy_ = cy_ - roi_.y;
-  roi_width_ = roi_.width;
-  roi_height_ = roi_.height;
+  roi_cx_ = cx_ - roi_x_;
+  roi_cy_ = cy_ - roi_y_;
 }

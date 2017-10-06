@@ -104,7 +104,11 @@ public:
   inline int imgWidth() const { return img_width_; };
   //! @brief Provide the (scaled) image height
   inline int imgHeight() const { return img_height_; };
-
+  
+  //! @brief Provide the (scaled) region of interest X offset  
+  inline int roiX() const { return roi_x_; };
+  //! @brief Provide the (scaled) region of interest Y offset
+  inline int roiY() const { return roi_y_; };
   //! @brief Provide the (scaled) region of interest width  
   inline int roiWidth() const { return roi_width_; };
   //! @brief Provide the (scaled) region of interest height
@@ -119,7 +123,7 @@ public:
   /**
    * @brief Provide the current image region of interest (see setRegionOfInterest())
    */
-  cv::Rect regionOfInterest() { return roi_; };
+  cv::Rect regionOfInterest() { return cv::Rect(roi_x_,roi_y_,roi_width_,roi_height_); };
   
   /**
    * @brief Provide the desired accuracy used in the termination criteria, 
@@ -627,10 +631,10 @@ private:
                                                                      _T f[2], _T j[4] ) const;
   
   int orig_img_width_ = 1.0, orig_img_height_ = 1.0, 
-      img_width_ = 1.0, img_height_ = 1.0,
-      roi_width_ = 1.0, roi_height_ = 1.0;
+      img_width_ = 1.0, img_height_ = 1.0;
+  int roi_x_ = 0, roi_y_ = 0, roi_width_ = 1.0, roi_height_ = 1.0;
   double size_scale_factor_ = 1.0;
-  cv::Rect orig_roi_= cv::Rect(0,0,1,1), roi_ = cv::Rect(0,0,1,1);
+  cv::Rect orig_roi_= cv::Rect(0,0,1,1);
   bool has_dist_coeff_ = false;
   double orig_fx_ = 1.0, orig_fy_ = 1.0, orig_cx_ = 0.0, orig_cy_ = 0.0, 
          fx_ = 1.0, fy_ = 1.0, inv_fx_ = 1.0, inv_fy_ = 1.0, cx_ = 0.0, cy_ = 0.0, 
