@@ -161,11 +161,14 @@ void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
   updateCurrentParamters();
 }
 
-void PinholeCameraModel::updateCurrentParamters() 
+void PinholeCameraModel::enableRegionOfInterest ( bool enable )
 {
-  img_width_ = orig_img_width_/size_scale_factor_;
-  img_height_ = orig_img_height_/size_scale_factor_;
-  
+  roi_enabled_ = enable;
+  updateCurrentParamters();
+}
+
+void PinholeCameraModel::updateCurrentParamters() 
+{  
   fx_ = orig_fx_/size_scale_factor_; 
   fy_ = orig_fy_/size_scale_factor_;
   cx_ = orig_cx_/size_scale_factor_; 
@@ -174,11 +177,21 @@ void PinholeCameraModel::updateCurrentParamters()
   inv_fx_ = 1.0/fx_;
   inv_fy_ = 1.0/fy_;
   
-  roi_x_ = orig_roi_.x/size_scale_factor_;
-  roi_y_ = orig_roi_.y/size_scale_factor_;
-  roi_width_ = orig_roi_.width/size_scale_factor_;
-  roi_height_ = orig_roi_.height/size_scale_factor_;
+  roi_.x = orig_roi_.x/size_scale_factor_;
+  roi_.y = orig_roi_.y/size_scale_factor_;
+  roi_.width = orig_roi_.width/size_scale_factor_;
+  roi_.height = orig_roi_.height/size_scale_factor_;
   
-  roi_cx_ = cx_ - roi_x_;
-  roi_cy_ = cy_ - roi_y_;
+  if( roi_enabled_ )
+  {
+    cx_ -= roi_.x;
+    cy_ -= roi_.y;
+    img_width_ = roi_.width;
+    img_height_ = roi_.height;
+  }
+  else
+  {
+    img_width_ = orig_img_width_/size_scale_factor_;
+    img_height_ = orig_img_height_/size_scale_factor_;    
+  }
 }

@@ -208,6 +208,7 @@ int main(int argc, char** argv)
   if( !roi_height ) roi_height=1;
   cv::Rect roi(roi_x, roi_y, roi_width, roi_height);
   roi_cam_model.setRegionOfInterest(roi);
+  roi_cam_model.enableRegionOfInterest(true);
   cout<<"Set region of interest : "<<roi_cam_model.regionOfInterest()<<endl;
     
   cv_ext::PinholeSceneProjector roi_s_proj(roi_cam_model);

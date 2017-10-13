@@ -100,19 +100,21 @@ public:
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };
 
-  //! @brief Provide the (scaled) image width  
+  /**
+   * @brief Provide the (scaled) image width
+   * 
+   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
+   *       setRegionOfInterest()), the returned width equals the current RoI width
+   */ 
   inline int imgWidth() const { return img_width_; };
-  //! @brief Provide the (scaled) image height
+
+  /**
+   * @brief Provide the (scaled) image height
+   * 
+   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
+   *       setRegionOfInterest()), the returned height equals the current RoI height
+   */ 
   inline int imgHeight() const { return img_height_; };
-  
-  //! @brief Provide the (scaled) region of interest X offset  
-  inline int roiX() const { return roi_x_; };
-  //! @brief Provide the (scaled) region of interest Y offset
-  inline int roiY() const { return roi_y_; };
-  //! @brief Provide the (scaled) region of interest width  
-  inline int roiWidth() const { return roi_width_; };
-  //! @brief Provide the (scaled) region of interest height
-  inline int roiHeight() const { return roi_height_; };
   
   //! @brief Provide the (scaled) size (width, height) of the image 
   inline cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
@@ -123,7 +125,13 @@ public:
   /**
    * @brief Provide the current image region of interest (see setRegionOfInterest())
    */
-  cv::Rect regionOfInterest() { return cv::Rect(roi_x_,roi_y_,roi_width_,roi_height_); };
+  cv::Rect regionOfInterest() { return roi_; };
+
+  /**
+   * @brief Return true is the region of interest is enabled (see enableRegionOfInterest() and 
+   *        setRegionOfInterest())
+   */
+  bool regionOfInterestEnabled() const { return roi_enabled_; };
   
   /**
    * @brief Provide the desired accuracy used in the termination criteria, 
@@ -136,24 +144,33 @@ public:
   inline const double &fx() const { return fx_; };
   //! @brief Provide the (scaled) Y focal lenght 
   inline const double &fy() const { return fy_; };
-  //! @brief Provide the (scaled) X coordinate of the image projection center
+  /**
+   * @brief Provide the (scaled) X coordinate of the image projection center
+   * 
+   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
+   *       setRegionOfInterest()) the image projection center will have an offset that depends
+   *       on the current RoI 
+   */
   inline const double &cx() const { return cx_; };
-  //! @brief Provide the (scaled) y coordinate of the image projection center
+  /**
+   * @brief Provide the (scaled) Y coordinate of the image projection center
+   * 
+   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
+   *       setRegionOfInterest()) the image projection center will have an offset that depends
+   *       on the current RoI 
+   */
   inline const double &cy() const { return cy_; };
-  //! @brief Provide the (scaled) X coordinate of the projection center relative to the region of interest 
-  inline const double &roiCx() const { return roi_cx_; };
-  //! @brief Provide the (scaled) y coordinate of the projection center relative to the region of interest 
-  inline const double &roiCy() const { return roi_cy_; };
   
-  //! @brief Provide the (scaled) 3 by 3 image camera matrix
+  /**
+   * @brief Provide the (scaled) 3 by 3 image camera matrix
+   * 
+   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
+   *       setRegionOfInterest()) the image projection center (components (0,2) and (1,2) of the
+   *       camera matrix) will have an offset that depends on the current RoI 
+   */
   cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_, 
                                                                    0,   fy_, cy_, 
                                                                    0,   0,   1); };
-
-  //! @brief Provide the (scaled) 3 by 3 camera matrix relative to the region of interest 
-  cv::Mat roiCameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   roi_cx_, 
-                                                                      0,   fy_, roi_cy_, 
-                                                                      0,   0,   1); };
                                                                    
   //! @brief Provide the distortion coefficient Px
   inline const double &distPx() const { return dist_px_; };
@@ -195,15 +212,25 @@ public:
    *        
    * @param[in] roi Region of interest
    * 
-   * Define a new image that is a rectangular portion of the original image. All the point 
-   * projection operations will provided the same outputs up to a 2D offset defind by top-left 
-   * corner of the rectangle that defines the region of interest.
+   * Define a new image that is a rectangular portion of the original image. If the region of interest is enabled
+   * (see enableRegionOfInterest()) the PinholeCameraModel object will works with a new image plane represented 
+   * by the provided RoI. For instance, the point projection operations will provided outputs 
+   * with a 2D offset defind by top-left corner of the rectangle that defines the region of interest.
    * The region of interest should have non zero size, and it should be inside the image.
    * \note The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
    *       if the scale is changed, the region of interest changes accordling.
+   * \warning The RoI is not enabled by default: you should explicitly call enableRegionOfInterest(true) to enable it
    */
   void setRegionOfInterest( cv::Rect& roi );
 
+  /**
+   * @brief Enable/disable the region of interest
+   * 
+   * @param[in] enable If true, PinholeCameraModel object will works with a new image plane represented 
+   *                   by the provided RoI (see setRegionOfInterest())
+   */  
+  void enableRegionOfInterest( bool enable );
+  
   /**
    * @brief Set the accuracy used in the termination criteria, 
    *        e.g., in the point normalization   
@@ -632,13 +659,11 @@ private:
   
   int orig_img_width_ = 1.0, orig_img_height_ = 1.0, 
       img_width_ = 1.0, img_height_ = 1.0;
-  int roi_x_ = 0, roi_y_ = 0, roi_width_ = 1.0, roi_height_ = 1.0;
   double size_scale_factor_ = 1.0;
-  cv::Rect orig_roi_= cv::Rect(0,0,1,1);
-  bool has_dist_coeff_ = false;
+  cv::Rect orig_roi_= cv::Rect(0,0,1,1), roi_= cv::Rect(0,0,1,1);
+  bool has_dist_coeff_ = false, roi_enabled_ = false;
   double orig_fx_ = 1.0, orig_fy_ = 1.0, orig_cx_ = 0.0, orig_cy_ = 0.0, 
-         fx_ = 1.0, fy_ = 1.0, inv_fx_ = 1.0, inv_fy_ = 1.0, cx_ = 0.0, cy_ = 0.0, 
-         roi_cx_ = 0.0, roi_cy_ = 0.0;
+         fx_ = 1.0, fy_ = 1.0, inv_fx_ = 1.0, inv_fy_ = 1.0, cx_ = 0.0, cy_ = 0.0;
   double dist_px_ = 0.0, dist_py_ = 0.0, 
          dist_k0_ = 0.0, dist_k1_ = 0.0, dist_k2_ = 0.0, dist_k3_ = 0.0, dist_k4_ = 0.0, dist_k5_ = 0.0;
 
@@ -670,16 +695,16 @@ template < typename _T >
   _T x_dist = x * radial + tangential_x; 
   _T y_dist = y * radial + tangential_y; 
   
-  dest_pt[0] = x_dist * _T(fx_) + _T(roi_cx_);
-  dest_pt[1] = y_dist * _T(fy_) + _T(roi_cy_);  
+  dest_pt[0] = x_dist * _T(fx_) + _T(cx_);
+  dest_pt[1] = y_dist * _T(fy_) + _T(cy_);  
 }
 
 template < typename _T > 
   inline void PinholeCameraModel::denormalizeWithoutDistortion( const _T src_pt[2], 
                                                                 _T dest_pt[2] ) const
 { 
-  dest_pt[0] = src_pt[0] * _T(fx_) + _T(roi_cx_);
-  dest_pt[1] = src_pt[1] * _T(fy_) + _T(roi_cy_);  
+  dest_pt[0] = src_pt[0] * _T(fx_) + _T(cx_);
+  dest_pt[1] = src_pt[1] * _T(fy_) + _T(cy_);  
 }
 
 template < typename _T > 
@@ -688,8 +713,8 @@ template < typename _T >
 {
   _T dist_pt[2], prev_pt[2], f[2], j[4];
   
-  dist_pt[0] = ( src_pt[0] - _T(roi_cx_) ) * _T(inv_fx_);
-  dist_pt[1] = ( src_pt[1] - _T(roi_cy_) ) * _T(inv_fy_);
+  dist_pt[0] = ( src_pt[0] - _T(cx_) ) * _T(inv_fx_);
+  dist_pt[1] = ( src_pt[1] - _T(cy_) ) * _T(inv_fy_);
     
   prev_pt[0] = dest_pt[0] = dist_pt[0];
   prev_pt[1] = dest_pt[1] = dist_pt[1];  
@@ -725,8 +750,8 @@ template < typename _T >
   inline void PinholeCameraModel::normalizeWithoutDistortion( const _T src_pt[2], 
                                                               _T dest_pt[2] )  const
 {
-  dest_pt[0] = ( src_pt[0] - roi_cx_ ) * inv_fx_;
-  dest_pt[1] = ( src_pt[1] - roi_cy_ ) * inv_fy_;
+  dest_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
+  dest_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
 }
 
 template< typename _T >  
