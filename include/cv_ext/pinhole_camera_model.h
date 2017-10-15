@@ -108,6 +108,20 @@ public:
   inline bool hasDistCoeff() const { return has_dist_coeff_; };
 
   /**
+   * @brief Provide the original image width
+   * 
+   * The current scale and/or RoI are not not take into account.
+   */ 
+  inline int origImgWidth() const { return orig_img_width_; };
+
+  /**
+   * @brief Provide the original image height
+   * 
+   * The current scale and/or RoI are not not take into account.
+   */ 
+  inline int origImgHeight() const { return orig_img_height_; };
+  
+  /**
    * @brief Provide the (scaled) image width
    * 
    * If the region of interest is enabled (see enableRegionOfInterest() and 
@@ -130,7 +144,7 @@ public:
   double sizeScaleFactor() const { return size_scale_factor_; };
 
   /**
-   * @brief Provide the current image region of interest (see setRegionOfInterest())
+   * @brief Provide the current (possibly scaled) image region of interest (see setRegionOfInterest())
    */
   cv::Rect regionOfInterest() { return roi_; };
 
@@ -224,15 +238,16 @@ public:
    *        
    * @param[in] roi Region of interest
    * 
-   * Define a new image that is a rectangular portion of the current (possibly, scaled) image. 
+   * Define a new image that is a rectangular portion of the original image. 
    * If the region of interest is enabled (see enableRegionOfInterest()) the PinholeCameraModel 
    * object will works with a new image plane represented by the provided RoI. For instance, 
    * the point projection operations will provided outputs with a 2D offset defind 
    * by top-left corner of the rectangle that defines the region of interest.
    * The region of interest should have non zero size, and it should be inside the image.
-   * 
-   * \note The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
-   *       if the scale is changed, the region of interest changes accordling.
+   * \note The region of interest set with this function refers to the original, not scaled, image 
+   *       (see origImgWidth() and origImgHeight() to query the original image size): 
+   *       to query the current (possibly scaled) RoI, used regionOfInterest().
+   *       If the scale is changed, the region of interest changes accordling.
    * \warning The RoI is NOT enabled by default: you should explicitly call enableRegionOfInterest(true) 
    *          to enable it
    */
@@ -258,7 +273,8 @@ public:
    * @brief Reset the scale factor, the region of interest and the accuracy used
    *       in the termination criteria to their default values.
    * 
-   * Default values: scale = 1, region of interest = the whole image, termination epsilon = 1e-7
+   * Default values: scale = 1, region of interest(not enabled) = the whole image, 
+   * termination epsilon = 1e-7
    **/   
    void reset();
    

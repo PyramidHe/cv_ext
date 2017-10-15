@@ -38,9 +38,7 @@ public:
     t_vec_[0] = t_vec_[1] = t_vec_[2];
   };
 
-  /**
-   * @brief Provide the camera model object used for projection
-   */
+  //! @brief Provide the camera model object used for projection
   PinholeCameraModel cameraModel() const { return cam_model_; };
   
   /**
@@ -51,9 +49,7 @@ public:
    */
   void enableParallelism( bool enable ){ parallelism_enabled_ = enable; };
   
-  /**
-   * @brief Return true is the projection algorithm is run in a parallel region
-   */
+  //! @brief Return true is the projection algorithm is run in a parallel region
   bool isParallelismEnabled() const { return parallelism_enabled_; };
 
   /**

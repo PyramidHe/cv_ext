@@ -139,18 +139,12 @@ void PinholeCameraModel::setSizeScaleFactor ( double scale_factor )
 }
 
 void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
-{ 
-  Rect tmp_roi = cv::Rect( size_scale_factor_*roi.x, size_scale_factor_*roi.y,
-                           size_scale_factor_*roi.width, size_scale_factor_*roi.height );
-  
-  if( tmp_roi.width <= 0 || tmp_roi.height <= 0 )
-    throw invalid_argument("PinholeCameraModel::the region of interest should have non zero size");
-  
-  if( tmp_roi.x < 0 || tmp_roi.x >= orig_img_width_ || tmp_roi.y < 0 || tmp_roi.y >= orig_img_height_ ||
-      tmp_roi.width > orig_img_width_ - tmp_roi.x || tmp_roi.height > orig_img_height_ - tmp_roi.y )
+{
+  if( roi.x < 0 || roi.x >= orig_img_width_ || roi.y < 0 || roi.y >= orig_img_height_ ||
+      roi.width > orig_img_width_ - roi.x || roi.height > orig_img_height_ - roi.y )
     throw invalid_argument("PinholeCameraModel::the region of interest should be inside the image ");  
   
-  orig_roi_ = tmp_roi;
+  orig_roi_ = roi;
   updateCurrentParamters();
 }
 
