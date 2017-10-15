@@ -33,6 +33,9 @@ public:
    * @param[in] img_height Height in pixel of the original (unscaled) image
    * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
    *                       of the camera: it could be a 4 to 8 by 1 matrix
+   * 
+   * The scale factor, the region of interest and the accuracy used in the termination criteria 
+   * are set to their default values (see reset()).
    */
    PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
                        const cv::Mat &dist_coeff = cv::Mat() );
@@ -43,7 +46,8 @@ public:
    * @param[in] l A PinholeCameraModel object
    * @param[in] r Another PinholeCameraModel 
    * 
-   * \note The current scale factors and the region of interests of the two objects are not considered
+   * \note The current scale factor, the region of interest and the accuracy used
+   *       in the termination criteria (see set setTerminationEpsilon()) are not considered
    */
   friend bool operator==(const PinholeCameraModel& l, const PinholeCameraModel& r)
   {
@@ -73,7 +77,8 @@ public:
    * @param[in] l A PinholeCameraModel object
    * @param[in] r Another PinholeCameraModel object
    * 
-   * \note The current scale factors and the region of interests of the two objects are not considered
+   * \note The current scale factor, the region of interest and the accuracy used
+   *       in the termination criteria (see set setTerminationEpsilon()) are not considered
    */
   friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
@@ -83,7 +88,8 @@ public:
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
    *
-   * \note The scale factor and the region of interest are set to their default values
+   * The scale factor, the region of interest and the accuracy used in the termination criteria 
+   * are set to their default values (see reset()).
    */
   void readFromFile( std::string filename );
 
@@ -93,7 +99,8 @@ public:
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
    * 
-   * \note The current scale factor and the current region of interest are not saved   
+   * \note The current scale factor, the current region of interest and the accuracy used
+   *       in the termination criteria (see set setTerminationEpsilon()) are not saved   
    */
   void writeToFile( std::string filename );
 
@@ -103,16 +110,16 @@ public:
   /**
    * @brief Provide the (scaled) image width
    * 
-   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
-   *       setRegionOfInterest()), the returned width equals the current RoI width
+   * If the region of interest is enabled (see enableRegionOfInterest() and 
+   * setRegionOfInterest()), the returned width equals the current RoI width
    */ 
   inline int imgWidth() const { return img_width_; };
 
   /**
    * @brief Provide the (scaled) image height
    * 
-   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
-   *       setRegionOfInterest()), the returned height equals the current RoI height
+   * If the region of interest is enabled (see enableRegionOfInterest() and 
+   * setRegionOfInterest()), the returned height equals the current RoI height
    */ 
   inline int imgHeight() const { return img_height_; };
   
@@ -147,26 +154,26 @@ public:
   /**
    * @brief Provide the (scaled) X coordinate of the image projection center
    * 
-   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
-   *       setRegionOfInterest()) the image projection center will have an offset that depends
-   *       on the current RoI 
+   * If the region of interest is enabled (see enableRegionOfInterest() and 
+   * setRegionOfInterest()) the image projection center will have an offset that depends
+   * on the current RoI 
    */
   inline const double &cx() const { return cx_; };
   /**
    * @brief Provide the (scaled) Y coordinate of the image projection center
    * 
-   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
-   *       setRegionOfInterest()) the image projection center will have an offset that depends
-   *       on the current RoI 
+   * If the region of interest is enabled (see enableRegionOfInterest() and 
+   * setRegionOfInterest()) the image projection center will have an offset that depends
+   * on the current RoI 
    */
   inline const double &cy() const { return cy_; };
   
   /**
    * @brief Provide the (scaled) 3 by 3 image camera matrix
    * 
-   * \note If the region of interest is enabled (see enableRegionOfInterest() and 
-   *       setRegionOfInterest()) the image projection center (components (0,2) and (1,2) of the
-   *       camera matrix) will have an offset that depends on the current RoI 
+   * If the region of interest is enabled (see enableRegionOfInterest() and 
+   * setRegionOfInterest()) the image projection center (components (0,2) and (1,2) of the
+   * camera matrix) will have an offset that depends on the current RoI 
    */
   cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_, 
                                                                    0,   fy_, cy_, 
@@ -200,10 +207,15 @@ public:
   };
   
   /**
-   * @brief Set a new size scale factor, the camera matrix and the image size will be scaled accordling 
+   * @brief Set a new size scale factor
    *        
-   * @param[in] scale_factor The scale factor: it must be greater than 0 (e.g., scale == 2 means 
-   *                         the scaled image has 1/4 pixels of the original).
+   * @param[in] scale_factor The scale factor
+   * 
+   * The camera matrix, the image size and the RoI (see setRegionOfInterest()) will be scaled accordling 
+   * For instance, a scale of 2 means that the width and height will be halved with respect 
+   * to the original image, so the scaled image has 1/4 pixels of the original.
+   * \note The scale factor must be greater than 0.
+   * 
    */
   void setSizeScaleFactor( double scale_factor );
   
@@ -212,14 +224,17 @@ public:
    *        
    * @param[in] roi Region of interest
    * 
-   * Define a new image that is a rectangular portion of the original image. If the region of interest is enabled
-   * (see enableRegionOfInterest()) the PinholeCameraModel object will works with a new image plane represented 
-   * by the provided RoI. For instance, the point projection operations will provided outputs 
-   * with a 2D offset defind by top-left corner of the rectangle that defines the region of interest.
+   * Define a new image that is a rectangular portion of the current (possibly, scaled) image. 
+   * If the region of interest is enabled (see enableRegionOfInterest()) the PinholeCameraModel 
+   * object will works with a new image plane represented by the provided RoI. For instance, 
+   * the point projection operations will provided outputs with a 2D offset defind 
+   * by top-left corner of the rectangle that defines the region of interest.
    * The region of interest should have non zero size, and it should be inside the image.
+   * 
    * \note The region of interest refers to the current scale (see sizeScaleFactor() and setSizeScaleFactor()): 
    *       if the scale is changed, the region of interest changes accordling.
-   * \warning The RoI is not enabled by default: you should explicitly call enableRegionOfInterest(true) to enable it
+   * \warning The RoI is NOT enabled by default: you should explicitly call enableRegionOfInterest(true) 
+   *          to enable it
    */
   void setRegionOfInterest( cv::Rect& roi );
 
@@ -238,6 +253,14 @@ public:
    * @param[in] eps desired accuracy
    **/
    void setTerminationEpsilon( double eps ){ term_epsilon_ = eps; };
+
+  /**
+   * @brief Reset the scale factor, the region of interest and the accuracy used
+   *       in the termination criteria to their default values.
+   * 
+   * Default values: scale = 1, region of interest = the whole image, termination epsilon = 1e-7
+   **/   
+   void reset();
    
   /**
    * @brief Computes the real pixel coordinates of an ideal point observed from 

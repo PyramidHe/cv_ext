@@ -5,7 +5,7 @@ using namespace cv;
 using namespace cv_ext;
 
 PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width, int img_height,
-                      const Mat &dist_coeff ) :
+                                        const Mat &dist_coeff ) :
   orig_img_width_(img_width), 
   orig_img_height_(img_height)
 {
@@ -24,9 +24,6 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   orig_fy_ = tmp_cam_mat(1,1);
   orig_cx_ = tmp_cam_mat(0,2); 
   orig_cy_ = tmp_cam_mat(1,2);
-  
-  size_scale_factor_ = 1.0;
-  orig_roi_ = Rect(0,0,orig_img_width_,orig_img_height_);
   
   has_dist_coeff_ = !dist_coeff.empty();
   dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
@@ -50,7 +47,7 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
       dist_k5_ = tmp_dist_coeff(7,0);      
   }
   
-  updateCurrentParamters();
+  reset();
 }
 
 void PinholeCameraModel::readFromFile ( string filename )
@@ -72,10 +69,6 @@ void PinholeCameraModel::readFromFile ( string filename )
   fs["fy"]>>orig_fy_;
   fs["cx"]>>orig_cx_;
   fs["cy"]>>orig_cy_;
-
-  size_scale_factor_ = 1.0;
-  orig_roi_ = Rect(0,0,orig_img_width_,orig_img_height_);
-  term_epsilon_ = 1e-7;
   
   int has_dist_coeff;
   fs["has_dist_coeff"]>>has_dist_coeff;
@@ -96,7 +89,7 @@ void PinholeCameraModel::readFromFile ( string filename )
 
   fs.release();
   
-  updateCurrentParamters();
+  reset();
 }
 
 void PinholeCameraModel::writeToFile ( string filename )
@@ -195,3 +188,13 @@ void PinholeCameraModel::updateCurrentParamters()
     img_height_ = orig_img_height_/size_scale_factor_;    
   }
 }
+
+void PinholeCameraModel::reset()
+{
+  size_scale_factor_ = 1.0;
+  orig_roi_ = Rect(0,0,orig_img_width_,orig_img_height_);
+  roi_enabled_ = false;
+  term_epsilon_ = 1e-7;
+  updateCurrentParamters();
+}
+
