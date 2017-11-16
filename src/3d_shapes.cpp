@@ -262,9 +262,10 @@ template < typename _TPoint3D >
   void cv_ext::createIcosphere( std::vector< _TPoint3D > &sphere_points, 
                                 int num_refinements, double radius )
 {
-  if( num_refinements <= 0 || radius <= 0 )
-    throw std::invalid_argument("num_refinements and radius parameters must be positive");
+  if( num_refinements < 0 || radius <= 0 )
+    throw std::invalid_argument("num_refinements should be >= 0, radius should be > 0");
   
+
   double tau = ( 1.0 + std::sqrt ( 5.0 ) ) /2.0;
 
   // Inizialization vertexs of icosahedron
