@@ -211,7 +211,7 @@ public:
   //! @brief Provide the distortion coefficient K5
   inline const double &distK5() const { return dist_k5_; };
   
-  //! @brief Provide the an 8 by 1 distortion coefficients matrix
+  //! @brief Provide an 8 by 1 distortion coefficients matrix
   cv::Mat distorsionCoeff() const
   { 
     return (cv::Mat_<double>(8,1) <<   dist_k0_, dist_k1_, 
