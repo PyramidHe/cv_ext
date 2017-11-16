@@ -45,7 +45,7 @@ template < typename _TPoint3D >
   *        (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
   * 
   * @param[out] points Output 3D cloud
-  * @param[in] num_refinements Number of interations used for trangles splitting
+  * @param[in] num_refinements Number of interations used for traingles splitting
   * @param[in] radius Sphere radius
   * 
   * The sphere ("icosphere") is constructed starting from a an icosahedron 
