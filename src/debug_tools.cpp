@@ -83,7 +83,7 @@ void cv_ext::showImage( const cv::Mat &img, const std::string &win_name,
 template <typename _TPoint3D> 
   void cv_ext::show3DPoints( const std::vector<_TPoint3D> &points, 
                              const std::string &win_name, bool show_axes, 
-                             const std::vector< Eigen::Affine3f > &axes_transf )
+                             const cv_ext::vector_Isometry3d &axes_transf )
 {
   int points_size = points.size();
   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud ( new pcl::PointCloud<pcl::PointXYZ> );
@@ -109,7 +109,7 @@ template <typename _TPoint3D>
     else
     {
       for(int i = 0; i < int(axes_transf.size()); i++)
-        viewer->addCoordinateSystem (1.0, axes_transf[i]);
+        viewer->addCoordinateSystem (1.0, axes_transf[i].cast<float>());
     }
   }
   viewer->initCameraParameters ();
@@ -128,6 +128,6 @@ template <typename _TPoint3D>
 #define CV_EXT_INSTANTIATE_show3DPoints(_T) \
 template void cv_ext::show3DPoints( const std::vector< _T > &points, \
                                     const std::string &win_name, \
-                                    bool show_axes, const std::vector< Eigen::Affine3f > &axes_transf );
+                                    bool show_axes, const cv_ext::vector_Isometry3d &axes_transf );
 
 CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )

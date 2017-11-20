@@ -5,6 +5,7 @@
 #include <limits.h>
 #include <cstdlib>
 
+#include "cv_ext/types.h"
 
 namespace cv_ext
 {
@@ -93,5 +94,5 @@ void showImage ( const cv::Mat &img, const std::string &win_name = "", bool norm
 template < typename _TPoint3D >
   void show3DPoints ( const std::vector<_TPoint3D> &points, 
                       const std::string &win_name = "", bool show_axes = false, 
-                      const std::vector< Eigen::Affine3f > &axes_transf = std::vector< Eigen::Affine3f >() );
+                      const vector_Isometry3d &axes_transf = vector_Isometry3d() );
 }

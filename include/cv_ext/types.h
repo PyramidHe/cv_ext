@@ -4,6 +4,7 @@
 
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/seq/for_each.hpp>
+#include <Eigen/Geometry>
 
 #include <pcl/point_types.h>
 #include <opencv2/opencv.hpp>
@@ -90,4 +91,16 @@ enum CoordinateAxis { COORDINATE_X_AXIS, COORDINATE_Y_AXIS, COORDINATE_Z_AXIS };
 enum InterpolationType { INTERP_NEAREST_NEIGHBOR, INTERP_BILINEAR, INTERP_BICUBIC };
 enum WeightFunctionType { TRIANGLE_WEIGHT, GAUSSIAN_WEIGHT };
 
+typedef std::vector<Eigen::Vector3f, Eigen::aligned_allocator<Eigen::Vector3f> > vector_Vector3f;
+typedef std::vector<Eigen::Vector3d, Eigen::aligned_allocator<Eigen::Vector3d> > vector_Vector3d;
+typedef std::vector<Eigen::Vector4f, Eigen::aligned_allocator<Eigen::Vector4f> > vector_Vector4f;
+typedef std::vector<Eigen::Vector4d, Eigen::aligned_allocator<Eigen::Vector4d> > vector_Vector4d;
+typedef std::vector<Eigen::Affine3f, Eigen::aligned_allocator<Eigen::Affine3f> > vector_Affine3f;
+typedef std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d> > vector_Affine3d;
+typedef std::vector<Eigen::Isometry3f, Eigen::aligned_allocator<Eigen::Isometry3f> > vector_Isometry3f;
+typedef std::vector<Eigen::Isometry3d, Eigen::aligned_allocator<Eigen::Isometry3d> > vector_Isometry3d;
+typedef std::vector<Eigen::AngleAxisf, Eigen::aligned_allocator<Eigen::AngleAxisf> > vector_AngleAxisf;
+typedef std::vector<Eigen::AngleAxisd, Eigen::aligned_allocator<Eigen::AngleAxisd> > vector_AngleAxisd;
+typedef std::vector<Eigen::Quaternionf, Eigen::aligned_allocator<Eigen::Quaternionf> > vector_Quaternionf;
+typedef std::vector<Eigen::Quaterniond, Eigen::aligned_allocator<Eigen::Quaterniond> > vector_Quaterniond;
 }

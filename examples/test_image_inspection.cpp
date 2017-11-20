@@ -88,7 +88,7 @@ int main  ()
       i_pat = rand()%line_patterns[i_dir].size();
       // Sample a lenght up to max_seg_len
       len = rand()%max_seg_len + 1;
-      if(i_pat + len >= line_patterns[i_dir].size())
+      if(i_pat + len >= int(line_patterns[i_dir].size()))
         continue;
 
       p0 = line_patterns[i_dir][i_pat];
