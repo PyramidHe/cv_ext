@@ -131,4 +131,17 @@ target_link_libraries( test_image_inspection
                        ${CERES_LIBRARIES})
 set_target_properties( test_image_inspection PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
 
+add_executable(test_camera_calib examples/test_camera_calib.cpp apps/app_utils.cpp )
+target_link_libraries( test_camera_calib
+                       cv_ext
+                       ${OpenCV_LIBS}
+                       ${Boost_LIBRARIES})
+set_target_properties( test_camera_calib PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
+
+add_executable(test_find_extrinsics apps/test_find_extrinsics.cpp apps/app_utils.cpp )
+target_link_libraries( test_find_extrinsics
+                       ${OpenCV_LIBS}
+                       ${Boost_LIBRARIES})
+set_target_properties( test_find_extrinsics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
+
 endif( BUILD_CV_EXT_EXAMPLES )

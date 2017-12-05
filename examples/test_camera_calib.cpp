@@ -1,0 +1,183 @@
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <ctime>
+#include <boost/program_options.hpp>
+
+#include <opencv2/opencv.hpp>
+#include <cv_ext/cv_ext.h>
+
+#include "app_utils.h"
+
+using namespace std;
+using namespace cv;
+namespace po = boost::program_options;
+
+void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar color = Scalar(0,255,0),
+                     double font_size = 1.5 )
+{
+  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
+  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
+}
+
+int main(int argc, char **argv)
+{
+
+  string app_name( argv[0] ), imgs_folder_name, calibration_filename;
+  bool show_undistorted = false;
+
+  po::options_description desc ( "OPTIONS" );
+  desc.add_options()
+  ( "help,h", "Print this help messages" )
+  ( "images_folder_name,f", po::value<string > ( &imgs_folder_name )->required(),
+    "Input images folder path" )
+  ( "calibration_filename,c", po::value<string > ( &calibration_filename )->required(),
+    "Output calibration basic filename" )
+  ( "show_undistorted,u", "Show undistorted images" );
+
+  po::variables_map vm;
+  try
+  {
+    po::store ( po::parse_command_line ( argc, argv, desc ), vm );
+
+    if ( vm.count ( "help" ) )
+    {
+      cout << "USAGE: "<<app_name<<" OPTIONS"
+                << endl << endl<<desc;
+      return 0;
+    }
+
+    if ( vm.count ( "show_undistorted" ) )
+      show_undistorted = true;
+
+    po::notify ( vm );
+  }
+  catch ( boost::program_options::required_option& e )
+  {
+    cerr << "ERROR: " << e.what() << endl << endl;
+    return -1;
+  }
+  catch ( boost::program_options::error& e )
+  {
+    cerr << "ERROR: " << e.what() << endl << endl;
+    return -1;
+  }
+
+  cout << "Loading images from folder : "<<imgs_folder_name<< endl;
+  cout << "Saving camera parameters to file : "<<calibration_filename<< endl;
+
+  std::vector<std::string> filelist;
+  if( !readFileNamesFromFolder ( imgs_folder_name, filelist, -1 ) )
+    return -1;
+
+  cv_ext::CameraCalibration calib(10);
+  calib.setUseChessboardWhiteCircle(true);
+  calib.setBoardSize(Size(8,6));
+  calib.setSquareSize(0.04);
+  calib.setPyramidNumLevels(2);
+  
+  cout << "Loading images and extracting corners ..."<<endl;
+  for( auto &f : filelist )
+    calib.addImageFile (f);
+  cout << "...done"<<endl;
+  
+  if( !calib.numImages() )
+  {
+    std::cerr<<"Unable to load images or to extract corners, exiting"<<endl;
+    exit(EXIT_FAILURE);
+  }
+  
+  bool update_img = true, time_to_exit = false;
+  int img_idx = 0;
+  cv_ext::BasicTimer timer;
+  Point text_org_guide_01 (20, 20), text_org_guide_11(20, 40), 
+        text_org_info_01 (20, 60), text_org_info_11 (20, 80);
+  
+  string quick_guide_01("N : next image;   P : prev image;   [SPACE]: active/deactivate image;"),
+         quick_guide_11("C : perform calibration;   S : save parameters;   [ESC]: exit.");
+
+  double rep_error = std::numeric_limits<double>::infinity();
+  
+  while ( !time_to_exit )
+  {    
+    switch( cv_ext::waitKeyboard() )
+    {
+      case 'n':
+      case 'N':
+        if( ++img_idx >= calib.numImages() )
+          img_idx = 0;
+        update_img = true;
+        break;
+      
+      case 'p':
+      case 'P':
+        if( --img_idx < 0 ) 
+          img_idx = calib.numImages() - 1;
+        update_img = true;
+        break;
+      case ' ':
+        calib.setImageActive( img_idx, !calib.isImageActive(img_idx) );
+        update_img = true;
+        break;
+      case 'c':
+      case 'C':
+        cout << endl<< "Calibrating ..." << endl;
+        timer.reset();
+        cout << "RMS reprojection error :" << (rep_error = calib.calibrate()) << endl;
+        cout << "Time elapsed: " << timer.elapsedTimeMs() << endl;
+        update_img = true;
+       break;
+
+      case 's':
+         calib.getCamModel().writeToFile(calibration_filename);
+         break;
+      case 27:
+        time_to_exit = true;
+        break;
+    }
+    
+    if( update_img )
+    {
+      Mat corners_img;
+      calib.getCornersImage(img_idx,corners_img, 2);
+      stringstream info_01, info_11;
+      info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
+             <<calib.getReprojectionError(img_idx);
+      
+      if( !calib.isImageActive(img_idx) )
+      {
+        info_01<<" - INACTIVE";
+        corners_img *= 0.1;
+      }
+      
+      info_11<<"# used for calibartion : "<<calib.numActiveImages()
+             <<"; global reprojection error : "<<rep_error;
+      writeTextBlock(corners_img, quick_guide_01, text_org_guide_01);
+      writeTextBlock(corners_img, quick_guide_11, text_org_guide_11);
+      writeTextBlock(corners_img, info_01.str(), text_org_info_01, Scalar(0,0,255));
+      writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
+      cv_ext::showImage(corners_img, "Current corners", true, 1);
+      
+      Mat corner_dist, corner_dist_rgb;
+      calib.getCornersDistribution(20,corner_dist, 2);
+      double min_val, max_val;
+      cv::minMaxLoc(corner_dist, &min_val, &max_val );
+      corner_dist_rgb = cv_ext::mapMat2RGB<float>(corner_dist, max_val );
+      cv_ext::showImage(corner_dist_rgb,"Global corners distribution", true, 1);
+      
+      update_img = false;
+    }
+  }
+  
+  if ( show_undistorted && rep_error != std::numeric_limits<double>::infinity() )
+  {
+    for( int i = 0; i < calib.numImages(); i++ )
+    {
+      Mat und_img;
+      calib.getUndistortedImage(i,und_img,2);
+      cv_ext::showImage(und_img, "Undistorted image");
+    }
+  }
+  
+  return 0;
+}

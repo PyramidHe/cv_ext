@@ -2,6 +2,7 @@
 
 #include "cv_ext/3d_shapes.h"
 #include "cv_ext/aligned_mat.h"
+#include "cv_ext/camera_calibration.h"
 #include "cv_ext/conversions.h"
 #include "cv_ext/debug_tools.h"
 #include "cv_ext/drawing.h"
