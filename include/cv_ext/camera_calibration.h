@@ -23,7 +23,7 @@ public:
    * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
    * If this directory exits, the constructor deletes all the images previously saved
    */
-  CameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp/.camera_calibration_cache" );
+  CameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp" );
   
   /** @brief Object destructor
    * 

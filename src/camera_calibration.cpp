@@ -8,13 +8,15 @@
 #include <stdexcept>
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
+#include <uuid/uuid.h>
 
 using namespace cv;
 using namespace std;
 using namespace cv_ext;
 using namespace boost::filesystem;
 
-static const std::string cache_file_basename("__camera_calibration_file__");
+static const std::string cache_folder_basename(".camera_calibration_cache_");
+static const std::string cache_file_basename("camera_calibration_file_");
   
 static void calcBoardCornerPositions ( vector<Point3f>& object_points, Size board_size, float square_size )
 {
@@ -105,35 +107,25 @@ CameraCalibration::CameraCalibration( int cache_max_size, std::string cache_fold
 
   if(cache_max_size_ < 1)
     cache_max_size_ = 1;
+
+  cache_folder_ += "/";
+  cache_folder_ += cache_folder_basename;
+  uuid_t uuid;
+  char uuid_str[37]; 
+  uuid_generate(uuid);
+  uuid_unparse_lower(uuid, uuid_str);
+  cache_folder_ += uuid_str;
   
-  // Look for a previously create folder
   path cf_path(cache_folder_);
-  if (exists(cf_path))    
-  {
-    if (is_directory(cf_path))
-    {
-      clearDiskCache();
-    }
-    else
-    {
-      stringstream sstr;
-      sstr<<"File ";
-      sstr<<cache_folder_;
-      sstr<<" exits but is a regular file or something else";
-      throw std::runtime_error(sstr.str());
-    }
-  }
-  else
-  {
-    // Path does not exist: create a new one
-    if( !create_directory( cf_path ) )
-      throw std::runtime_error("Failed to create the cache folder");
-  }
+  if( !create_directory( cf_path ) )
+    throw std::runtime_error("Failed to create the cache folder");
 }
 
 CameraCalibration::~CameraCalibration()
 {
   clearDiskCache();
+  path cf_path(cache_folder_);
+  remove(cf_path);
 }
 
 void CameraCalibration::clearDiskCache()

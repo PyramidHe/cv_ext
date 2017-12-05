@@ -47,15 +47,18 @@ add_definitions(${PCL_DEFINITIONS})
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
 
-FIND_PACKAGE(Ceres REQUIRED)
-INCLUDE_DIRECTORIES( ${PCL_INCLUDE_DIRS}
-                     ${CERES_INCLUDE_DIRS})
+find_package(Ceres REQUIRED)
+
+find_library( LIBUUID_LIBRARIES uuid)
+
 
 set (CV_EXT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include PARENT_SCOPE)
 set (CV_EXT_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib PARENT_SCOPE)
 set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
+                      ${PCL_INCLUDE_DIRS}
+                      ${CERES_INCLUDE_DIRS}
                       ${OpenCV_INCLUDE_DIRS}
                       ${Boost_INCLUDE_DIRS}
                       ${EIGEN3_INCLUDE_DIR})
@@ -68,7 +71,8 @@ add_library(cv_ext STATIC ${CV_EXT_SRC})
 target_link_libraries( cv_ext 
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES}
-                       ${CERES_LIBRARIES})
+                       ${CERES_LIBRARIES}
+                       ${LIBUUID_LIBRARIES})
 set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 if( BUILD_CV_EXT_EXAMPLES )

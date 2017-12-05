@@ -73,7 +73,7 @@ int main(int argc, char **argv)
     exit(EXIT_FAILURE);      
   }
 
-  cv_ext::CameraCalibration calib(10);
+  cv_ext::CameraCalibration calib;
   calib.setUseChessboardWhiteCircle(true);
   calib.setBoardSize(Size(8,6));
   calib.setSquareSize(0.04);
