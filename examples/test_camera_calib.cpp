@@ -67,8 +67,11 @@ int main(int argc, char **argv)
   cout << "Saving camera parameters to file : "<<calibration_filename<< endl;
 
   std::vector<std::string> filelist;
-  if( !readFileNamesFromFolder ( imgs_folder_name, filelist, -1 ) )
-    return -1;
+  if( !readFileNamesFromFolder ( imgs_folder_name, filelist ) )
+  {
+    std::cerr<<"Wrong or empty folder"<<endl;
+    exit(EXIT_FAILURE);      
+  }
 
   cv_ext::CameraCalibration calib(10);
   calib.setUseChessboardWhiteCircle(true);

@@ -1,8 +1,8 @@
 #include "app_utils.h"
 
+#include "boost/filesystem.hpp"
 #include <boost/iterator/iterator_concepts.hpp>
 #include <boost/tokenizer.hpp>
-#include "boost/filesystem.hpp"
 #include <boost/range/iterator_range.hpp>
 
 using namespace std;
@@ -98,7 +98,6 @@ bool readFileNames ( const string& input_file_name, vector< vector< string > >& 
 bool readFileNamesFromFolder( const string& input_folder_name, vector< string >& names )
 {
   names.clear();
-  int ctr=0;
   if (!input_folder_name.empty())
   {
     path p(input_folder_name);

@@ -483,7 +483,7 @@ void CameraCalibration::getCornersDistribution( float kernel_stdev, cv::Mat &cor
   sepFilter2D(accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
-void readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
+void cv_ext::readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
 {
   int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
   std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
@@ -500,7 +500,8 @@ void readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_ve
   fs.release();
 }
 
-void writeExtrinsicsToFile( std::string filename, const cv::Mat &r_vec, const cv::Mat &t_vec )
+void cv_ext::writeExtrinsicsToFile( std::string filename, const cv::Mat &r_vec, 
+                                    const cv::Mat &t_vec )
 {
   int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
   std::string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
