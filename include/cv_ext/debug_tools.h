@@ -56,16 +56,34 @@ int waitKeyboard( int delay = 0 );
 cv::Vec3b randRGBColor();
 
 /**
-* @brief Map an unisigned value into an RGB color, creating a "rainbow like" color gradient
+* @brief Map an scalar value into an RGB color, creating a "rainbow like" color gradient
 *        from blue (smallest value) to red (biggest value)
 *
+* @tparam _T Type of the value to be mapped
+* 
 * @param[in] val The value to be mapped
 * @param[in] max_val The maximum allowed value. All values gratest than max_val will
 *                    be mapped to the same color as max_val
 *
 * @returns A 3D vector representing the 3 color components, in the BGR color format used by opencv
 */
-cv::Vec3b map2RGB( uint32_t val, uint32_t max_val );
+template < typename _T > cv::Vec3b mapValue2RGB( _T val, _T max_val );
+
+/**
+* @brief Map a single channel image into an RGB image, creating a "rainbow like" color gradient
+*        from blue (smallest value) to red (biggest value)
+*
+* @tparam _T Type of the single channel image be mapped
+* 
+* @param[in] mat The simgle channel image to be mapped
+* @param[in] max_val The maximum allowed value. All values gratest than max_val will
+*                    be mapped to the same color as max_val
+*
+* @returns An BGR image
+* 
+* This function internally uses the functon mapValue2RGB()
+*/
+template < typename _T > cv::Mat mapMat2RGB( cv::Mat &mat, double max_val );
 
 /**
 * @brief Simple image viewer
@@ -80,8 +98,10 @@ cv::Vec3b map2RGB( uint32_t val, uint32_t max_val );
 void showImage ( const cv::Mat &img, const std::string &win_name = "", bool normalize = true, int sleep = 0 );
 
 /**
-* @brief Simple point cloud viewer. The template type _TPoint3D represents a 3D point
-*        (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
+* @brief Simple point cloud viewer. 
+* 
+* @tparam _TPoint3D Type of the 3D point (compliant types defined in CV_EXT_3D_POINT_TYPES, 
+*                   see cv_ext/types.h)
 *
 * @param[in] points Input 3D points
 * @param[in] win_name Window names

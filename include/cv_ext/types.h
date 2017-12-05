@@ -13,13 +13,14 @@
   (double)                \
   (float)
 
-#define CV_EXT_UINT_PIXEL_DEPTH_TYPES \
-  (uint8_t)                           \
-  (uint16_t)                          \
-  (uint32_t)
+#define CV_EXT_UINT_TYPES \
+  (uint8_t)               \
+  (uint16_t)              \
+  (uint32_t)              \
+  (uint64_t)
 
 #define CV_EXT_PIXEL_DEPTH_TYPES \
-  CV_EXT_UINT_PIXEL_DEPTH_TYPES  \
+  CV_EXT_UINT_TYPES  \
   CV_EXT_REAL_TYPES
   
 #define CV_EXT_2D_REAL_POINT_TYPES \

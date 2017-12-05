@@ -701,5 +701,5 @@ void GammaTonemap::compute ( const cv::Mat& hdr_img, cv::Mat& ldr_img ) const
 #define CV_EXT_INSTANTIATE_DebevecHDR(_T) template class DebevecHDR<_T>;
 #define CV_EXT_INSTANTIATE_MertensHDR(_T) template class MertensHDR<_T>;
 
-CV_EXT_INSTANTIATE( DebevecHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES )
-CV_EXT_INSTANTIATE( MertensHDR, CV_EXT_UINT_PIXEL_DEPTH_TYPES )
+CV_EXT_INSTANTIATE( DebevecHDR, CV_EXT_UINT_TYPES )
+CV_EXT_INSTANTIATE( MertensHDR, CV_EXT_UINT_TYPES )
