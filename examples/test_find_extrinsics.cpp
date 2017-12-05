@@ -76,7 +76,7 @@ int main(int argc, char **argv)
 
   cv_ext::PinholeCameraModel cam_model;
   cam_model.readFromFile(calibration_filename);
-  flexsight::CameraCalibration calib;
+  cv_ext::CameraCalibration calib;
   calib.setCamModel(cam_model);
   calib.setBoardSize(Size(8,6));
   calib.setSquareSize(0.03983333333333333333);
