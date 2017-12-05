@@ -1,5 +1,7 @@
 #include "apps_utils.h"
 
+#include <fstream>
+
 #include "boost/filesystem.hpp"
 #include <boost/iterator/iterator_concepts.hpp>
 #include <boost/tokenizer.hpp>
