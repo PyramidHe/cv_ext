@@ -102,7 +102,7 @@ int main(int argc, char **argv)
   double rep_error = std::numeric_limits<double>::infinity();
   
   while ( !time_to_exit )
-  {    
+  {
     switch( cv_ext::waitKeyboard() )
     {
       case 'n':
@@ -174,11 +174,38 @@ int main(int argc, char **argv)
   
   if ( show_undistorted && rep_error != std::numeric_limits<double>::infinity() )
   {
-    for( int i = 0; i < calib.numImages(); i++ )
+    quick_guide_01 = string("N : next image;   P : prev image;   [ESC]: exit.");
+    img_idx = 0;
+    update_img = true, time_to_exit = false;
+    while ( !time_to_exit )
     {
-      Mat und_img;
-      calib.getUndistortedImage(i,und_img,2);
-      cv_ext::showImage(und_img, "Undistorted image");
+     switch( cv_ext::waitKeyboard() )
+     {
+       case 'n':
+       case 'N':
+         if( ++img_idx >= calib.numImages() )
+           img_idx = 0;
+         update_img = true;
+         break;
+      
+        case 'p':
+        case 'P':
+          if( --img_idx < 0 ) 
+            img_idx = calib.numImages() - 1;
+          update_img = true;
+          break;
+        case 27:
+          time_to_exit = true;
+          break;
+      }
+    
+      if(update_img)
+      {
+        Mat und_img;
+        calib.getUndistortedImage(img_idx,und_img,2);
+        writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
+        cv_ext::showImage(und_img, "Undistorted image", true, 1);
+      }
     }
   }
   
