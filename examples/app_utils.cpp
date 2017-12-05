@@ -5,6 +5,7 @@
 #include "boost/filesystem.hpp"
 
 using namespace std;
+using namespace boost;
 using namespace boost::filesystem;
 
 bool readFileNames ( const string& input_file_name, vector< string >& names )
