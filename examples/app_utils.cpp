@@ -3,6 +3,7 @@
 #include <boost/iterator/iterator_concepts.hpp>
 #include <boost/tokenizer.hpp>
 #include "boost/filesystem.hpp"
+#include <boost/range/iterator_range.hpp>
 
 using namespace std;
 using namespace boost;
@@ -101,7 +102,7 @@ bool readFileNamesFromFolder( const string& input_folder_name, vector< string >&
   if (!input_folder_name.empty())
   {
     path p(input_folder_name);
-    for(auto& entry : boost::make_iterator_range(directory_iterator(p), {}))
+    for(auto& entry : make_iterator_range(directory_iterator(p), {}))
       names.push_back(entry.path().string());
     return true;
   }
