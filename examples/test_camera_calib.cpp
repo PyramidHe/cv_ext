@@ -7,7 +7,7 @@
 #include <opencv2/opencv.hpp>
 #include <cv_ext/cv_ext.h>
 
-#include "app_utils.h"
+#include "apps_utils.h"
 
 using namespace std;
 using namespace cv;
@@ -29,7 +29,7 @@ int main(int argc, char **argv)
   po::options_description desc ( "OPTIONS" );
   desc.add_options()
   ( "help,h", "Print this help messages" )
-  ( "images_folder_name,f", po::value<string > ( &imgs_folder_name )->required(),
+  ( "images_folder,f", po::value<string > ( &imgs_folder_name )->required(),
     "Input images folder path" )
   ( "calibration_filename,c", po::value<string > ( &calibration_filename )->required(),
     "Output calibration basic filename" )
@@ -162,7 +162,7 @@ int main(int argc, char **argv)
       cv_ext::showImage(corners_img, "Current corners", true, 1);
       
       Mat corner_dist, corner_dist_rgb;
-      calib.getCornersDistribution(20,corner_dist, 2);
+      calib.getCornersDistribution(25, corner_dist, 2);
       double min_val, max_val;
       cv::minMaxLoc(corner_dist, &min_val, &max_val );
       corner_dist_rgb = cv_ext::mapMat2RGB<float>(corner_dist, max_val );

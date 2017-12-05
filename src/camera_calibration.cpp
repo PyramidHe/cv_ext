@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <sstream>
+#include <iomanip>
 #include <algorithm>
 #include <stdexcept>
 #include <boost/filesystem.hpp>
