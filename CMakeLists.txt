@@ -21,10 +21,24 @@ endif(NOT CMAKE_BUILD_TYPE)
 
 option(BUILD_CV_EXT_EXAMPLES "Build examples" OFF)
 
+option(USE_SSE "Build with SSE3+ support" ON)
+option(USE_AVX "Build with AVX/AVX2 support" OFF)
+option(USE_NEON "Build with NEON support" OFF)
+
 find_package(OpenMP REQUIRED)
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
   message(STATUS "Compiling for x86 / x86_64 architectures")
+  
+  if(USE_SSE)
+      add_definitions(-DCV_EXT_USE_SSE )
+      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -msse3")
+  endif(USE_SSE)
+    
+  if(USE_AVX)
+      add_definitions(-DCV_EXT_USE_AVX )
+      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -mavx2 -mfma -march=core-avx2")
+  endif(USE_AVX)
   
   set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
   
@@ -33,6 +47,11 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
   
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
   message(STATUS "Compiling for ARM v7 architectures")
+  
+  if(USE_NEON)
+      add_definitions(-DD2CO_USE_NEON )
+  endif(USE_NEON)
+  
   set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
   set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -mcpu=cortex-a53 -mfloat-abi=hard -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")  
 else()
@@ -41,6 +60,10 @@ endif ()
 
 find_package( OpenCV REQUIRED )
 find_package( Eigen3 REQUIRED )
+
+if(NOT DEFINED EIGEN3_INCLUDE_DIR)
+  find_path(EIGEN3_INCLUDE_DIR eigen3)
+endif(NOT DEFINED EIGEN3_INCLUDE_DIR)
 
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
@@ -51,10 +74,6 @@ find_package(Ceres REQUIRED)
 
 find_library( LIBUUID_LIBRARIES uuid)
 
-
-set (CV_EXT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include PARENT_SCOPE)
-set (CV_EXT_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib PARENT_SCOPE)
-set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
                       ${PCL_INCLUDE_DIRS}
