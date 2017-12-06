@@ -193,10 +193,12 @@ private:
   std::vector<double> per_view_errors_;
 };
 
-// class StereoCameraCalibration
-// {
-//     
-// };
+class StereoCameraCalibration 
+{ 
+  void setCamModels( std::vector< PinholeCameraModel > &models );   
+   
+  bool addImages( std::vector< cv::Mat > &imgs ); 
+}; 
 
 void readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec );
 void writeExtrinsicsToFile( std::string filename, const cv::Mat &r_vec, const cv::Mat &t_vec );

@@ -103,6 +103,38 @@ int main(int argc, char **argv)
   
   while ( !time_to_exit )
   {
+    if( update_img )
+    {
+      Mat corners_img;
+      calib.getCornersImage(img_idx,corners_img, 2);
+      stringstream info_01, info_11;
+      info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
+             <<calib.getReprojectionError(img_idx);
+      
+      if( !calib.isImageActive(img_idx) )
+      {
+        info_01<<" - INACTIVE";
+        corners_img *= 0.1;
+      }
+      
+      info_11<<"# used for calibartion : "<<calib.numActiveImages()
+             <<"; global reprojection error : "<<rep_error;
+      writeTextBlock(corners_img, quick_guide_01, text_org_guide_01);
+      writeTextBlock(corners_img, quick_guide_11, text_org_guide_11);
+      writeTextBlock(corners_img, info_01.str(), text_org_info_01, Scalar(0,0,255));
+      writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
+      cv_ext::showImage(corners_img, "Current corners", true, 1);
+      
+      Mat corner_dist, corner_dist_rgb;
+      calib.getCornersDistribution(25, corner_dist, 2);
+      double min_val, max_val;
+      cv::minMaxLoc(corner_dist, &min_val, &max_val );
+      corner_dist_rgb = cv_ext::mapMat2RGB<float>(corner_dist, max_val );
+      cv_ext::showImage(corner_dist_rgb,"Global corners distribution", true, 1);
+      
+      update_img = false;
+    }
+    
     switch( cv_ext::waitKeyboard() )
     {
       case 'n':
@@ -138,49 +170,29 @@ int main(int argc, char **argv)
         time_to_exit = true;
         break;
     }
-    
-    if( update_img )
-    {
-      Mat corners_img;
-      calib.getCornersImage(img_idx,corners_img, 2);
-      stringstream info_01, info_11;
-      info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
-             <<calib.getReprojectionError(img_idx);
-      
-      if( !calib.isImageActive(img_idx) )
-      {
-        info_01<<" - INACTIVE";
-        corners_img *= 0.1;
-      }
-      
-      info_11<<"# used for calibartion : "<<calib.numActiveImages()
-             <<"; global reprojection error : "<<rep_error;
-      writeTextBlock(corners_img, quick_guide_01, text_org_guide_01);
-      writeTextBlock(corners_img, quick_guide_11, text_org_guide_11);
-      writeTextBlock(corners_img, info_01.str(), text_org_info_01, Scalar(0,0,255));
-      writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
-      cv_ext::showImage(corners_img, "Current corners", true, 1);
-      
-      Mat corner_dist, corner_dist_rgb;
-      calib.getCornersDistribution(25, corner_dist, 2);
-      double min_val, max_val;
-      cv::minMaxLoc(corner_dist, &min_val, &max_val );
-      corner_dist_rgb = cv_ext::mapMat2RGB<float>(corner_dist, max_val );
-      cv_ext::showImage(corner_dist_rgb,"Global corners distribution", true, 1);
-      
-      update_img = false;
-    }
   }
   
   if ( show_undistorted && rep_error != std::numeric_limits<double>::infinity() )
   {
+    cv::destroyWindow("Current corners");
+    cv::destroyWindow("Global corners distribution");
+    
     quick_guide_01 = string("N : next image;   P : prev image;   [ESC]: exit.");
     img_idx = 0;
     update_img = true, time_to_exit = false;
+    
     while ( !time_to_exit )
     {
-     switch( cv_ext::waitKeyboard() )
-     {
+      if(update_img)
+      {
+        Mat und_img;
+        calib.getUndistortedImage(img_idx,und_img,2);
+        writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
+        cv_ext::showImage(und_img, "Undistorted image", true, 1);
+      }
+      
+      switch( cv_ext::waitKeyboard() )
+      {
        case 'n':
        case 'N':
          if( ++img_idx >= calib.numImages() )
@@ -197,14 +209,6 @@ int main(int argc, char **argv)
         case 27:
           time_to_exit = true;
           break;
-      }
-    
-      if(update_img)
-      {
-        Mat und_img;
-        calib.getUndistortedImage(img_idx,und_img,2);
-        writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
-        cv_ext::showImage(und_img, "Undistorted image", true, 1);
       }
     }
   }
