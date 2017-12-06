@@ -86,13 +86,16 @@ link_directories(${OpenCV_LIB_DIR})
 
 aux_source_directory( src CV_EXT_SRC )
 
-add_library(cv_ext STATIC ${CV_EXT_SRC})
-target_link_libraries( cv_ext 
+add_library(cv_ext SHARED ${CV_EXT_SRC})
+target_link_libraries( cv_ext PUBLIC
+                       ${Boost_LIBRARIES}
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES}
                        ${CERES_LIBRARIES}
                        ${LIBUUID_LIBRARIES})
+
 set_target_properties(cv_ext PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+set_target_properties(cv_ext PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
 if( BUILD_CV_EXT_EXAMPLES )
 
@@ -147,14 +150,12 @@ set_target_properties( test_image_inspection PROPERTIES RUNTIME_OUTPUT_DIRECTORY
 
 add_executable(test_camera_calib examples/test_camera_calib.cpp examples/apps_utils.cpp )
 target_link_libraries( test_camera_calib
-                       cv_ext
-                       ${Boost_LIBRARIES})
+                       cv_ext)
 set_target_properties( test_camera_calib PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
 
 add_executable(test_find_extrinsics examples/test_find_extrinsics.cpp examples/apps_utils.cpp )
 target_link_libraries( test_find_extrinsics
-                       cv_ext
-                       ${Boost_LIBRARIES})
+                       cv_ext)
 set_target_properties( test_find_extrinsics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
 
 endif( BUILD_CV_EXT_EXAMPLES )
