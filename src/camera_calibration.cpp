@@ -100,7 +100,7 @@ static bool findChessboardCornersPyr( Mat img, Size board_size, vector<Point2f> 
   return corners_found;
 }
 
-CameraCalibration::CameraCalibration( int cache_max_size, std::string cache_folder ) :
+CameraCalibrationBase::CameraCalibrationBase( int cache_max_size, std::string cache_folder ) :
   cache_max_size_(cache_max_size),
   cache_folder_(cache_folder)
 {
@@ -121,14 +121,14 @@ CameraCalibration::CameraCalibration( int cache_max_size, std::string cache_fold
     throw std::runtime_error("Failed to create the cache folder");
 }
 
-CameraCalibration::~CameraCalibration()
+CameraCalibrationBase::~CameraCalibrationBase()
 {
   clearDiskCache();
   path cf_path(cache_folder_);
   remove(cf_path);
 }
 
-void CameraCalibration::clearDiskCache()
+void CameraCalibrationBase::clearDiskCache()
 {
   path cf_path(cache_folder_);
   if (exists(cf_path) && is_directory(cf_path) )    
@@ -142,7 +142,7 @@ void CameraCalibration::clearDiskCache()
   }
 }
 
-void CameraCalibration::cachePutImage( int i, cv::Mat &img )
+void CameraCalibrationBase::cachePutImage( int i, cv::Mat &img )
 {
   images_cache_.push_front(pair<int,Mat>(i,img));
   if( int(images_cache_.size()) > cache_max_size_ )
@@ -154,7 +154,7 @@ void CameraCalibration::cachePutImage( int i, cv::Mat &img )
   }
 }
 
-Mat CameraCalibration::cacheGetImage( int i )
+Mat CameraCalibrationBase::cacheGetImage( int i )
 {
   // Look for the image
   auto it = images_cache_.begin();
@@ -199,7 +199,7 @@ Mat CameraCalibration::cacheGetImage( int i )
   return img;
 }
 
-string CameraCalibration::getCacheFilename( int i )
+string CameraCalibrationBase::getCacheFilename( int i )
 {
   stringstream sstr;
   sstr<<cache_folder_;
@@ -210,6 +210,10 @@ string CameraCalibration::getCacheFilename( int i )
   
   return sstr.str();
 }
+
+CameraCalibration::CameraCalibration( int cache_max_size, std::string cache_folder ) :
+  CameraCalibrationBase(cache_max_size, cache_folder )
+{}
 
 bool CameraCalibration::addImage( cv::Mat &img )
 {
@@ -474,6 +478,40 @@ void CameraCalibration::getCornersDistribution( float kernel_stdev, cv::Mat &cor
   Mat kernel1D = getGaussianKernel( kernel_size, kernel_stdev, CV_32F );
   normalize(kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
   sepFilter2D(accumulator, corner_dist, -1, kernel1D, kernel1D );
+}
+
+StereoCameraCalibration::StereoCameraCalibration( int cache_max_size, std::string cache_folder ) :
+  CameraCalibrationBase(cache_max_size, cache_folder )
+{}
+
+void StereoCameraCalibration::setCamModels(vector< PinholeCameraModel >& models)
+{
+
+}
+
+vector< PinholeCameraModel > StereoCameraCalibration::getCamModels()
+{
+
+}
+
+bool StereoCameraCalibration::addImagePair(vector< Mat >& imgs)
+{
+
+}
+
+bool StereoCameraCalibration::addImagePairFiles(vector< string >& filenames)
+{
+
+}
+
+void StereoCameraCalibration::setImagePairActive(int i, bool active)
+{
+
+}
+
+double StereoCameraCalibration::calibrate()
+{
+
 }
 
 void cv_ext::readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
