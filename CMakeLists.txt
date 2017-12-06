@@ -42,6 +42,10 @@ endif ()
 find_package( OpenCV REQUIRED )
 find_package( Eigen3 REQUIRED )
 
+if(NOT DEFINED EIGEN3_INCLUDE_DIR)
+  find_path(EIGEN3_INCLUDE_DIR eigen3)
+endif(NOT DEFINED EIGEN3_INCLUDE_DIR)
+
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
 
@@ -50,10 +54,6 @@ find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
 FIND_PACKAGE(Ceres REQUIRED)
 INCLUDE_DIRECTORIES( ${PCL_INCLUDE_DIRS}
                      ${CERES_INCLUDE_DIRS})
-
-set (CV_EXT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include PARENT_SCOPE)
-set (CV_EXT_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/lib PARENT_SCOPE)
-set (CV_EXT_LIBS cv_ext PARENT_SCOPE)
 
 include_directories(./include
                       ${OpenCV_INCLUDE_DIRS}
