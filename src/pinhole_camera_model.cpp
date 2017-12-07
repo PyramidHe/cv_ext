@@ -10,13 +10,14 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   orig_img_height_(img_height)
 {
   if( img_width <= 0 || img_height <= 0 )
-    throw invalid_argument("PinholeCameraModel::img_width and img_height must be > 0");
+    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() img_width and img_height must be > 0");
     
   if( camera_matrix.channels() != 1 || 
       camera_matrix.rows != 3 || camera_matrix.cols != 3 || 
       ( !dist_coeff.empty() && (dist_coeff.channels() != 1 ||
-        dist_coeff.rows < 4 || dist_coeff.cols != 1 )))
-    throw invalid_argument("PinholeCameraModel::camera_matrix or dist_coeff wrong size");
+      ( dist_coeff.rows != 1 && dist_coeff.cols != 1 ) || 
+      ( dist_coeff.rows < 4 && dist_coeff.cols < 4 ) ) ) )
+    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() camera_matrix or dist_coeff wrong size");
 
   Mat_<double>tmp_cam_mat(camera_matrix);
   
@@ -31,7 +32,10 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   if( has_dist_coeff_ )
   {
     Mat_<double>tmp_dist_coeff(dist_coeff);
-
+    
+    if( tmp_dist_coeff.rows < tmp_dist_coeff.cols )
+      cv::transpose(tmp_dist_coeff, tmp_dist_coeff);
+    
     dist_k0_ = tmp_dist_coeff(0,0);
     dist_k1_ = tmp_dist_coeff(1,0); 
     dist_px_ = tmp_dist_coeff(2,0);
@@ -133,7 +137,7 @@ void PinholeCameraModel::setSizeScaleFactor ( double scale_factor )
 { 
   size_scale_factor_ = scale_factor;
   if( size_scale_factor_ <= 0.0)
-    throw invalid_argument("PinholeCameraModel::the scale factor should be > 0");
+    throw invalid_argument("PinholeCameraModel::setSizeScaleFactor() The scale factor should be > 0");
   
   updateCurrentParamters();
 }
@@ -142,7 +146,7 @@ void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
 {
   if( roi.x < 0 || roi.x >= orig_img_width_ || roi.y < 0 || roi.y >= orig_img_height_ ||
       roi.width > orig_img_width_ - roi.x || roi.height > orig_img_height_ - roi.y )
-    throw invalid_argument("PinholeCameraModel::the region of interest should be inside the image ");  
+    throw invalid_argument("PinholeCameraModel::setRegionOfInterest() The region of interest should be inside the image ");  
   
   orig_roi_ = roi;
   updateCurrentParamters();

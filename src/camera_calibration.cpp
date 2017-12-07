@@ -327,7 +327,7 @@ double CameraCalibration::calibrate()
   calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
   object_points.resize ( calib_images_points.size(), object_points[0] );
 
-  int flags = cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6;
+  int flags = 0;
   if ( fix_principal_point_ )
     flags |= cv::CALIB_FIX_PRINCIPAL_POINT;
   if ( zero_tan_dist_ )
@@ -340,7 +340,7 @@ double CameraCalibration::calibrate()
   vector<Mat> r_vecs, t_vecs;
   cv::calibrateCamera ( object_points, calib_images_points, image_size_, camera_matrix_,
                         dist_coeffs_, r_vecs, t_vecs,
-                        flags );
+                        flags | cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6 );
 
   // Compute reprojection error
   vector<Point2f> rep_image_points;
@@ -376,16 +376,8 @@ void CameraCalibration::getCamModel( PinholeCameraModel &cam_model )
   if ( camera_matrix_.empty() )
     cam_model = PinholeCameraModel();
   else
-  {
-    cout<<camera_matrix_.rows<<endl        
-         <<camera_matrix_.cols<<endl
-         <<camera_matrix_.channels()<<endl
-        <<dist_coeffs_.rows<<endl
-        <<dist_coeffs_.cols<<endl
-        <<dist_coeffs_.channels()<<endl;
     cam_model =  PinholeCameraModel ( camera_matrix_, image_size_.width,
                                       image_size_.height, dist_coeffs_ );
-  }
 }
 
 void CameraCalibration::setCamModel ( const cv_ext::PinholeCameraModel &model )
