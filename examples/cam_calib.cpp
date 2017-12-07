@@ -131,13 +131,13 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img, quick_guide_11, text_org_guide_11);
       writeTextBlock(corners_img, info_01.str(), text_org_info_01, Scalar(0,0,255));
       writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
-      cv_ext::showImage(corners_img, "Current corners", true, 1);
+      imshow("Current corners", corners_img);
       
       calib.getCornersDistribution(25, corner_dist, 2);
       double min_val, max_val;
       cv::minMaxLoc(corner_dist, &min_val, &max_val );
       cv_ext::mapMat2RGB<float>(corner_dist, corner_dist_rgb, max_val );
-      cv_ext::showImage(corner_dist_rgb,"Global corners distribution", true, 1);
+      imshow("Global corners distribution", corner_dist_rgb);
       
       update_img = false;
     }
@@ -197,7 +197,7 @@ int main(int argc, char **argv)
         
         calib.getUndistortedImage(img_idx,und_img,2);
         writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
-        cv_ext::showImage(und_img, "Undistorted image", true, 1);
+        imshow("Undistorted image", und_img);
       }
       
       switch( cv_ext::waitKeyboard() )

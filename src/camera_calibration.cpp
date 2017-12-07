@@ -313,10 +313,9 @@ double CameraCalibration::calibrate()
   std::vector< std::vector<cv::Point2f> > calib_images_points;
   for ( int i = 0; i < num_images_; i++ )
   {
+    calib_images_points.reserve(num_active_images_);
     if ( images_masks_[i] )
-    {
       calib_images_points.push_back ( images_points_[i] );
-    }
   }
 
   if ( !calib_images_points.size() )
@@ -330,26 +329,18 @@ double CameraCalibration::calibrate()
 
   int flags = cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6;
   if ( fix_principal_point_ )
-  {
     flags |= cv::CALIB_FIX_PRINCIPAL_POINT;
-  }
   if ( zero_tan_dist_ )
-  {
     flags |= cv::CALIB_ZERO_TANGENT_DIST;
-  }
   if ( fix_aspect_ratio_ )
-  {
     flags |= cv::CALIB_FIX_ASPECT_RATIO;
-  }
   if ( use_intrinsic_guess_ && !camera_matrix_.empty() )
-  {
     flags |= cv::CALIB_USE_INTRINSIC_GUESS;
-  }
 
   vector<Mat> r_vecs, t_vecs;
   cv::calibrateCamera ( object_points, calib_images_points, image_size_, camera_matrix_,
                         dist_coeffs_, r_vecs, t_vecs,
-                        flags|cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6 );
+                        flags );
 
   // Compute reprojection error
   vector<Point2f> rep_image_points;
@@ -363,12 +354,13 @@ double CameraCalibration::calibrate()
     {
       projectPoints ( Mat ( object_points[0] ), r_vecs[i_calib], t_vecs[i_calib], camera_matrix_,
                       dist_coeffs_, rep_image_points );
-      err = norm ( Mat ( calib_images_points[i_calib++] ), Mat ( rep_image_points ), NORM_L2 );
+      err = norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), NORM_L2 );
 
       per_view_errors_[i] = std::sqrt ( err*err/obj_pts_size );
 
       total_err += err*err;
       num_points += obj_pts_size;
+      i_calib++;
     }
     else
     {
@@ -382,12 +374,18 @@ double CameraCalibration::calibrate()
 void CameraCalibration::getCamModel( PinholeCameraModel &cam_model )
 {
   if ( camera_matrix_.empty() )
-  {
     cam_model = PinholeCameraModel();
-  }
   else
+  {
+    cout<<camera_matrix_.rows<<endl        
+         <<camera_matrix_.cols<<endl
+         <<camera_matrix_.channels()<<endl
+        <<dist_coeffs_.rows<<endl
+        <<dist_coeffs_.cols<<endl
+        <<dist_coeffs_.channels()<<endl;
     cam_model =  PinholeCameraModel ( camera_matrix_, image_size_.width,
                                       image_size_.height, dist_coeffs_ );
+  }
 }
 
 void CameraCalibration::setCamModel ( const cv_ext::PinholeCameraModel &model )
@@ -501,27 +499,20 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
-StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, std::string cache_folder ) :
+StereoCameraCalibration::StereoCameraption ( int cache_max_size, std::string cache_folder ) :
   CameraCalibrationBase ( cache_max_size, cache_folder )
 {}
 
-void StereoCameraCalibration::setCamModels ( const vector< PinholeCameraModel >& models )
+void StereoCameraCalibration::setCamModels ( const PinholeCameraModel cam_models[2] )
 {
-  if ( models.size() < 2 )
-  {
-    throw std::invalid_argument ( "StereoCameraCalibration::setCamModels() : Expected 2 camera models" );
-  }
-
-  if ( models[0].imgSize() != models[1].imgSize() )
-  {
+  if ( cam_models[0].imgSize() != cam_models[1].imgSize() )
     return;
-  }
 
-  image_size_ = models[0].imgSize();
+  image_size_ = cam_models[0].imgSize();
   for ( int k = 0; k < 2; k++ )
   {
-    camera_matrices_[k] = models[k].cameraMatrix();
-    dist_coeffs_[k] = models[k].distorsionCoeff();
+    camera_matrices_[k] = cam_models[k].cameraMatrix();
+    dist_coeffs_[k] = cam_models[k].distorsionCoeff();
   }
 }
 
@@ -531,18 +522,18 @@ void StereoCameraCalibration::getExtrinsicsParameters ( Mat& r_mat, Mat& t_vec )
   t_vec = t_vec_;
 }
 
-void StereoCameraCalibration::getCamModels( std::vector< PinholeCameraModel > &cam_models )
+void StereoCameraCalibration::getCamModels( PinholeCameraModel cam_models[2] )
 {
-  cam_models.reserve(2);
   if ( !camera_matrices_[0].empty() && !camera_matrices_[1].empty() )
   {
     for ( int k = 0; k < 2; k++ )
-      cam_models.push_back ( PinholeCameraModel ( camera_matrices_[k], image_size_.width,
-                             image_size_.height, dist_coeffs_[k] ) );
+      cam_models[k] = PinholeCameraModel ( camera_matrices_[k], image_size_.width,
+                                           image_size_.height, dist_coeffs_[k] );
   }
   else
   {
-    cam_models = vector< PinholeCameraModel > ( 2, PinholeCameraModel() );
+    for ( int k = 0; k < 2; k++ )
+      cam_models[k] = PinholeCameraModel();
   }
 }
 
@@ -552,20 +543,14 @@ void StereoCameraCalibration::setExtrinsicsParameters ( const Mat& r_mat, const 
   t_vec_ = t_vec;
 }
 
-void StereoCameraCalibration::getRegionsOfInterest ( vector< cv::Rect >& roi )
+void StereoCameraCalibration::getRegionsOfInterest ( Rect roi[2] )
 {
-  roi.resize(2);
   for ( int k = 0; k < 2; k++ )
     roi[k] = rect_roi_[k];
 }
 
-bool StereoCameraCalibration::addImagePair ( vector< Mat >& imgs )
+bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
 {
-  if ( imgs.size() < 2 )
-  {
-    throw std::invalid_argument ( "StereoCameraCalibration::addImagePair() : Expected 2 images" );
-  }
-
   // Check image size
   if ( num_pairs_ || image_size_ != cv::Size ( -1,-1 ) )
     if ( imgs[0].size() != image_size_ || imgs[1].size() != image_size_ )
@@ -625,21 +610,14 @@ bool StereoCameraCalibration::addImagePair ( vector< Mat >& imgs )
   return true;
 }
 
-bool StereoCameraCalibration::addImagePairFiles ( vector< string >& filenames )
+bool StereoCameraCalibration::addImagePairFiles ( string filenames[2] )
 {
-  if ( filenames.size() < 2 )
-  {
-    throw std::invalid_argument ( "StereoCameraCalibration::addImagePairFiles() : Expected 2 files" );
-  }
-
-  vector< Mat > imgs;
+  Mat imgs[2];
   for ( int k = 0; k < 2; k++ )
   {
-    imgs.push_back ( imread ( filenames[k], cv::IMREAD_UNCHANGED ) );
-    if ( imgs.back().empty() )
-    {
+    imgs[k] = imread ( filenames[k], cv::IMREAD_UNCHANGED );
+    if ( imgs[k].empty() )
       return false;
-    }
   }
 
   return addImagePair ( imgs );
@@ -658,22 +636,20 @@ double StereoCameraCalibration::calibrate()
 {
   // Use only the selected pairs
   std::vector< std::vector<cv::Point2f> > calib_images_points[2];
-
+  for ( int k = 0; k < 2; k++ )
+    calib_images_points[k].reserve(num_active_pairs_);
+  
   for ( int i = 0; i < num_pairs_; i++ )
   {
     if ( pairs_masks_[i] )
     {
-      for ( int k = 0; k < num_pairs_; k++ )
-      {
+      for ( int k = 0; k < 2; k++ )
         calib_images_points[k].push_back ( images_points_[k][i] );
-      }
     }
   }
 
   if ( !calib_images_points[0].size() )
-  {
     return std::numeric_limits<double>::infinity();
-  }
 
   vector<vector<Point3f> > object_points ( 1 );
   calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
@@ -684,25 +660,15 @@ double StereoCameraCalibration::calibrate()
        use_intrinsic_guess_ )
   {
     if ( fix_principal_point_ )
-    {
       flags |= cv::CALIB_FIX_PRINCIPAL_POINT;
-    }
     if ( zero_tan_dist_ )
-    {
       flags |= cv::CALIB_ZERO_TANGENT_DIST;
-    }
     if ( fix_aspect_ratio_ )
-    {
       flags |= cv::CALIB_FIX_ASPECT_RATIO;
-    }
     if ( force_same_focal_lenght_ )
-    {
       flags |= cv::CALIB_SAME_FOCAL_LENGTH;
-    }
     if ( use_intrinsic_guess_ && !camera_matrices_[0].empty() && !camera_matrices_[1].empty() )
-    {
       flags |= cv::CALIB_USE_INTRINSIC_GUESS;
-    }
 
     flags |= cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6;
   }
@@ -720,7 +686,7 @@ double StereoCameraCalibration::calibrate()
   /* Code taken from the OpenCV examples
    * Because the output fundamental matrix implicitly includes all the output information,
    * we can check the quality of calibration using the epipolar geometry constraint: m2^t*F*m1=0 */
-  int num_points = 0, i_calib = 0;
+  int num_points = 0;
   double err, total_err = 0;
   
   vector<Vec3f> lines[2];
@@ -729,22 +695,21 @@ double StereoCameraCalibration::calibrate()
     if ( pairs_masks_[i] )
     {
       
-      int npt = ( int ) calib_images_points[0][i_calib].size();
+      int npt = ( int ) images_points_[0][i].size();
       Mat img_pts[2];
       for ( int k = 0; k < 2; k++ )
       {
-        img_pts[k] = Mat ( calib_images_points[k][i] );
-        cv::undistortPoints ( img_pts[k], img_pts[k], camera_matrices_[k], dist_coeffs_[k], Mat(), camera_matrices_[k] );
+        cv::undistortPoints ( Mat ( images_points_[k][i] ), img_pts[k], camera_matrices_[k], dist_coeffs_[k], Mat(), camera_matrices_[k] );
         cv::computeCorrespondEpilines ( img_pts[k], k+1, fund_mat, lines[k] );
       }
       
       err = 0;
       for ( int j = 0; j < npt; j++ )
       {
-        err += fabs ( calib_images_points[0][i][j].x*lines[1][j][0] + 
-                      calib_images_points[0][i][j].y*lines[1][j][1] + lines[1][j][2] ) +
-               fabs ( calib_images_points[1][i][j].x*lines[0][j][0] +
-                      calib_images_points[1][i][j].y*lines[0][j][1] + lines[0][j][2] );
+        err += fabs ( images_points_[0][i][j].x*lines[1][j][0] + 
+                      images_points_[0][i][j].y*lines[1][j][1] + lines[1][j][2] ) +
+               fabs ( images_points_[1][i][j].x*lines[0][j][0] +
+                      images_points_[1][i][j].y*lines[0][j][1] + lines[0][j][2] );
       }
       total_err += err;
       num_points += npt;
@@ -854,7 +819,7 @@ void StereoCameraCalibration::setupRectification()
                            rect_map_[1][0], rect_map_[1][1]);
 }
 
-void StereoCameraCalibration::rectifyImage ( const vector< cv::Mat >& imgs, vector< cv::Mat >& rect_imgs )
+void StereoCameraCalibration::rectifyImagePair ( const Mat imgs[2], Mat rect_imgs[2] )
 {
   for( int k = 0; k < 2; k++ )
     cv::remap(imgs[k], rect_imgs[k], rect_map_[k][0], rect_map_[k][1], INTER_LINEAR);

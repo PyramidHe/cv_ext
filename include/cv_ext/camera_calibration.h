@@ -291,6 +291,7 @@ private:
 
 class StereoCameraCalibration : public CameraCalibrationBase
 { 
+public:
   /** @brief Object constructor
    * 
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
@@ -320,14 +321,14 @@ class StereoCameraCalibration : public CameraCalibrationBase
   bool forceSameFocalLenght(){ return force_same_focal_lenght_; }; 
   
   
-  void setCamModels( const std::vector< PinholeCameraModel > &models );   
+  void setCamModels( const PinholeCameraModel cam_models[2] );   
  
   /** @brief Provide the resulting camera models
    * 
    * @note If no calibration has been performed, or no models have been set with setCamModels(),
    *       this method provides two default PinholeCameraModel objects.
    */
-  void getCamModels( std::vector< PinholeCameraModel > &cam_models );
+  void getCamModels( PinholeCameraModel cam_models[2] );
 
   /** @brief Set the extrinsic parameters that define the stereo pair // TODO to be removed from here
    * 
@@ -362,10 +363,10 @@ class StereoCameraCalibration : public CameraCalibrationBase
    * @note You should call setupRectification() before, with valid stereo calibration parameters, 
    *       otherwise this method provides two undefined rectangles
    */
-  void getRegionsOfInterest( std::vector < cv::Rect > &roi );
+  void getRegionsOfInterest( cv::Rect roi[2] );
   
-  bool addImagePair( std::vector< cv::Mat > &imgs );
-  bool addImagePairFiles ( std::vector< std::string > &filenames );
+  bool addImagePair( cv::Mat imgs[2] );
+  bool addImagePairFiles ( std::string filenames[2] );
   
   int numImagePairs(){ return num_pairs_; };
 
@@ -421,7 +422,7 @@ class StereoCameraCalibration : public CameraCalibrationBase
   
   void setupRectification();
   
-  void rectifyImage( const std::vector< cv::Mat > &imgs, std::vector< cv::Mat > &rect_imgs );
+  void rectifyImagePair( const cv::Mat imgs[2], cv::Mat rect_imgs[2] );
   
 private:
   
