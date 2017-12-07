@@ -75,15 +75,14 @@ template < typename _T > cv::Vec3b mapValue2RGB( _T val, _T max_val );
 *
 * @tparam _T Type of the single channel image be mapped
 * 
-* @param[in] mat The simgle channel image to be mapped
+* @param[in] src_mat The simgle channel image to be mapped
+* @param[out] dst_img An output BGR image
 * @param[in] max_val The maximum allowed value. All values gratest than max_val will
 *                    be mapped to the same color as max_val
-*
-* @returns An BGR image
 * 
 * This function internally uses the functon mapValue2RGB()
 */
-template < typename _T > cv::Mat mapMat2RGB( cv::Mat &mat, double max_val );
+template < typename _T > void mapMat2RGB( const cv::Mat &src_mat, cv::Mat &dst_img, double max_val );
 
 /**
 * @brief Simple image viewer

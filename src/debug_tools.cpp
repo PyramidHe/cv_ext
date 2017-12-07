@@ -55,18 +55,17 @@ template < typename _T > cv::Vec3b cv_ext::mapValue2RGB( _T val, _T max_val )
   return out;
 }
 
-template < typename _T > cv::Mat cv_ext::mapMat2RGB( cv::Mat &mat, double max_val )
+template < typename _T > void cv_ext::mapMat2RGB( const cv::Mat &src_mat, cv::Mat &dst_img, double max_val )
 {
-  cv::Mat_<cv::Vec3b> out_img(mat.size(), cv::DataType<cv::Vec3b>::type);
-  for( int r = 0; r < mat.rows; r++ )
+  if( dst_img.size() != src_mat.size() || dst_img.type() != cv::DataType<cv::Vec3b>::type )
+    dst_img = cv::Mat(src_mat.size(), cv::DataType<cv::Vec3b>::type);
+  for( int r = 0; r < src_mat.rows; r++ )
   {
-    _T *input_p = mat.ptr<_T>(r);
-    cv::Vec3b *out_p = out_img[r];
-    for( int c = 0; c < mat.cols; c++, input_p++, out_p++ )
+    const _T *input_p = src_mat.ptr<_T>(r);
+    cv::Vec3b *out_p = dst_img.ptr<cv::Vec3b>(r);
+    for( int c = 0; c < src_mat.cols; c++, input_p++, out_p++ )
       *out_p = mapValue2RGB<_T>(*input_p, max_val );
   }
-  
-  return out_img;
 }
 
 void cv_ext::showImage( const cv::Mat &img, const std::string &win_name, 
@@ -146,7 +145,7 @@ template void cv_ext::show3DPoints( const std::vector< _T > &points, \
 #define CV_EXT_INSTANTIATE_mapValue2RGB(_T) \
 template cv::Vec3b cv_ext::mapValue2RGB( _T val, _T max_val );
 #define CV_EXT_INSTANTIATE_mapMat2RGB(_T) \
-template cv::Mat cv_ext::mapMat2RGB<_T>( cv::Mat &mat, double max_val );
+template void cv_ext::mapMat2RGB<_T>( const cv::Mat &src_mat, cv::Mat &dst_img, double max_val );
 
 CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( mapValue2RGB, CV_EXT_REAL_TYPES )

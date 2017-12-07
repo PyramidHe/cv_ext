@@ -100,13 +100,21 @@ int main(int argc, char **argv)
          quick_guide_11("C : perform calibration;   S : save parameters;   [ESC]: exit.");
 
   double rep_error = std::numeric_limits<double>::infinity();
+  cv_ext::PinholeCameraModel cam_model;
   
+  Size img_size = calib.imagesSize();
+  
+  // Pre-alloc all the display images (just to avoid to reallocate at each iteration )
+  Mat corners_img(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type ),
+      corner_dist(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<float>::type ), 
+      corner_dist_rgb(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type );
+      
   while ( !time_to_exit )
   {
     if( update_img )
     {
-      Mat corners_img;
-      calib.getCornersImage(img_idx,corners_img, 2);
+      calib.getCornersImage(img_idx,corners_img, 2);      
+      
       stringstream info_01, info_11;
       info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
              <<calib.getReprojectionError(img_idx);
@@ -125,11 +133,10 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
       cv_ext::showImage(corners_img, "Current corners", true, 1);
       
-      Mat corner_dist, corner_dist_rgb;
       calib.getCornersDistribution(25, corner_dist, 2);
       double min_val, max_val;
       cv::minMaxLoc(corner_dist, &min_val, &max_val );
-      corner_dist_rgb = cv_ext::mapMat2RGB<float>(corner_dist, max_val );
+      cv_ext::mapMat2RGB<float>(corner_dist, corner_dist_rgb, max_val );
       cv_ext::showImage(corner_dist_rgb,"Global corners distribution", true, 1);
       
       update_img = false;
@@ -164,7 +171,8 @@ int main(int argc, char **argv)
        break;
 
       case 's':
-         calib.getCamModel().writeToFile(calibration_filename);
+         calib.getCamModel(cam_model);
+         cam_model.writeToFile(calibration_filename);
          break;
       case 27:
         time_to_exit = true;
@@ -180,12 +188,13 @@ int main(int argc, char **argv)
     quick_guide_01 = string("N : next image;   P : prev image;   [ESC]: exit.");
     img_idx = 0;
     update_img = true, time_to_exit = false;
+    Mat und_img(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type );
     
     while ( !time_to_exit )
     {
       if(update_img)
       {
-        Mat und_img;
+        
         calib.getUndistortedImage(img_idx,und_img,2);
         writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
         cv_ext::showImage(und_img, "Undistorted image", true, 1);
