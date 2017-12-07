@@ -499,7 +499,7 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
-StereoCameraCalibration::StereoCameraption ( int cache_max_size, std::string cache_folder ) :
+StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, std::string cache_folder ) :
   CameraCalibrationBase ( cache_max_size, cache_folder )
 {}
 
