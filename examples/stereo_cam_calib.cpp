@@ -25,7 +25,8 @@ int main(int argc, char **argv)
 
   string app_name( argv[0] ), imgs_folder_name[2], model_filename[2];
   bool show_rectified = false, precomputed_intrinsics = true;
-
+  float scale_factor = 1.0f;
+  
   po::options_description desc ( "OPTIONS" );
   desc.add_options()
   ( "help,h", "Print this help messages" )
@@ -37,6 +38,8 @@ int main(int argc, char **argv)
     "Camera 0 model filename" )
   ( "c1", po::value<string > ( &model_filename[1] ),
     "Camera 1 model filename" )
+  ( "scale_factor,s", po::value<float> ( &scale_factor),
+     "Optional scale factor used to scale the output images"  )
   ( "show_rectified,r", "Show rectified pairs" );
 
   po::variables_map vm;
@@ -81,7 +84,8 @@ int main(int argc, char **argv)
     cout << "WARNING : this is a bad idea, you should calibrate each camera using CameraCalibration"
          <<" and then calibrate the stereo pair using StereoCameraCalibration"<< endl;
   }
-
+  cout << "Output images scale factor : "<<scale_factor<< endl;
+  
   vector<string> filelist[2];
   if( !readFileNamesFromFolder ( imgs_folder_name[0], filelist[0] ) ||
       !readFileNamesFromFolder ( imgs_folder_name[1], filelist[1] ) )
@@ -109,7 +113,7 @@ int main(int argc, char **argv)
   
   cout << "Loading images and extracting corners ..."<<endl;
   
-  for( int i = 0; i < filelist[0].size(); i++ )
+  for( int i = 0; i < int(filelist[0].size()); i++ )
   {
     string fn[2];
     for( int k = 0; k < 2; k++ )
@@ -137,13 +141,14 @@ int main(int argc, char **argv)
 
   double epi_error = numeric_limits<double>::infinity();
   
+  float scale = 1.0f/scale_factor;
   Size img_size = calib.imagesSize();
   // Pre-alloc all the display images (just to avoid to reallocate at each iteration )
-  Mat corners_img_pair(Size(2*round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type ),
-      corner_dist_pair(Size(2*round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<float>::type ), 
-      corner_dist_rgb_pair(Size(2*round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type );
+  Mat corners_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type ),
+      corner_dist_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<float>::type ), 
+      corner_dist_rgb_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type );
   Mat corners_img[2], corner_dist[2], corner_dist_rgb[2];
-  int start_col = 0, w = round(0.5*img_size.width);
+  int start_col = 0, w = round(scale*img_size.width);
   for( int k = 0; k < 2; k++, start_col += w )
   {
     corners_img[k] = corners_img_pair.colRange(start_col, start_col + w);
@@ -151,11 +156,12 @@ int main(int argc, char **argv)
     corner_dist_rgb[k] = corner_dist_rgb_pair.colRange(start_col, start_col + w);
   }
   
+  Mat r_mat, t_vec;
   while ( !time_to_exit )
   {
     if( update_img )
     {
-      calib.getCornersImagePair(pair_idx,corners_img, 2);
+      calib.getCornersImagePair(pair_idx,corners_img, scale_factor);
       stringstream info_01, info_11;
       info_01<<"Pair "<<pair_idx<<"/"<<calib.numImagePairs()<<"; epipolar error : "
              <<calib.getEpipolarError(pair_idx);
@@ -175,7 +181,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_pair, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_pair);
 
-      calib.getCornersDistribution(25, corner_dist, 2);
+      calib.getCornersDistribution(30, corner_dist, scale_factor);
       for( int k = 0; k < 2; k++ )
       {
         double min_val, max_val;
@@ -211,11 +217,15 @@ int main(int argc, char **argv)
         timer.reset();
         cout << "Average epipolar error :" << (epi_error = calib.calibrate()) << endl;
         cout << "Time elapsed: " << timer.elapsedTimeMs() << endl;
+        calib.getExtrinsicsParameters(r_mat, t_vec);
+        cout << "Estimated extrinsics : "<<endl
+             <<r_mat<<endl<<t_vec<<endl;
+        
         update_img = true;
        break;
 
       case 's':
-         cerr<<"Sava parameters not yet implemented!";
+         cerr<<"Sava parameters not yet implemented!"<<endl;
          break;
       case 27:
         time_to_exit = true;
@@ -223,46 +233,56 @@ int main(int argc, char **argv)
     }
   }
   
-//   if ( show_rectified && epi_error != numeric_limits<double>::infinity() )
-//   {
-//     cv::destroyWindow("Current corners");
-//     cv::destroyWindow("Global corners distribution");
-//     
-//     quick_guide_01 = string("N : next image;   P : prev image;   [ESC]: exit.");
-//     pair_idx = 0;
-//     update_img = true, time_to_exit = false;
-//     
-//     while ( !time_to_exit )
-//     {
-//       if(update_img)
-//       {
-//         Mat und_img;
-//         calib.getUndistortedImage(pair_idx,und_img,2);
-//         writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
-//         imshow("Undistorted image", und_img );
-//       }
-//       
-//       switch( cv_ext::waitKeyboard() )
-//       {
-//        case 'n':
-//        case 'N':
-//          if( ++pair_idx >= calib.numImages() )
-//            pair_idx = 0;
-//          update_img = true;
-//          break;
-//       
-//         case 'p':
-//         case 'P':
-//           if( --pair_idx < 0 ) 
-//             pair_idx = calib.numImages() - 1;
-//           update_img = true;
-//           break;
-//         case 27:
-//           time_to_exit = true;
-//           break;
-//       }
-//     }
-//   }
+  if ( show_rectified && epi_error != numeric_limits<double>::infinity() )
+  {    
+    cv::destroyWindow("Current corners");
+    cv::destroyWindow("Global corners distribution");
+   
+    cout<<"calib.imagesType() : "<<calib.imagesType()<<endl;
+    Mat rect_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), calib.imagesType() );
+    Mat rect_img[2];
+    
+    int start_col = 0, w = round(scale*img_size.width);
+    for( int k = 0; k < 2; k++, start_col += w )
+      rect_img[k] = rect_img_pair.colRange(start_col, start_col + w);
+    
+    quick_guide_01 = string("N : next pair;   P : prev pair;   [ESC]: exit.");
+    pair_idx = 0;
+    update_img = true, time_to_exit = false;
+    
+    while ( !time_to_exit )
+    {
+      if(update_img)
+      {
+        Mat und_img;
+        calib.rectifyImagePair(pair_idx,rect_img,scale_factor);
+        for( int j = 0; j < rect_img_pair.rows; j += 16 )
+          line(rect_img_pair, Point(0, j), Point(rect_img_pair.cols, j), Scalar(0, 255, 0), 1, 8);
+        writeTextBlock(rect_img_pair, quick_guide_01, text_org_guide_01);
+        imshow("Rectified image", rect_img_pair );
+      }
+      
+      switch( cv_ext::waitKeyboard() )
+      {
+       case 'n':
+       case 'N':
+         if( ++pair_idx >= calib.numImagePairs() )
+           pair_idx = 0;
+         update_img = true;
+         break;
+      
+        case 'p':
+        case 'P':
+          if( --pair_idx < 0 ) 
+            pair_idx = calib.numImagePairs() - 1;
+          update_img = true;
+          break;
+        case 27:
+          time_to_exit = true;
+          break;
+      }
+    }
+  }
   
   return 0;
 }

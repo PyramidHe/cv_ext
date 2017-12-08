@@ -25,6 +25,7 @@ int main(int argc, char **argv)
 
   string app_name( argv[0] ), imgs_folder_name, calibration_filename;
   bool show_undistorted = false;
+  float scale_factor = 1.0f;
 
   po::options_description desc ( "OPTIONS" );
   desc.add_options()
@@ -33,6 +34,8 @@ int main(int argc, char **argv)
     "Input images folder path" )
   ( "calibration_filename,c", po::value<string > ( &calibration_filename )->required(),
     "Output calibration basic filename" )
+  ( "scale_factor,s", po::value<float> ( &scale_factor),
+    "Optional scale factor used to scale the output images" )
   ( "show_undistorted,u", "Show undistorted images" );
 
   po::variables_map vm;
@@ -65,7 +68,8 @@ int main(int argc, char **argv)
 
   cout << "Loading images from folder : "<<imgs_folder_name<< endl;
   cout << "Saving camera parameters to file : "<<calibration_filename<< endl;
-
+  cout << "Output images scale factor : "<<scale_factor<< endl;
+  
   std::vector<std::string> filelist;
   if( !readFileNamesFromFolder ( imgs_folder_name, filelist ) )
   {
@@ -103,17 +107,17 @@ int main(int argc, char **argv)
   cv_ext::PinholeCameraModel cam_model;
   
   Size img_size = calib.imagesSize();
-  
+  float scale = 1.0f/scale_factor;
   // Pre-alloc all the display images (just to avoid to reallocate at each iteration )
-  Mat corners_img(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type ),
-      corner_dist(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<float>::type ), 
-      corner_dist_rgb(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type );
+  Mat corners_img(Size(round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type ),
+      corner_dist(Size(round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<float>::type ), 
+      corner_dist_rgb(Size(round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type );
       
   while ( !time_to_exit )
   {
     if( update_img )
     {
-      calib.getCornersImage(img_idx,corners_img, 2);      
+      calib.getCornersImage(img_idx,corners_img, scale_factor);      
       
       stringstream info_01, info_11;
       info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
@@ -133,7 +137,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img);
       
-      calib.getCornersDistribution(25, corner_dist, 2);
+      calib.getCornersDistribution(30, corner_dist, scale_factor);
       double min_val, max_val;
       cv::minMaxLoc(corner_dist, &min_val, &max_val );
       cv_ext::mapMat2RGB<float>(corner_dist, corner_dist_rgb, max_val );
@@ -171,8 +175,10 @@ int main(int argc, char **argv)
        break;
 
       case 's':
+      case 'S':
          calib.getCamModel(cam_model);
          cam_model.writeToFile(calibration_filename);
+         cout << "Write calibration to file"<<endl;
          break;
       case 27:
         time_to_exit = true;
@@ -188,14 +194,14 @@ int main(int argc, char **argv)
     quick_guide_01 = string("N : next image;   P : prev image;   [ESC]: exit.");
     img_idx = 0;
     update_img = true, time_to_exit = false;
-    Mat und_img(Size(round(0.5*img_size.width), round(0.5*img_size.height)), cv::DataType<Vec3b>::type );
+    Mat und_img(Size(round(scale*img_size.width), round(scale*img_size.height)), calib.imagesType() );
     
     while ( !time_to_exit )
     {
       if(update_img)
       {
         
-        calib.getUndistortedImage(img_idx,und_img,2);
+        calib.getUndistortedImage(img_idx,und_img,scale_factor);
         writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
         imshow("Undistorted image", und_img);
       }

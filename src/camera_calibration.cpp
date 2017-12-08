@@ -176,9 +176,7 @@ Mat CameraCalibrationBase::cacheGetImage ( int i )
   auto it = images_cache_.begin();
   for ( ; it != images_cache_.end(); it++ )
     if ( it->first == i )
-    {
       break;
-    }
 
   Mat img;
 
@@ -197,7 +195,7 @@ Mat CameraCalibrationBase::cacheGetImage ( int i )
   {
     // Cache does not contain the i-th image: load it from file and push_to front
 
-    img = imread ( getCacheFilename ( i ), cv::IMREAD_COLOR );
+    img = imread ( getCacheFilename ( i ), cv::IMREAD_UNCHANGED );
 
     images_cache_.push_front ( pair<int,Mat> ( i,img ) );
     // In case, remove from memory the oldest image
@@ -215,7 +213,7 @@ Mat CameraCalibrationBase::cacheGetImage ( int i )
       images_cache_.pop_back();
     }
   }
-
+  
   return img;
 }
 
@@ -237,13 +235,16 @@ CameraCalibration::CameraCalibration ( int cache_max_size, std::string cache_fol
 
 bool CameraCalibration::addImage ( cv::Mat &img )
 {
-  // Check image size
-  if ( num_images_ || image_size_ != cv::Size ( -1,-1 ) )
-    if ( img.size() != image_size_ )
-    {
+  // Check image size and type
+  if ( num_images_ )
+  {
+    if ( img.size() != image_size_ || img.type() != image_type_  )
       return false;
-    }
-
+  }
+  else if ( image_size_ != cv::Size ( -1,-1 ) )
+    if ( img.size() != image_size_ ) 
+      return false;
+    
   Mat img_gray;
   if ( img.channels() == 3 )
   {
@@ -272,10 +273,11 @@ bool CameraCalibration::addImage ( cv::Mat &img )
   images_masks_.push_back ( true );
   per_view_errors_.push_back ( std::numeric_limits<double>::infinity() );
 
-  // First image? Set image size
+  // First image? Set image size and type
   if ( !num_images_ )
   {
     image_size_ = img.size();
+    image_type_ = img.type();
   }
 
   // Add the image to cache
@@ -485,7 +487,8 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
     }    
   }
 
-  int kernel_size = cvRound ( scale*kernel_stdev*4*2 + 1 ) |1;
+  kernel_stdev *= scale;
+  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
   normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
@@ -529,27 +532,19 @@ void StereoCameraCalibration::getCamModels( PinholeCameraModel cam_models[2] )
   }
 }
 
-void StereoCameraCalibration::setExtrinsicsParameters ( const Mat& r_mat, const Mat& t_vec )
-{
-  r_mat_ = r_mat;
-  t_vec_ = t_vec;
-}
-
-void StereoCameraCalibration::getRegionsOfInterest ( Rect roi[2] )
-{
-  for ( int k = 0; k < 2; k++ )
-    roi[k] = rect_roi_[k];
-}
-
 bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
 {
-  // Check image size
-  if ( num_pairs_ || image_size_ != cv::Size ( -1,-1 ) )
-    if ( imgs[0].size() != image_size_ || imgs[1].size() != image_size_ )
-    {
+  // Check image size and type
+  if ( num_pairs_ )
+  {
+    if ( imgs[0].size() != image_size_ || imgs[1].size() != image_size_ || 
+         imgs[0].type() != image_type_ || imgs[1].type() != image_type_ )
       return false;
-    }
-
+  }
+  else if ( image_size_ != cv::Size ( -1,-1 ) )
+    if ( imgs[0].size() != image_size_ || imgs[1].size() != image_size_ )
+      return false;
+    
   vector<Point2f> img_pts[2];
   for ( int k = 0; k < 2; k++ )
   {
@@ -584,12 +579,13 @@ bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
   pairs_masks_.push_back ( true );
   per_view_errors_.push_back ( std::numeric_limits<double>::infinity() );
 
-  // First images? Set image size
+  // First images? Set image size and type
   if ( !num_pairs_ )
   {
     image_size_ = imgs[0].size();
+    image_type_ = imgs[0].type();
   }
-
+  
   // Add the images to cache
   for ( int k = 0; k < 2; k++ )
   {
@@ -673,7 +669,10 @@ double StereoCameraCalibration::calibrate()
   cv::stereoCalibrate ( object_points, calib_images_points[0], calib_images_points[1], camera_matrices_[0], dist_coeffs_[0],
                         camera_matrices_[1], dist_coeffs_[1], image_size_, r_mat_, t_vec_, ess_mat, fund_mat, flags );
 
-
+  
+  PinholeCameraModel cam_models[2];
+  getCamModels( cam_models );
+  stereo_rect_.setCameraParameters(cam_models, r_mat_, t_vec_ );
 
   /* Code taken from the OpenCV examples
    * Because the output fundamental matrix implicitly includes all the output information,
@@ -755,7 +754,8 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, cv::M
 
   float scale = 1.0f/scale_factor;
   
-  int kernel_size = cvRound ( scale*kernel_stdev*4*2 + 1 ) |1;
+  kernel_stdev *= scale;
+  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
   normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   
@@ -791,30 +791,25 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, cv::M
   }
 }
 
-void StereoCameraCalibration::setupRectification()
+void StereoCameraCalibration::rectifyImagePair ( int i, Mat rect_imgs[2], float scale_factor )
 {
-  if( camera_matrices_[0].empty() || camera_matrices_[1].empty() || 
-      r_mat_.empty() || t_vec_.empty() )
-    return;
-  
-  Mat r_mat1, r_mat2, proj_mat1, proj_mat2;
-
-  // TODO Check the alpha value
-  cv::stereoRectify(camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
-                    image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat1, proj_mat2, disp2depth_mat_,
-                    CALIB_ZERO_DISPARITY, 1, image_size_, &rect_roi_[0], &rect_roi_[1]);
-
-  //Precompute maps for cv::remap()
-  initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, image_size_, CV_16SC2, 
-                           rect_map_[0][0], rect_map_[0][1]);
-  initUndistortRectifyMap( camera_matrices_[1], dist_coeffs_[1], r_mat2, proj_mat2, image_size_, CV_16SC2, 
-                           rect_map_[1][0], rect_map_[1][1]);
-}
-
-void StereoCameraCalibration::rectifyImagePair ( const Mat imgs[2], Mat rect_imgs[2] )
-{
+  Mat imgs[2];
   for( int k = 0; k < 2; k++ )
-    cv::remap(imgs[k], rect_imgs[k], rect_map_[k][0], rect_map_[k][1], INTER_LINEAR);
+    imgs[k] = cacheGetImage ( 2*i + k );
+  
+  if ( scale_factor > 1 )
+  {
+    float scale = 1.0f/scale_factor;
+    Mat tmp_rect_imgs[2];
+    stereo_rect_.rectifyImagePair( imgs, tmp_rect_imgs );
+
+    for( int k = 0; k < 2; k++ )
+      cv::resize ( tmp_rect_imgs[k], rect_imgs[k], cv::Size(), scale, scale );
+  }
+  else
+  {
+    stereo_rect_.rectifyImagePair( imgs, rect_imgs );
+  }
 }
 
 void cv_ext::readExtrinsicsFromFile ( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
