@@ -39,7 +39,7 @@ int main(int argc, char **argv)
   ( "c1", po::value<string > ( &model_filename[1] ),
     "Camera 1 model filename" )
   ( "output_filename,o", po::value<string > ( &output_filename )->required(),
-    "Output stereo intrinsics parameters basic filename" )
+    "Output stereo extrinsics parameters basic filename" )
   ( "scale_factor,s", po::value<float> ( &scale_factor),
      "Optional scale factor used to scale the output images"  )
   ( "show_rectified,r", "Show rectified pairs" );
