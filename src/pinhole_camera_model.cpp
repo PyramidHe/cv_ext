@@ -1,4 +1,5 @@
 #include "cv_ext/pinhole_camera_model.h"
+#include "cv_ext/serialization.h"
 
 using namespace std;
 using namespace cv;
@@ -56,15 +57,8 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
 
 void PinholeCameraModel::readFromFile ( string filename )
 {
-  int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-  string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
-  string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
-
-  if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
-      ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
-    filename += ".yml";
-
-  FileStorage fs(filename, FileStorage::READ);
+  string yml_filename = generateYAMLFilename(filename);
+  FileStorage fs(yml_filename, FileStorage::READ);
 
   fs["img_width"]>>orig_img_width_;
   fs["img_height"]>>orig_img_height_;
@@ -98,15 +92,8 @@ void PinholeCameraModel::readFromFile ( string filename )
 
 void PinholeCameraModel::writeToFile ( string filename )
 {
-  int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-  string ext_str1 = filename.substr ((pos1 > 0)?pos1:0);
-  string ext_str2 = filename.substr ((pos2 > 0)?pos2:0);
-
-  if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
-      ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
-    filename += ".yml";
-
-  FileStorage fs(filename, FileStorage::WRITE);
+  string yml_filename = generateYAMLFilename(filename);
+  FileStorage fs(yml_filename, FileStorage::WRITE);
 
   fs<<"img_width"<<orig_img_width_;
   fs<<"img_height"<<orig_img_height_;

@@ -23,7 +23,7 @@ void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar colo
 int main(int argc, char **argv)
 {
 
-  string app_name( argv[0] ), imgs_folder_name[2], model_filename[2];
+  string app_name( argv[0] ), imgs_folder_name[2], model_filename[2],  output_filename;
   bool show_rectified = false, precomputed_intrinsics = true;
   float scale_factor = 1.0f;
   
@@ -38,6 +38,8 @@ int main(int argc, char **argv)
     "Camera 0 model filename" )
   ( "c1", po::value<string > ( &model_filename[1] ),
     "Camera 1 model filename" )
+  ( "output_filename,o", po::value<string > ( &output_filename )->required(),
+    "Output stereo intrinsics parameters basic filename" )
   ( "scale_factor,s", po::value<float> ( &scale_factor),
      "Optional scale factor used to scale the output images"  )
   ( "show_rectified,r", "Show rectified pairs" );
@@ -225,7 +227,14 @@ int main(int argc, char **argv)
        break;
 
       case 's':
-         cerr<<"Sava parameters not yet implemented!"<<endl;
+      case 'S':
+         if( r_mat.empty() || t_vec.empty() )
+           cout<<"Error saving extrinsics parameter: you should first run the calibration"<<endl;
+         else
+         {
+           cv_ext::write3DTransf(output_filename, r_mat, t_vec);
+           cout<<"Saving extrinsics parameter to "<<output_filename<<endl;
+         }
          break;
       case 27:
         time_to_exit = true;

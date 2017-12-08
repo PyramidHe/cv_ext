@@ -5,7 +5,6 @@
 #include <utility>
 #include <list>
 
-#include <opencv2/opencv.hpp>
 #include "cv_ext/pinhole_camera_model.h"
 #include "cv_ext/stereo_camera.h"
 
