@@ -108,9 +108,10 @@ int main(int argc, char **argv)
   calib.setPyramidNumLevels(2);
   if( precomputed_intrinsics )
   {
-    vector< cv_ext::PinholeCameraModel > cam_models(2);
+    cv_ext::PinholeCameraModel cam_models[2];
     for( int k = 0; k < 2; k++ )
       cam_models[k].readFromFile(model_filename[k]);
+    calib.setCamModels(cam_models);
   }
   
   cout << "Loading images and extracting corners ..."<<endl;
@@ -247,7 +248,6 @@ int main(int argc, char **argv)
     cv::destroyWindow("Current corners");
     cv::destroyWindow("Global corners distribution");
    
-    cout<<"calib.imagesType() : "<<calib.imagesType()<<endl;
     Mat rect_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), calib.imagesType() );
     Mat rect_img[2];
     
