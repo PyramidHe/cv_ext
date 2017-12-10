@@ -673,6 +673,7 @@ double StereoCameraCalibration::calibrate()
   PinholeCameraModel cam_models[2];
   getCamModels( cam_models );
   stereo_rect_.setCameraParameters(cam_models, r_mat_, t_vec_ );
+  stereo_rect_.update();
 
   /* Code taken from the OpenCV examples
    * Because the output fundamental matrix implicitly includes all the output information,
