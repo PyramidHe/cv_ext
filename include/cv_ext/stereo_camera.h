@@ -18,6 +18,14 @@ public:
   void setCameraParameters( const PinholeCameraModel cam_models[2],
                             const cv::Mat &r_mat, const cv::Mat &t_vec );
   
+  /** @brief Set the image scale factor. 
+   * 
+   * @param[in] scale_factor The scaling parameter
+   * 
+   * The output rectified image will be rescaled using this scale factor 
+   */
+  void setImageScaleFacor( double  scale_factor ){ scale_factor_ = scale_factor; };
+  
   /** @brief Set the parameter used to scale the rectified images. 
    * 
    * @param[in] val The scaling parameter
@@ -62,13 +70,10 @@ private:
   
   void setup();
   
-  cv::Size image_size_ = cv::Size(-1,-1);
-  cv::Mat camera_matrices_[2], dist_coeffs_[2];
-  cv::Mat r_mat_, t_vec_;
   cv::Mat rect_map_[2][2], disp2depth_mat_;
   cv::Rect rect_roi_[2];
   
-  double scaling_param_ = 0;
+  double scaling_param_ = 0, scale_factor_ = 1.0;
 };
 
 }

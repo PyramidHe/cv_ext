@@ -453,7 +453,7 @@ public:
    * 
    * @param[in] i Index of the image pair to be rectified, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output rectified image pair
-   * @param[in] scale_factor The output image scale factor, it should be >= 1
+   * @param[in] scale_factor The output image scale factor
    *
    * This method internally uses the StereoRectification() object, can can be called only after calibrate(),
    * otherwise two empty images will be returned.
