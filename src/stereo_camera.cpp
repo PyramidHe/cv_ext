@@ -19,9 +19,6 @@ void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_mod
     return;
 
   image_size_ = cam_models[0].imgSize();
-  float scale = 1.0/scale_factor_; 
-  out_image_size_ = Size(round(scale*image_size_.width), 
-                         round(scale*image_size_.height));  
   
   r_mat_ = r_mat;
   t_vec_ = t_vec;
@@ -29,9 +26,7 @@ void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_mod
 
 void StereoRectification::setImageScaleFacor ( double scale_factor )
 {
-  float scale = 1.0/scale_factor_; 
-  out_image_size_ = Size(round(scale*image_size_.width), 
-                         round(scale*image_size_.height));
+  scale_factor_ = scale_factor;
 }
 
 void StereoRectification::setScalingParameter ( double val )
@@ -44,15 +39,18 @@ void StereoRectification::setScalingParameter ( double val )
 void StereoRectification::update()
 {
   Mat r_mat1, r_mat2, proj_mat1, proj_mat2;
-
+  float scale = 1.0/scale_factor_; 
+  Size out_image_size = Size(round(scale*image_size_.width), 
+                         round(scale*image_size_.height));
+  
   cv::stereoRectify(camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
                     image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat1, proj_mat2, disp2depth_mat_,
-                    0, scaling_param_, out_image_size_, &rect_roi_[0], &rect_roi_[1]);
+                    0, scaling_param_, out_image_size, &rect_roi_[0], &rect_roi_[1]);
 
   //Precompute maps for cv::remap()
-  initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, out_image_size_, CV_16SC2, 
+  initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, out_image_size, CV_16SC2, 
                            rect_map_[0][0], rect_map_[0][1]);
-  initUndistortRectifyMap( camera_matrices_[1], dist_coeffs_[1], r_mat2, proj_mat2, out_image_size_, CV_16SC2, 
+  initUndistortRectifyMap( camera_matrices_[1], dist_coeffs_[1], r_mat2, proj_mat2, out_image_size, CV_16SC2, 
                            rect_map_[1][0], rect_map_[1][1]);
 }
 

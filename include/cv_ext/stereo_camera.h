@@ -75,7 +75,7 @@ public:
   
 private:
   
-  cv::Size image_size_ = cv::Size(-1,-1), out_image_size_ = cv::Size(-1,-1);
+  cv::Size image_size_ = cv::Size(-1,-1);
   cv::Mat camera_matrices_[2], dist_coeffs_[2];
   cv::Mat r_mat_, t_vec_;  
   cv::Mat rect_map_[2][2], disp2depth_mat_;
