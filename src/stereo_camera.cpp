@@ -45,7 +45,8 @@ void StereoRectification::update()
   
   cv::stereoRectify(camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
                     image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat1, proj_mat2, disp2depth_mat_,
-                    0, scaling_param_, out_image_size, &rect_roi_[0], &rect_roi_[1]);
+                    zero_disp_?CV_CALIB_ZERO_DISPARITY:0, scaling_param_, 
+                    out_image_size, &rect_roi_[0], &rect_roi_[1]);
 
   //Precompute maps for cv::remap()
   initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, out_image_size, CV_16SC2, 

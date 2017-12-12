@@ -5,6 +5,7 @@
 
 namespace cv_ext
 {
+ 
 enum RotationFormat{ROT_FORMAT_MATRIX, ROT_FORMAT_AXIS_ANGLE};
 
 /** @brief Check if a filename has .yaml or .yml extension, lowercase or uppercase. 
@@ -18,7 +19,7 @@ std::string generateYAMLFilename( const std::string &filename );
 
 /** @brief Read from file a 3D rigid body transformation, i.e. a rotation and a translation
  * 
- * @param[out] rotation A 3x1 rotation vector or a 3x3 rotation matrix, depending on the rf
+ * @param[out] rotation A 3x1 rotation vector or a 3x3 rotation matrix, depending on the rf parameter
  * @param[out] translation A 3x1 translation vector 
  * @param[in] rf Rotation format
  * 
@@ -31,7 +32,7 @@ void read3DTransf( std::string filename, cv::Mat &rotation, cv::Mat &translation
 
 /** @brief Write to file a 3D rigid body transformation, i.e. a rotation and a translation
  * 
- * @param[in] rotation A 3x1 or a 1x3 rotation vector, or 3x3 rotation matrix
+ * @param[in] rotation A 3x1 or a 1x3 rotation vector, or a 3x3 rotation matrix
  * @param[in] translation A 3x1 or a 1x3 translation vector 
  */
 void write3DTransf( std::string filename, const cv::Mat &rotation, const cv::Mat &translation );

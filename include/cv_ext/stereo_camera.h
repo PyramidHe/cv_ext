@@ -26,6 +26,12 @@ public:
    */
   void setImageScaleFacor( double  scale_factor );
   
+  /** @brief If enable is set to true, the left to right minimum disparity will be zero
+   * 
+   * @todo Double check this!
+   */
+  void setZeroDisparity( bool enable ){ zero_disp_ = enable; };
+  
   /** @brief Set the parameter used to scale the rectified images. 
    * 
    * @param[in] val The scaling parameter
@@ -82,6 +88,7 @@ private:
   cv::Rect rect_roi_[2];
   
   double scaling_param_ = 0, scale_factor_ = 1.0;
+  bool zero_disp_ = false;
 };
 
 }
