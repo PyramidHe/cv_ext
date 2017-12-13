@@ -423,9 +423,7 @@ template < typename _TPoint3D >
   std::vector<_TPoint3D> sphere_points;
   double ang_step = createIcosphere( sphere_points, max_ang_step, radius );
   if( latitude_angle < 0 )
-  {
     latitude_angle = 0;
-  }
   else if( latitude_angle >= M_PI/2 )
     latitude_angle = M_PI/2;
   
