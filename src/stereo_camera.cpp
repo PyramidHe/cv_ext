@@ -43,11 +43,24 @@ void StereoRectification::update()
   Size out_image_size = Size(round(scale*image_size_.width), 
                          round(scale*image_size_.height));
   
+  Mat r_vec, g_mat, inv_g_mat, inv_r_vec, inv_r_mat, inv_t_vec;
+  cout<<r_mat_<<endl;
+  rotMat2Exp<double>(r_mat_, r_vec);
+  exp2TransfMat<double>(r_vec, t_vec_, g_mat);
+  cv::invert(g_mat, inv_g_mat);
+  transfMat2Exp<double>(inv_g_mat,inv_r_vec, inv_t_vec);
+  exp2RotMat<double>(inv_r_vec, inv_r_mat); 
+  
+  cv::stereoRectify(camera_matrices_[1], dist_coeffs_[1], camera_matrices_[0], dist_coeffs_[0],
+                    image_size_, inv_r_mat, inv_t_vec, r_mat1, r_mat2, proj_mat1, proj_mat2, inv_disp2depth_mat_,
+                    zero_disp_?CV_CALIB_ZERO_DISPARITY:0, scaling_param_, 
+                    out_image_size );
+
   cv::stereoRectify(camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
                     image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat1, proj_mat2, disp2depth_mat_,
                     zero_disp_?CV_CALIB_ZERO_DISPARITY:0, scaling_param_, 
                     out_image_size, &rect_roi_[0], &rect_roi_[1]);
-
+  
   //Precompute maps for cv::remap()
   initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, out_image_size, CV_16SC2, 
                            rect_map_[0][0], rect_map_[0][1]);

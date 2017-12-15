@@ -59,6 +59,17 @@ public:
    */
   void getDisp2DepthMap( cv::Mat &map ){ map = disp2depth_mat_; };
   
+  /** @brief Provide the resulting inverse disparity-to-depth mapping matrix
+   * 
+   * @param[out] map A 4x4 disparity-to-depth mapping matrix
+   * 
+   * This map considers is computed considering the inverse transformation between the two cameras. 
+   * (E.g., right to left in place to left to right)
+   * @note This method should be called after setting the stereo camera parameters with setCameraParameters()
+   *       otherwise it an empty matrix will be returned.
+   */
+  void getInvDisp2DepthMap( cv::Mat &map ){ map = inv_disp2depth_mat_; };
+  
   /** @brief Provide a pair of region of interest representing the areas of the rectified image where 
    *         all pixels are valid
    * 
@@ -84,7 +95,7 @@ private:
   cv::Size image_size_ = cv::Size(-1,-1);
   cv::Mat camera_matrices_[2], dist_coeffs_[2];
   cv::Mat r_mat_, t_vec_;  
-  cv::Mat rect_map_[2][2], disp2depth_mat_;
+  cv::Mat rect_map_[2][2], disp2depth_mat_, inv_disp2depth_mat_;
   cv::Rect rect_roi_[2];
   
   double scaling_param_ = 0, scale_factor_ = 1.0;
