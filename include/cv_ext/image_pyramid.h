@@ -113,6 +113,7 @@ private:
   double scale_factor_;
 
   std::vector<cv::Mat> pyr_imgs_;
+  std::vector<bool> init_;
   std::vector<double> scales_; 
   bool gaussian_pyr_;
   InterpolationType interp_type_;

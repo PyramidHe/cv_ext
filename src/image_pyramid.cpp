@@ -63,7 +63,7 @@ Mat& ImagePyramid::operator[]( int pyr_level )
   if( pyr_level < 0 || pyr_level >= num_levels_ )
     throw invalid_argument("Scale index out of range");
   
-  if( pyr_imgs_[pyr_level].empty() )
+  if( !init_[pyr_level] )
     computeScaleLevel( pyr_level );
   return pyr_imgs_[pyr_level]; 
 }
@@ -75,13 +75,13 @@ const Mat& ImagePyramid::at( int pyr_level )
 
 void cv_ext::ImagePyramid::initPyr( const Mat& img, int pyr_img_type, bool deep_copy )
 {    
-  pyr_imgs_.clear();
-  scales_.clear();
-  
   pyr_imgs_.resize( num_levels_ );
   scales_.resize( num_levels_ );
-  
+  init_.resize( num_levels_ );
+  init_.assign(init_.size(), false);
+  init_[0] = true;
   scales_[0] = 1.0;
+
   for ( int i = 1; i < num_levels_; i++ )
     scales_[i] = scales_[i-1]*scale_factor_;
   
@@ -90,7 +90,7 @@ void cv_ext::ImagePyramid::initPyr( const Mat& img, int pyr_img_type, bool deep_
     if( deep_copy )
       pyr_imgs_[0] = img.clone();
     else
-      pyr_imgs_[0] = Mat(img);
+      pyr_imgs_[0] = img;
   }
   else
     img.convertTo( pyr_imgs_[0], pyr_img_type );
@@ -104,8 +104,11 @@ void ImagePyramid::computeScaleLevel ( int scale_index )
     // Use pyrDown() for scale factor 2
     for ( int i = 1; i <= scale_index; i++ )
     {
-      if( pyr_imgs_[i].empty() )
+      if( !init_[i] )
+      {
         pyrDown(pyr_imgs_[i-1], pyr_imgs_[i]);
+        init_[i] = true;
+      }
     }
   }
   else
@@ -132,8 +135,11 @@ void ImagePyramid::computeScaleLevel ( int scale_index )
     
     for ( int i = 1; i <= scale_index; i++ )
     {
-      if( pyr_imgs_[i].empty() )        
+      if( !init_[i] )
+      {
         resize(pyr_imgs_[i-1], pyr_imgs_[i], Size(0,0), scale, scale, interp_type );
+        init_[i] = true;
+      }
     }
   }
 }
