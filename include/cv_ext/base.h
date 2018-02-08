@@ -1,6 +1,7 @@
 #pragma once
 
 #include <opencv2/opencv.hpp>
+#include <Eigen/Dense>
 
 namespace cv_ext
 {
@@ -8,6 +9,8 @@ namespace cv_ext
 /**
  * @brief Simple but efficient function to round a positive real value to nearest integer value
  *
+ * @tparam _T Data type (e.g., float, double, ...)
+ * 
  * @param[in] val The value to be rounded, it should be >= 0
  * @return The rounded value
  *
@@ -21,6 +24,8 @@ template < typename _T > inline int roundPositive ( _T val )
 /**
  * @brief Simple but efficient function to round a negative real value to nearest integer value
  *
+ * @tparam _T Data type (e.g., float, double, ...)
+ * 
  * @param[in] val The value to be rounded, it should be <= 0
  * @return The rounded value
  *
@@ -53,6 +58,8 @@ template < typename _T > inline int roundNegative ( _T val )
 /**
  * @brief Normalize a general input angle between -M_PI and M_PI
  *
+ * @tparam _T Data type (e.g., float, double, ...)
+ * 
  * @param[in] ang The input angle
  * @return The normalized angle, [ -M_PI, M_PI )
  */
@@ -75,13 +82,12 @@ template < typename _T > inline _T normalizeAngle ( _T ang )
 /**
  * @brief Provide the L2-norm of a 2D point
  *
+ * @tparam _TPoint2D The 2D point type (e.g., cv::Point2d ).  It should have x and y fields, 
+ *                   and basic constructors like _TPoint2D(_T x, _T y) where _T represents the 
+ *                   data type (e.g., float, double, ...)
+ * 
  * @param[in] pt The input point
  * @return The L2-norm
- * 
- * The template type _TPoint2D represents a 2D point (e.g., cv::Point2d ). 
- * It should have x and y fields, and basic constructors like 
- * _TPoint2D(T _x, T _y) where Typename _T represents the 
- * depth type (e.g., float, double, ...)
  */
 template<typename _TPoint2D> static inline
 double norm2D(const _TPoint2D& pt)
@@ -92,13 +98,12 @@ double norm2D(const _TPoint2D& pt)
 /**
  * @brief Provide the L2-norm of a 3D point
  *
+ * @tparam _TPoint3D The 3D point type (e.g., cv::Point3d ).  It should have x, y and z fields, 
+ *                   and basic constructors like _TPoint2D(_T x, _T y, _T z) where _T represents the 
+ *                   data type (e.g., float, double, ...)
+ * 
  * @param[in] pt The input point
  * @return The L2-norm
- * 
- * The template type _TPoint3D represents a 3D point (e.g., cv::Point3d ). 
- * It should have x, y and z fields, and basic constructors like 
- * _TPoint3D(T _x, T _y, T _z) where Typename _T represents the 
- * depth type (e.g., float, double, ...)
  */
 template<typename _TPoint3D> static inline
 double norm3D(const _TPoint3D& pt)
@@ -109,6 +114,10 @@ double norm3D(const _TPoint3D& pt)
 /**
  * @brief Normalize a input 2D point to be in the unit sphere
  *
+ * @tparam _TPoint2D The 2D point type (e.g., cv::Point2d ).  It should have x and y fields, 
+ *                   and basic constructors like _TPoint2D(_T x, _T y) where _T represents the 
+ *                   data type (e.g., float, double, ...)
+ * 
  * @param[in] src_pt The input point
  * 
  * @return The normalized point
@@ -126,6 +135,10 @@ template<typename _TPoint2D> static inline
 /**
  * @brief Normalize a input 3D point to be in the unit sphere
  *
+ * @tparam _TPoint3D The 3D point type (e.g., cv::Point3d ).  It should have x, y and z fields, 
+ *                   and basic constructors like _TPoint2D(_T x, _T y, _T z) where _T represents the 
+ *                   data type (e.g., float, double, ...)
+ * 
  * @param[in] src_pt The input point
  * 
  * @return The normalized point
@@ -139,6 +152,22 @@ template<typename _TPoint3D> static inline
   dst_pt.y = eta*src_pt.y;
   dst_pt.z = eta*src_pt.z;
   return dst_pt;
+}
+
+/**
+ * @brief This function computes the distance in radians between two rotations represented by 3x3 rotation matrices
+ *
+ * @tparam _T Data type (e.g., float, double, ...)
+ * 
+ * @param[in] r_mat0 Orthogonal 3x3 matrix representing the first rotation
+ * @param[in] r_mat1 Orthogonal 3x3 matrix representing the second rotation
+ * 
+ * @return The computed distance
+ */
+template<typename _T>
+  _T rotationDist( Eigen::Matrix<_T, 3, 3> r_mat0, Eigen::Matrix<_T, 3, 3> r_mat1 )
+{
+  return acos( 0.5*( (r_mat0*r_mat1.transpose()).trace() - 1.0) );
 }
 
 }
