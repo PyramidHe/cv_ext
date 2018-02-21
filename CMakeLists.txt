@@ -27,6 +27,9 @@ option(USE_NEON "Build with NEON support" OFF)
 
 find_package(OpenMP REQUIRED)
 
+# Essential macro to be complinat with OpenCV >= 3.2.1
+set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -DOPENCV_TRAITS_ENABLE_DEPRECATED")
+
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
   message(STATUS "Compiling for x86 / x86_64 architectures")
   
