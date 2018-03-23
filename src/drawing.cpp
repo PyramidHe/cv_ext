@@ -82,7 +82,7 @@ template < typename _TPoint2 > void cv_ext::drawCircles( Mat &img, const std::ve
   {
     int xc = cvRound(scale*pts[i].x), yc = cvRound(scale*pts[i].y);
     if ( unsigned(xc) < unsigned(width) && unsigned(yc) < unsigned(height) )
-      circle( img, Point(cvRound(xc),cvRound(yc)),radius,Scalar(color),-1,8 );
+      circle( img, Point(xc,yc),radius, color,-1,8 );
   }
 }
 
