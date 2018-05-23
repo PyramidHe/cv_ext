@@ -56,7 +56,13 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
   endif(USE_NEON)
   
   set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -mcpu=cortex-a53 -mfloat-abi=hard -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")  
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -mcpu=cortex-a53 -mfloat-abi=hard -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")
+
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)")
+  message(STATUS "Compiling for aarch64 architectures")
+  set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11")  
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS} -O3")
 else()
   message(STATUS "Unsupported architecture: using default compiler flags")
 endif ()
@@ -70,6 +76,9 @@ endif(NOT DEFINED EIGEN3_INCLUDE_DIR)
 
 find_package(PCL 1.6 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
+if(NOT "${PCL_LIBRARIES}" STREQUAL "")
+  list(REMOVE_ITEM PCL_LIBRARIES "vtkproj4")
+endif()
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
 
