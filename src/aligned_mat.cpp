@@ -8,9 +8,9 @@
 
 #else
 
-#include <cstdlib>
-#define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
-#define ALIGNED_FREE(p) free((void *)(p))
+#include <mm_malloc.h> 
+#define ALIGNED_MALLOC(size, alignment) _mm_malloc((size_t)(size), (size_t)(alignment)) 
+#define ALIGNED_FREE(p) _mm_free((void *)(p)) 
 
 #endif
 
