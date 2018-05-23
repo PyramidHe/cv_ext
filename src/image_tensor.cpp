@@ -1,6 +1,6 @@
 #include "cv_ext/image_tensor.h"
 
-#if defined(__arm__)
+#if defined(__arm__) || defined(__aarch64__)
 
 #include <cstdlib>
 #define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
@@ -8,9 +8,6 @@
 
 #else
 
-//#include <mm_malloc.h>
-//#define ALIGNED_MALLOC(size, alignment) _mm_malloc((size_t)(size), (size_t)(alignment))
-//#define ALIGNED_FREE(p) _mm_free((void *)(p))
 #include <cstdlib>
 #define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
 #define ALIGNED_FREE(p) free((void *)(p))
