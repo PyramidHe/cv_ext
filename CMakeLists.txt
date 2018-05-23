@@ -70,7 +70,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)")
   set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
   
   set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -O3 -ffast-math -flto -march=armv8-a+crypto -mcpu=cortex-a57+crypto -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -O3 -ffast-math -flto -march=armv8-a+crypto -mcpu=cortex-a57+crypto -O3")
   
 else()
   message(STATUS "Unsupported architecture: using default compiler flags")
