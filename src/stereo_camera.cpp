@@ -1,5 +1,7 @@
 #include "cv_ext/stereo_camera.h"
 
+#include <stdexcept>
+
 using namespace cv;
 using namespace std;
 using namespace cv_ext;
@@ -8,7 +10,7 @@ void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_mod
                                                 const Mat& r_mat, const Mat& t_vec )
 {
   if ( cam_models[0].imgSize() != cam_models[1].imgSize() )
-    return;
+    throw std::invalid_argument("The two cameras models should have the same image size");
 
   for ( int k = 0; k < 2; k++ )
   {
@@ -20,6 +22,9 @@ void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_mod
 
   image_size_ = cam_models[0].imgSize();
   
+  if( r_mat.rows != 3 || r_mat.cols != 3 || t_vec.rows != 3 || t_vec.cols != 1 )
+    throw std::invalid_argument("Stereo extrinsics parameters should be provided by means of a 3x3 rotation matrix and a 3X1 translation vector");
+    
   r_mat_ = r_mat;
   t_vec_ = t_vec;
 }
