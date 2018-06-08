@@ -289,7 +289,7 @@ public:
   void getUndistortedImage( int i, cv::Mat &und_img, float scale_factor = 1.0f );
   
   // TODO Move this method away??
-  void computeExtrinsicParameters( cv::Mat &r_vec, cv::Mat &t_vec );
+  void computeAverageExtrinsicParameters( cv::Mat &r_vec, cv::Mat &t_vec );
 
   // TODO void clear();
   

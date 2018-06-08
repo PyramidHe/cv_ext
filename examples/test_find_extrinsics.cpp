@@ -96,7 +96,7 @@ int main(int argc, char **argv)
   }
   
   cv::Mat r_vec, t_vec;
-  calib.computeExtrinsicParameters( r_vec, t_vec );
+  calib.computeAverageExtrinsicParameters( r_vec, t_vec );
 
   cv_ext::writeExtrinsicsToFile(extrinsics_filename, r_vec, t_vec );
 

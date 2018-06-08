@@ -90,13 +90,33 @@ public:
    */    
   void rectifyImagePair( const cv::Mat imgs[2], cv::Mat rect_imgs[2] );
   
+  /** @brief Provide the camera models of the rectified stereo images
+   * 
+   * @param[out] cam_models Output camera models
+   * 
+   * @note Call this method after update(), othervise it will
+   *       provide just two default PinholeCameraModel objects.
+   */
+  void getCamModels( PinholeCameraModel cam_models[2] );
+  
+  /** @brief Provide the (x,y) displacement between the two rectified cameras
+   * 
+   * @param[out] cam_shift X,Y displacement
+   * 
+   * @note Call this method after update(), othervise it will
+   *       provides just a (0,0) displacement.
+   */
+  void getCamDisplacement( cv::Point2f &cam_shift );
+  
 private:
   
   cv::Size image_size_ = cv::Size(-1,-1);
   cv::Mat camera_matrices_[2], dist_coeffs_[2];
   cv::Mat r_mat_, t_vec_;  
-  cv::Mat rect_map_[2][2], disp2depth_mat_, inv_disp2depth_mat_;
+  cv::Mat rect_map_[2][2];
+  cv::Mat disp2depth_mat_, inv_disp2depth_mat_;
   cv::Rect rect_roi_[2];
+  cv::Mat proj_mat_[2];
   
   double scaling_param_ = 0, scale_factor_ = 1.0;
   bool zero_disp_ = false;

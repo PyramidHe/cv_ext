@@ -38,7 +38,7 @@ void StereoRectification::setScalingParameter ( double val )
 
 void StereoRectification::update()
 {
-  Mat r_mat1, r_mat2, proj_mat1, proj_mat2;
+  Mat r_mat1, r_mat2, inv_proj_mat1, inv_proj_mat2;
   float scale = 1.0/scale_factor_; 
   Size out_image_size = Size(round(scale*image_size_.width), 
                          round(scale*image_size_.height));
@@ -52,19 +52,19 @@ void StereoRectification::update()
   exp2RotMat<double>(inv_r_vec, inv_r_mat); 
   
   cv::stereoRectify(camera_matrices_[1], dist_coeffs_[1], camera_matrices_[0], dist_coeffs_[0],
-                    image_size_, inv_r_mat, inv_t_vec, r_mat1, r_mat2, proj_mat1, proj_mat2, inv_disp2depth_mat_,
+                    image_size_, inv_r_mat, inv_t_vec, r_mat1, r_mat2, inv_proj_mat1, inv_proj_mat2, inv_disp2depth_mat_,
                     zero_disp_?CV_CALIB_ZERO_DISPARITY:0, scaling_param_, 
                     out_image_size );
 
   cv::stereoRectify(camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
-                    image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat1, proj_mat2, disp2depth_mat_,
+                    image_size_, r_mat_, t_vec_, r_mat1, r_mat2, proj_mat_[0], proj_mat_[1], disp2depth_mat_,
                     zero_disp_?CV_CALIB_ZERO_DISPARITY:0, scaling_param_, 
                     out_image_size, &rect_roi_[0], &rect_roi_[1]);
   
   //Precompute maps for cv::remap()
-  initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat1, out_image_size, CV_16SC2, 
+  initUndistortRectifyMap( camera_matrices_[0], dist_coeffs_[0], r_mat1, proj_mat_[0], out_image_size, CV_16SC2, 
                            rect_map_[0][0], rect_map_[0][1]);
-  initUndistortRectifyMap( camera_matrices_[1], dist_coeffs_[1], r_mat2, proj_mat2, out_image_size, CV_16SC2, 
+  initUndistortRectifyMap( camera_matrices_[1], dist_coeffs_[1], r_mat2, proj_mat_[1], out_image_size, CV_16SC2, 
                            rect_map_[1][0], rect_map_[1][1]);
 }
 
@@ -85,4 +85,32 @@ void StereoRectification::rectifyImagePair ( const Mat imgs[2], Mat rect_imgs[2]
   
   for( int k = 0; k < 2; k++ )
     cv::remap(imgs[k], rect_imgs[k], rect_map_[k][0], rect_map_[k][1], INTER_LINEAR);
+}
+
+void StereoRectification::getCamModels( PinholeCameraModel cam_models[2] )
+{
+  if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
+  {
+    for ( int k = 0; k < 2; k++ )
+      cam_models[k] = PinholeCameraModel ( proj_mat_[k].colRange(0,3), image_size_.width, image_size_.height );
+  }
+  else
+  {
+    for ( int k = 0; k < 2; k++ )
+      cam_models[k] = PinholeCameraModel();
+  }
+}
+
+void StereoRectification::getCamDisplacement ( Point2f &cam_shift )
+{
+  cam_shift = Point2f(0,0);
+  if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
+  {
+    cout<<"proj_mat_[0]"<<endl<<proj_mat_[0]<<endl<<"proj_mat_[1]"<<endl<<proj_mat_[1]<<endl<<"TODO"<<endl;
+    cout<<proj_mat_[1].at<double>(0,0)<<endl<<"TODO"<<endl;
+    if( proj_mat_[1].at<double>(0,3) )
+      cam_shift.x = proj_mat_[1].at<double>(0,3)/proj_mat_[1].at<double>(0,0);
+    if( proj_mat_[1].at<double>(1,3) )
+      cam_shift.y = proj_mat_[1].at<double>(1,3)/proj_mat_[1].at<double>(0,0);      
+  }
 }

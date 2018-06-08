@@ -389,7 +389,7 @@ void CameraCalibration::setCamModel ( const cv_ext::PinholeCameraModel &model )
   image_size_ = model.imgSize();
 }
 
-void CameraCalibration::computeExtrinsicParameters ( cv::Mat &r_vec, cv::Mat &t_vec )
+void CameraCalibration::computeAverageExtrinsicParameters ( cv::Mat &r_vec, cv::Mat &t_vec )
 {
   vector<Point3f> object_points, corner_pos;
   vector<Point2f> image_points;
