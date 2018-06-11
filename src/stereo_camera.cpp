@@ -111,8 +111,6 @@ void StereoRectification::getCamDisplacement ( Point2f &cam_shift )
   cam_shift = Point2f(0,0);
   if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
   {
-    cout<<"proj_mat_[0]"<<endl<<proj_mat_[0]<<endl<<"proj_mat_[1]"<<endl<<proj_mat_[1]<<endl<<"TODO"<<endl;
-    cout<<proj_mat_[1].at<double>(0,0)<<endl<<"TODO"<<endl;
     if( proj_mat_[1].at<double>(0,3) )
       cam_shift.x = proj_mat_[1].at<double>(0,3)/proj_mat_[1].at<double>(0,0);
     if( proj_mat_[1].at<double>(1,3) )

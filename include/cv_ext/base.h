@@ -170,4 +170,38 @@ template<typename _T>
   return acos( 0.5*( (r_mat0*r_mat1.transpose()).trace() - 1.0) );
 }
 
+/** @brief Template class specifying an user defined i.
+
+@tparam _T The domain (i.e., basics data type) where the interval is defined 
+*/
+template < typename _T > class Interval
+{
+public:
+  
+  Interval(){};
+  Interval(int start, int end): start(start), end(end){};
+  _T size() const { return end - start; };
+  /** @brief This method returns true if the object defines an empty, zero size interval */
+  bool empty() const { return start == end; };
+  /** @brief This method returns true if the object defines an interval that includes the whole domain fo the type _T */
+  bool full() const 
+  { 
+    return start == std::numeric_limits< _T >::lowest() && end == std::numeric_limits< _T >::max();
+  };
+  /** @brief This method sets an interval to define the whole domain fo type _T */
+  void setFull()
+  { 
+    start == std::numeric_limits< _T >::lowest();
+    end == std::numeric_limits< _T >::max();
+  };
+  
+  _T start = _T(0), end = _T(0);
+};
+
+
+template < typename _T > inline bool operator == ( const Interval< _T >& i1, const Interval< _T >& i2 )
+{
+  return i1.start == i2.start && i1.end == i2.end;
+}
+
 }

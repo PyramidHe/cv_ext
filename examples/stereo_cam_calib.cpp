@@ -23,7 +23,7 @@ void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar colo
 int main(int argc, char **argv)
 {
 
-  string app_name( argv[0] ), imgs_folder_name[2], model_filename[2],  output_filename;
+  string app_name( argv[0] ), imgs_folder_name[2], camera_filename[2],  output_filename;
   bool show_rectified = false, precomputed_intrinsics = true;
   float scale_factor = 1.0f;
   
@@ -34,9 +34,9 @@ int main(int argc, char **argv)
     "Camera 0 input images folder path" )
   ( "f1", po::value<string > ( &imgs_folder_name[1] )->required(),
     "Camera 1 input images folder path" )
-  ( "c0", po::value<string > ( &model_filename[0] ),
+  ( "c0", po::value<string > ( &camera_filename[0] ),
     "Camera 0 model filename" )
-  ( "c1", po::value<string > ( &model_filename[1] ),
+  ( "c1", po::value<string > ( &camera_filename[1] ),
     "Camera 1 model filename" )
   ( "output_filename,o", po::value<string > ( &output_filename )->required(),
     "Output stereo extrinsics parameters basic filename" )
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
     cout << "Loading camera "<<k<<" images from folder : "<<imgs_folder_name[k]<< endl;
   if( precomputed_intrinsics )
     for( int k = 0; k < 2; k++ )
-      cout << "Loading camera "<<k<<" model from file : "<<model_filename[k]<< endl;
+      cout << "Loading camera "<<k<<" model from file : "<<camera_filename[k]<< endl;
   else
   {
     cout << "Intrinsics will automatically computed"<< endl;
@@ -110,7 +110,7 @@ int main(int argc, char **argv)
   {
     cv_ext::PinholeCameraModel cam_models[2];
     for( int k = 0; k < 2; k++ )
-      cam_models[k].readFromFile(model_filename[k]);
+      cam_models[k].readFromFile(camera_filename[k]);
     calib.setCamModels(cam_models);
   }
   
