@@ -204,4 +204,8 @@ template < typename _T > inline bool operator == ( const Interval< _T >& i1, con
   return i1.start == i2.start && i1.end == i2.end;
 }
 
+typedef Interval<int> Interval_i;
+typedef Interval<float> Interval_f;
+typedef Interval<double> Interval_d;
+
 }
