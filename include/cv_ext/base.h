@@ -182,18 +182,20 @@ public:
   Interval(int start, int end): start(start), end(end){};
   _T size() const { return end - start; };
   /** @brief This method returns true if the object defines an empty, zero size interval */
-  bool empty() const { return start == end; };
+  inline bool empty() const { return start == end; };
   /** @brief This method returns true if the object defines an interval that includes the whole domain fo the type _T */
-  bool full() const 
+  inline bool full() const 
   { 
     return start == std::numeric_limits< _T >::lowest() && end == std::numeric_limits< _T >::max();
   };
   /** @brief This method sets an interval to define the whole domain fo type _T */
-  void setFull()
+  inline void setFull()
   { 
-    start == std::numeric_limits< _T >::lowest();
-    end == std::numeric_limits< _T >::max();
+    start = std::numeric_limits< _T >::lowest();
+    end = std::numeric_limits< _T >::max();
   };
+  
+  inline bool within( _T val ){ return val >= start && val <= end; };
   
   _T start = _T(0), end = _T(0);
 };
@@ -204,8 +206,8 @@ template < typename _T > inline bool operator == ( const Interval< _T >& i1, con
   return i1.start == i2.start && i1.end == i2.end;
 }
 
-typedef Interval<int> Interval_i;
-typedef Interval<float> Interval_f;
-typedef Interval<double> Interval_d;
+typedef Interval<int> IntervalI;
+typedef Interval<float> IntervalF;
+typedef Interval<double> IntervalD;
 
 }
