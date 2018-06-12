@@ -93,6 +93,53 @@ template < typename _TPoint3D >
                                      vector_Quaterniond &quat_rotations, 
                                      double ang0, double ang1, double ang_step,
                                      CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
+
+
+/**
+  * @brief Construct a spherical point cloud with points uniformly distributed in the 
+  *        whole surface.
+  * 
+  * @tparam _TPoint3D A 3D point type (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
+  * 
+  * @param[out] sphere_points Output 3D cloud
+  * @param[in] n_iter Num splitting iterations, if n_iter is 0, a basic, 12 vertices icosphere is returned
+  * @param[in] radius Sphere radius
+  * 
+  * @return The the actual angle step (in radians) between points of the resulting icosphere 
+  * 
+  * The sphere ("icosphere") is constructed starting from a an icosahedron 
+  * (i.e., a polyhedron with 20 triangular faces, 30 edges and 12 vertices, see:
+  *  http://en.wikipedia.org/wiki/Icosahedron ) by recursively splitting each triangle 
+  * into 4 smaller triangles for n_iter iterations.
+  */
+template < typename _TPoint3D > 
+  void createIcosphere( std::vector<_TPoint3D> &sphere_points, int n_iter, double radius = 1.0 );
+
+/**
+  * @brief Construct a spherical point cloud with points uniformly distributed in the 
+  *        whole surface.
+  * 
+  * @tparam _TPoint3D A 3D point type (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
+  * 
+  * @param[out] sphere_points Output 3D cloud
+  * @param[in] n_iter Num splitting iterations, if n_iter is 0, a basic, 12 vertices icosphere is returned
+  * @param[out] iter_num_pts Vector of n_iter + 1 elements that provides, for each splitting iteration, 
+  *                          the number of added points
+  * @param[out] iter_ang_steps Vector of n_iter + 1 elements that provides, for each splitting iteration, 
+  *                            the angle step between neighbours points for such iteration
+  * @param[in] radius Sphere radius
+  * 
+  * @return The the actual angle step (in radians) between points of the resulting icosphere 
+  * 
+  * The sphere ("icosphere") is constructed starting from a an icosahedron 
+  * (i.e., a polyhedron with 20 triangular faces, 30 edges and 12 vertices, see:
+  *  http://en.wikipedia.org/wiki/Icosahedron ) by recursively splitting each triangle 
+  * into 4 smaller triangles for n_iter iterations.
+  */
+template < typename _TPoint3D > 
+  void createIcosphere( std::vector<_TPoint3D> &sphere_points, int n_iter, 
+                        std::vector<int> &iter_num_pts, std::vector<double> &iter_ang_steps,
+                        double radius = 1.0 );
   
 /**
   * @brief Construct a spherical point cloud with points uniformly distributed in the 
@@ -100,7 +147,7 @@ template < typename _TPoint3D >
   * 
   * @tparam _TPoint3D A 3D point type (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
   * 
-  * @param[out] points Output 3D cloud
+  * @param[out] sphere_points Output 3D cloud
   * @param[in] max_ang_step Max angle step (in radians) between points of the icosphere
   * @param[in] radius Sphere radius
   * 
@@ -108,12 +155,12 @@ template < typename _TPoint3D >
   * 
   * The sphere ("icosphere") is constructed starting from a an icosahedron 
   * (i.e., a polyhedron with 20 triangular faces, 30 edges and 12 vertices, see:
-  *  http://en.wikipedia.org/wiki/Icosahedron ) recursively splitting each triangle 
+  *  http://en.wikipedia.org/wiki/Icosahedron ) by recursively splitting each triangle 
   * into 4 smaller triangles. The number of splitting iterations is computed such as the 
   * the angle step between icosphere points is no greater than max_ang_step.
   */
 template < typename _TPoint3D > 
-  double createIcosphere( std::vector<_TPoint3D> &points, double max_ang_step, double radius = 1.0 );
+  double createIcosphereFromAngle( std::vector<_TPoint3D> &sphere_points, double max_ang_step, double radius = 1.0 );
   
 /**
   * @brief Construct the spherical polar caps point cloud with 
@@ -131,12 +178,12 @@ template < typename _TPoint3D >
   * 
   * @return The the actual angle step (in radians) between points of the provided polar cap/s
   * 
-  * See createIcosphere() for further details about the icosphere
+  * See createIcosphere() and createIcosphereFromAngle() for further details about the icosphere
   * \note If latitude_angle is 0, createIcospherePolarCap() provide a complete icosphere. If 
-  * latitude_angle is pi/2, createIcospherePolarCap() provides zero or just two points in the poles (or only
+  * latitude_angle is pi/2, createIcospherePolarCapFromAngle() provides zero or just two points in the poles (or only
   * one if only_north_cap is set to true), depending on the required max angle step.
   */
 template < typename _TPoint3D > 
-  double createIcospherePolarCap( std::vector<_TPoint3D> &cap_points, double max_ang_step, 
-                                  double latitude_angle, double radius = 1.0, bool only_north_cap = false );
+  double createIcospherePolarCapFromAngle( std::vector<_TPoint3D> &cap_points, double max_ang_step, 
+                                           double latitude_angle, double radius = 1.0, bool only_north_cap = false );
 }

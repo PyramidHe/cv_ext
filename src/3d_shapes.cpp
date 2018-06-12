@@ -196,11 +196,23 @@ template < typename _TPoint3D >
 static const int ICOSPHERE_NUM_VERTEXS = 12;
 static const int ICOSPHERE_NUM_FACES = 20;
 
+/* icosphereAngStep() provides the actual angle step of an icosphere obtained by applying 
+ * n_iter iterations.
+*/ 
+double icosphereAngStep( const int n_iter )
+{
+  
+  double ang_step = 2.0*M_PI/5.0;
+  for( int iter = 1; iter <= n_iter; iter++ )
+    ang_step /= 2.0;
+  return ang_step;
+}
+
 /* icosphereNumIterations() provides the number of iterations (output parameter n_iter) required
  * to obtain an icosphere with angle step between points no greater than max_ang_step. 
  * This function provide also the actual angle step of the resulting icosphere (output parameter ang_step).
 */ 
-void icosphereNumIterations( double max_ang_step, int &n_iter, double &ang_step )
+void icosphereNumIterations( const double max_ang_step, int &n_iter, double &ang_step )
 {
   n_iter = 0;
   ang_step = 2.0*M_PI/5.0;
@@ -330,15 +342,12 @@ template < typename _TPoint3D >
 
 
 template < typename _TPoint3D > 
-  double cv_ext::createIcosphere( std::vector< _TPoint3D > &sphere_points, 
-                                double max_ang_step, double radius )
+  void cv_ext::createIcosphere( std::vector<_TPoint3D> &sphere_points, int n_iter, 
+                                std::vector<int> &iter_num_pts, std::vector<double> &iter_ang_steps,
+                                double radius )
 {
-  if( max_ang_step <= 0 || radius <= 0 )
-    throw std::invalid_argument("max_ang_step and radius should be > 0");
-  
-  int n_iter;
-  double ang_step;
-  icosphereNumIterations( max_ang_step, n_iter, ang_step );
+  iter_num_pts.clear();
+  iter_ang_steps.clear();
   
   double tau = ( 1.0 + std::sqrt ( 5.0 ) ) /2.0;
 
@@ -396,12 +405,20 @@ template < typename _TPoint3D >
   triangles[18] = IcosphereTriangle( 8, 6, 7 );
   triangles[19] = IcosphereTriangle( 9, 8, 1 );
 
+  double ang_step = 2.0*M_PI/5.0;
+  iter_num_pts.push_back(ICOSPHERE_NUM_VERTEXS);
+  iter_ang_steps.push_back(ang_step);
+  
   for ( int ref_i=1; ref_i <= n_iter; ref_i++ )
   {
     std::vector< IcosphereTriangle > &src_triangles = triangles_buf[!(ref_i%2)],
                                      &dst_triangles = triangles_buf[ref_i%2];
    
     icosphereRefinement< _TPoint3D >( src_triangles, dst_triangles, sphere_points );
+    
+    ang_step /= 2;
+    iter_num_pts.push_back(sphere_points.size() - iter_num_pts.back());
+    iter_ang_steps.push_back(ang_step);    
   }
   
   if( radius != 1.0)
@@ -412,16 +429,39 @@ template < typename _TPoint3D >
       sphere_points[i].y *= radius;
       sphere_points[i].z *= radius;
     }
-  }
+  }  
+}
+
+template < typename _TPoint3D > 
+  void cv_ext::createIcosphere( std::vector<_TPoint3D> &sphere_points, int n_iter, double radius )
+{
+  std::vector<int> iter_num_pts;
+  std::vector<double> iter_ang_steps;
+  
+  createIcosphere( sphere_points, n_iter, iter_num_pts, iter_ang_steps, radius );
+}
+
+template < typename _TPoint3D > 
+  double cv_ext::createIcosphereFromAngle( std::vector< _TPoint3D > &sphere_points, 
+                                  double max_ang_step, double radius )
+{
+  if( max_ang_step <= 0 || radius <= 0 )
+    throw std::invalid_argument("max_ang_step and radius should be > 0");
+  
+  int n_iter;
+  double ang_step;
+  icosphereNumIterations( max_ang_step, n_iter, ang_step );
+  createIcosphere( sphere_points, n_iter, radius );
+
   return ang_step;
 }
 
 template < typename _TPoint3D > 
-  double cv_ext::createIcospherePolarCap( std::vector<_TPoint3D> &cap_points, double max_ang_step, 
+  double cv_ext::createIcospherePolarCapFromAngle( std::vector<_TPoint3D> &cap_points, double max_ang_step, 
                                         double latitude_angle, double radius, bool only_north_cap )
 {
   std::vector<_TPoint3D> sphere_points;
-  double ang_step = createIcosphere( sphere_points, max_ang_step, radius );
+  double ang_step = createIcosphereFromAngle( sphere_points, max_ang_step, radius );
   if( latitude_angle < 0 )
     latitude_angle = 0;
   else if( latitude_angle >= M_PI/2 )
@@ -458,12 +498,18 @@ template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, \
                                                     double ang0, double ang1, double ang_step, \
                                                     cv_ext::CoordinateAxis rot_axis );
 #define CV_EXT_INSTANTIATE_createIcosphere(_T) \
-template double cv_ext::createIcosphere( std::vector<_T> &sphere_points, double max_ang_step, double radius );
-#define CV_EXT_INSTANTIATE_createIcospherePolarCap(_T) \
-template double cv_ext::createIcospherePolarCap( std::vector<_T> &cap_points, double max_ang_step, \
+template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int n_iter, double radius ); \
+template void cv_ext::createIcosphere( std::vector<_T> &sphere_points, int n_iter, \
+                                       std::vector<int> &iter_num_pts, std::vector<double> &iter_ang_steps, \
+                                       double radius );
+#define CV_EXT_INSTANTIATE_createIcosphereFromAngle(_T) \
+template double cv_ext::createIcosphereFromAngle( std::vector<_T> &sphere_points, double max_ang_step, double radius );
+#define CV_EXT_INSTANTIATE_createIcospherePolarCapFromAngle(_T) \
+template double cv_ext::createIcospherePolarCapFromAngle( std::vector<_T> &cap_points, double max_ang_step, \
                                                  double latitude_angle, double radius, bool only_north_cap );
 
 CV_EXT_INSTANTIATE( sampleRotationsAroundVector, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( sampleRotationsAroundVectors, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( createIcosphere, CV_EXT_3D_POINT_TYPES )
-CV_EXT_INSTANTIATE( createIcospherePolarCap, CV_EXT_3D_POINT_TYPES )
+CV_EXT_INSTANTIATE( createIcosphereFromAngle, CV_EXT_3D_POINT_TYPES )
+CV_EXT_INSTANTIATE( createIcospherePolarCapFromAngle, CV_EXT_3D_POINT_TYPES )
