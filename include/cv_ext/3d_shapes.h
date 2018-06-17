@@ -6,6 +6,25 @@
 
 namespace cv_ext
 {
+ 
+/**
+  * @brief Align the selected rot_axis with the input vector vec and provide a
+  *        quaternion that represents a rotation around this axis.
+  *
+  * @tparam _TPoint3D A 3D point type (compliant types defined in CV_EXT_3D_POINT_TYPES, see cv_ext/types.h)
+  * 
+  * @param[in] vec Input 3D point, i.e. the (direction) vector
+  * @param[out] quat_rotation The quaternion representig the computed rotation
+  * @param[in] ang The angle in radians used in the rotation around the selected axis
+  * @param[in] rot_axis The coordindate axis to be aligned with the input vector
+  * 
+  * This function first compute the rotation to align the selected axis (rot_axis) with the 
+  * input vector vec, then rotate around the selected axis.
+  */
+template < typename _TPoint3D > 
+  void rotationAroundVector( _TPoint3D &vec, Eigen::Quaterniond &quat_rotation, double ang, 
+                              CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
+  
 /**
   * @brief Align the selected rot_axis with the input vector vec and provide a set of 
   *        num_rotations quaternions that represents uniformly distributed rotations around this axis.
@@ -55,8 +74,8 @@ template < typename _TPoint3D >
   * 
   * @param[in] vec Input 3D point, i.e. the (direction) vector
   * @param[out] quat_rotations The set of quaternions representig the sampled rotations
-  * @param[in] ang0 Start angle: the angle from which rotations around the selected axis begin
-  * @param[in] ang1 End angle: the last angle of the rotations around the selected axis
+  * @param[in] ang0 Start angle: the angle in radians from which rotations around the selected axis begin
+  * @param[in] ang1 End angle: the last angle in radians of the rotations around the selected axis
   * @param[in] ang_step Angle step between rotations
   * @param[in] rot_axis The coordindate axis to be aligned with the input vector
   * 
@@ -79,8 +98,8 @@ template < typename _TPoint3D >
   * 
   * @param[in] vecs Input 3D points, i.e. the (direction) vectors
   * @param[out] quat_rotations The set of quaternions representig the sampled rotations
-  * @param[in] ang0 Start angle: the angle from which rotations around the selected axis begin
-  * @param[in] ang1 End angle: the last angle of the rotations around the selected axis
+  * @param[in] ang0 Start angle: the angle in radians from which rotations around the selected axis begin
+  * @param[in] ang1 End angle: the last angle in radians of the rotations around the selected axis
   * @param[in] ang_step Angle step between rotations
   * @param[in] rot_axis The coordindate axis to be aligned with the input vectors
   * 

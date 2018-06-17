@@ -179,7 +179,7 @@ template < typename _T > class Interval
 public:
   
   Interval(){};
-  Interval(int start, int end): start(start), end(end){};
+  Interval( _T start, _T end): start(start), end(end){};
   _T size() const { return end - start; };
   /** @brief This method returns true if the object defines an empty, zero size interval */
   inline bool empty() const { return start == end; };
@@ -205,6 +205,12 @@ template < typename _T > inline bool operator == ( const Interval< _T >& i1, con
 {
   return i1.start == i2.start && i1.end == i2.end;
 }
+
+template < typename _T > inline std::ostream& operator<<( std::ostream& os, const Interval< _T > in )  
+{
+  os <<"[ " << in.start << ", " << in.end << " ]";
+  return os;  
+}  
 
 typedef Interval<int> IntervalI;
 typedef Interval<float> IntervalF;

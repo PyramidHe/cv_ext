@@ -1,6 +1,6 @@
 #include <cmath>
 #include <iostream>
-#include <stdexcept>
+  #include <stdexcept>
 #include <boost/concept_check.hpp>
 #include <opencv2/opencv.hpp>
 
@@ -150,6 +150,15 @@ template < typename _TPoint3D >
   }
 }
 
+template < typename _TPoint3D > 
+  void cv_ext::rotationAroundVector( _TPoint3D &vec, Eigen::Quaterniond &quat_rotation, double ang, 
+                                     CoordinateAxis rot_axis )
+{
+  cv_ext::vector_Quaterniond quat_rotations;
+  sampleRotations( vec, quat_rotations, ang, ang, 0, rot_axis );
+  quat_rotation = quat_rotations[0];
+}
+  
 
 template < typename _TPoint3D > 
   void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, 
@@ -414,11 +423,11 @@ template < typename _TPoint3D >
     std::vector< IcosphereTriangle > &src_triangles = triangles_buf[!(ref_i%2)],
                                      &dst_triangles = triangles_buf[ref_i%2];
    
+    int prev_points_size = sphere_points.size();
     icosphereRefinement< _TPoint3D >( src_triangles, dst_triangles, sphere_points );
     
-    ang_step /= 2;
-    iter_num_pts.push_back(sphere_points.size() - iter_num_pts.back());
-    iter_ang_steps.push_back(ang_step);    
+    iter_num_pts.push_back(sphere_points.size() - prev_points_size);
+    iter_ang_steps.push_back(ang_step /= 2);    
   }
   
   if( radius != 1.0)
@@ -483,6 +492,10 @@ template < typename _TPoint3D >
   return ang_step;
 }
 
+  
+#define CV_EXT_INSTANTIATE_rotationAroundVector(_T) \
+template void cv_ext::rotationAroundVector ( _T &vec, Eigen::Quaterniond &quat_rotation, \
+                                             double ang, cv_ext::CoordinateAxis rot_axis );
 #define CV_EXT_INSTANTIATE_sampleRotationsAroundVector(_T) \
 template void cv_ext::sampleRotationsAroundVector( _T &vec, cv_ext::vector_Quaterniond &quat_rotations, \
                                                    int num_rotations, cv_ext::CoordinateAxis rot_axis ); \
@@ -508,6 +521,7 @@ template double cv_ext::createIcosphereFromAngle( std::vector<_T> &sphere_points
 template double cv_ext::createIcospherePolarCapFromAngle( std::vector<_T> &cap_points, double max_ang_step, \
                                                  double latitude_angle, double radius, bool only_north_cap );
 
+CV_EXT_INSTANTIATE( rotationAroundVector, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( sampleRotationsAroundVector, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( sampleRotationsAroundVectors, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( createIcosphere, CV_EXT_3D_POINT_TYPES )
