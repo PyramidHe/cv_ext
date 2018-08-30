@@ -55,7 +55,7 @@ public:
    * @param[out] map A 4x4 disparity-to-depth mapping matrix
    * 
    * @note This method should be called after setting the stereo camera parameters with setCameraParameters()
-   *       otherwise it an empty matrix will be returned.
+   *       otherwise an empty matrix will be returned.
    */
   void getDisp2DepthMap( cv::Mat &map ){ map = disp2depth_mat_; };
   
@@ -66,7 +66,7 @@ public:
    * This map considers is computed considering the inverse transformation between the two cameras. 
    * (E.g., right to left in place to left to right)
    * @note This method should be called after setting the stereo camera parameters with setCameraParameters()
-   *       otherwise it an empty matrix will be returned.
+   *       otherwise an empty matrix will be returned.
    */
   void getInvDisp2DepthMap( cv::Mat &map ){ map = inv_disp2depth_mat_; };
   
@@ -99,6 +99,15 @@ public:
    */
   void getCamModels( PinholeCameraModel cam_models[2] );
   
+  /** @brief Provide the size of the output rectified image.
+   * 
+   * The rectified image will be rescaled using the scale factor set with the setScalingParameter()
+   * method, this method will provide the resulting size.
+   * @note Call this method after update(), othervise it will provide a (-1, -1) size.
+   */
+  cv::Size getOutputImageSize(){ return out_image_size_; };
+
+  
   /** @brief Provide the (x,y) displacement between the two rectified cameras
    * 
    * @param[out] cam_shift X,Y displacement
@@ -110,7 +119,7 @@ public:
   
 private:
   
-  cv::Size image_size_ = cv::Size(-1,-1);
+  cv::Size image_size_ = cv::Size(-1,-1), out_image_size_ = cv::Size(-1,-1);
   cv::Mat camera_matrices_[2], dist_coeffs_[2];
   cv::Mat r_mat_, t_vec_;  
   cv::Mat rect_map_[2][2];

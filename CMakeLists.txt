@@ -182,9 +182,9 @@ target_link_libraries( test_find_extrinsics
                        cv_ext)
 set_target_properties( test_find_extrinsics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
 
-add_executable(test_stereo_rectification examples/sample_rectify.cpp)
-target_link_libraries( test_stereo_rectification
+add_executable(stereo_rectify examples/stereo_rectify.cpp examples/apps_utils.cpp )
+target_link_libraries( stereo_rectify
                        cv_ext)
-set_target_properties( test_stereo_rectification PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
+set_target_properties( stereo_rectify PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin )
 
 endif( BUILD_CV_EXT_EXAMPLES )

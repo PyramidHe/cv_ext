@@ -35,7 +35,7 @@ int main(int argc, char **argv)
   ( "calibration_filename,c", po::value<string > ( &calibration_filename )->required(),
     "Output calibration basic filename" )
   ( "scale_factor,s", po::value<float> ( &scale_factor),
-    "Optional scale factor used to scale the output images" )
+    "Optional scale factor used to scale the output images [Default: 1.0]" )
   ( "show_undistorted,u", "Show undistorted images" );
 
   po::variables_map vm;

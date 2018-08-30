@@ -41,7 +41,7 @@ int main(int argc, char **argv)
   ( "output_filename,o", po::value<string > ( &output_filename )->required(),
     "Output stereo extrinsics parameters basic filename" )
   ( "scale_factor,s", po::value<float> ( &scale_factor),
-     "Optional scale factor used to scale the output images"  )
+     "Optional scale factor used to scale the output images [Default: 1.0]"  )
   ( "show_rectified,r", "Show rectified pairs" );
 
   po::variables_map vm;
