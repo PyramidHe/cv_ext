@@ -112,19 +112,22 @@ public:
    *         see setPyramidNumLevels() */
   int pyramidNumLevels() { return pyr_num_levels_; };
 
- /** @brief Provide the size of the images used for calibration
+  /** @brief Provide the size of the images used for calibration
   * 
   * A (-1,-1) size is returnend if no images have been added
   */  
   cv::Size imagesSize(){ return image_size_; }
   
- /** @brief Provide the OpenCV image type of the images used for calibration
+  /** @brief Provide the OpenCV image type of the images used for calibration
   * 
   * See cv::Mat::type()
   * A -1 type is returnend if no images have been added
   */  
   int imagesType(){ return image_type_; }
-  
+
+  /** @brief Release the cached images for next data reloading **/
+  void releaseCache() { clearDiskCache(); }
+
   /** @brief Pure virtual method that should be overridden in derived classes
    * 
    * @return Some metric about the calibration
@@ -287,12 +290,13 @@ public:
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    */
   void getUndistortedImage( int i, cv::Mat &und_img, float scale_factor = 1.0f );
-  
-  // TODO Move this method away??
-  void computeAverageExtrinsicParameters( cv::Mat &r_vec, cv::Mat &t_vec );
 
-  // TODO void clear();
-  
+  /** Clear all the loaded images and the chache **/
+  void clear();
+
+  void computeAverageExtrinsicParameters( cv::Mat &r_vec, cv::Mat &t_vec );
+  // TODO Move this method away??
+
 private:
   
   int num_images_ = 0, num_active_images_ = 0;
@@ -459,6 +463,10 @@ public:
    * otherwise two empty images will be returned.
    */  
   void rectifyImagePair( int i, cv::Mat rect_imgs[2], float scale_factor = 1.0f );
+
+  // TODO To be checked
+  /** Clear all the loaded images and the chache **/
+  void clear();
   
 private:
   
