@@ -113,26 +113,31 @@ public:
   int pyramidNumLevels() { return pyr_num_levels_; };
 
   /** @brief Provide the size of the images used for calibration
-  * 
-  * A (-1,-1) size is returnend if no images have been added
-  */  
+   * 
+   * A (-1,-1) size is returnend if no images have been added
+   */  
   cv::Size imagesSize(){ return image_size_; }
   
   /** @brief Provide the OpenCV image type of the images used for calibration
-  * 
-  * See cv::Mat::type()
-  * A -1 type is returnend if no images have been added
-  */  
+   * 
+   * See cv::Mat::type()
+   * A -1 type is returnend if no images have been added
+   */  
   int imagesType(){ return image_type_; }
 
-  /** @brief Release the cached images for next data reloading **/
-  void releaseCache() { clearDiskCache(); }
-
   /** @brief Pure virtual method that should be overridden in derived classes
+   * 
+   * It should run the calibration given the loadaed/selected images.
    * 
    * @return Some metric about the calibration
    */
   virtual double calibrate() = 0;
+  
+  /** @brief Pure virtual method that should be overridden in derived classes.
+   *
+   *  It should clear all the loaded images and the chache 
+   **/
+  virtual void clear() = 0;
   
 protected:
   
@@ -283,7 +288,7 @@ public:
    */  
   void getCornersDistribution( float kernel_stdev, cv::Mat &corner_dist, float scale_factor = 1.0f );
   
-  /** Provide a possibly scaled image, undistorted using the current calibration parameters
+  /** @brief Provide a possibly scaled image, undistorted using the current calibration parameters
    * 
    * @param[in] i Index of the image, from 0 to numImages() - 1
    * @param[out] und_img Output undistorted image
@@ -291,7 +296,7 @@ public:
    */
   void getUndistortedImage( int i, cv::Mat &und_img, float scale_factor = 1.0f );
 
-  /** Clear all the loaded images and the chache **/
+  /** @brief Clear all the loaded images and the chache **/
   void clear();
 
   void computeAverageExtrinsicParameters( cv::Mat &r_vec, cv::Mat &t_vec );
@@ -464,8 +469,7 @@ public:
    */  
   void rectifyImagePair( int i, cv::Mat rect_imgs[2], float scale_factor = 1.0f );
 
-  // TODO To be checked
-  /** Clear all the loaded images and the chache **/
+  /** @brief Clear all the loaded images and the chache **/
   void clear();
   
 private:

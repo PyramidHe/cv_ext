@@ -494,14 +494,18 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
-void CameraCalibration::clear() {
+void CameraCalibration::clear() 
+{
   clearDiskCache();
+
+  num_images_ = num_active_images_ = 0;  
+  
+  camera_matrix_ = cv::Mat();
+  dist_coeffs_ = cv::Mat();
+  
   images_points_.clear();
   images_masks_.clear();
   per_view_errors_.clear();
-
-  num_images_ = 0;
-  num_active_images_ = 0;
 }
 
 StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, std::string cache_folder ) :
@@ -823,19 +827,27 @@ void StereoCameraCalibration::rectifyImagePair ( int i, Mat rect_imgs[2], float 
   }
 }
 
-void StereoCameraCalibration::clear() {
+void StereoCameraCalibration::clear()
+{
   clearDiskCache();
-  for(int i=0; i<images_points_[0].size(); ++i)
-    images_points_[0][i].clear();
-  for(int i=0; i<images_points_[1].size(); ++i)
-    images_points_[1][i].clear();
-  images_points_[0].clear();
-  images_points_[1].clear();
+
+  num_pairs_ = num_active_pairs_ = 0;
+  force_same_focal_lenght_ = false;
+  
+  for( int k = 0; k < 2; k++ )
+  {
+    images_points_[k].clear();
+    camera_matrices_[k] = cv::Mat();
+    dist_coeffs_[k] = cv::Mat();
+  }
+  
+  r_mat_ = cv::Mat();
+  t_vec_ = cv::Mat();
+
   pairs_masks_.clear();
   per_view_errors_.clear();
 
-  num_pairs_ = 0;
-  num_active_pairs_ = 0;
+  stereo_rect_ = cv_ext::StereoRectification();
 }
 
 void cv_ext::readExtrinsicsFromFile ( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
