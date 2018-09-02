@@ -32,16 +32,14 @@ set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -DOPENCV_TRAITS_ENABLE_DEPRECATED")
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
   message(STATUS "Compiling for x86 / x86_64 architectures")
-  
-  if(USE_SSE)
-      add_definitions(-DCV_EXT_USE_SSE )
-      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -msse3")
-  endif(USE_SSE)
     
   if(USE_AVX)
       add_definitions(-DCV_EXT_USE_AVX )
       set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -mavx2 -mfma -march=core-avx2")
-  endif(USE_AVX)
+  elseif(USE_SSE)
+      add_definitions(-DCV_EXT_USE_SSE )
+      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -msse3")
+  endif()
   
   set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
   
