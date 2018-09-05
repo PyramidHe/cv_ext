@@ -327,8 +327,8 @@ template< typename _T > inline
   v_vec[2].x = x + width; v_vec[2].y = y + height; v_vec[2].z = z;
   v_vec[3].x = x; v_vec[3].y = y + height; v_vec[3].z = z;
   v_vec[4].x = x; v_vec[4].y = y; v_vec[4].z = z + depth;
-  v_vec[5].x = x + height; v_vec[5].y = y; v_vec[5].z = z + depth;
-  v_vec[6].x = x + height; v_vec[6].y = y + height; v_vec[6].z = z + depth;
+  v_vec[5].x = x + width; v_vec[5].y = y; v_vec[5].z = z + depth;
+  v_vec[6].x = x + width; v_vec[6].y = y + height; v_vec[6].z = z + depth;
   v_vec[7].x = x; v_vec[7].y = y + height; v_vec[7].z = z + depth;
 }
 
