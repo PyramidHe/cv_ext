@@ -215,7 +215,7 @@ public:
    * (x,y,z), (x + width,y,z), (x + width,y + height,z), (x,y + height,z), 
    * (x,y,z + depth), (x + width,y,z + depth), (x + width,y + height,z + depth), (x,y + height,z + depth) 
    */
-  void vertices( std::vector< cv::Point3_<_T> > v_vec ) const;
+  void vertices( std::vector< cv::Point3_<_T> > &v_vec ) const;
   
 
   _T x = 0, y = 0, z = 0, width = 0, height = 0, depth = 0;
@@ -226,7 +226,12 @@ typedef Box3<int> Box3i;
 typedef Box3<float> Box3f;
 typedef Box3<double> Box3d;
 
-
+template < typename _T > inline std::ostream& operator<<( std::ostream& os, const Box3< _T > b )
+{
+  os <<"Origin: [ " << b.x << ", " << b.y << ", " << b.z << " ] Size: [ " 
+     << b.width << ", " << b.height << ", " << b.depth << " ]";
+  return os;  
+}  
 
 
 
@@ -319,7 +324,7 @@ template< typename _T > inline
 }
 
 template< typename _T > inline
-  void Box3<_T>::vertices( std::vector< cv::Point3_<_T> > v_vec ) const
+  void Box3<_T>::vertices( std::vector< cv::Point3_<_T> > &v_vec ) const
 {
   v_vec.resize(8);
   v_vec[0].x = x;           v_vec[0].y = y;            v_vec[0].z = z;
