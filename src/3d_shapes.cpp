@@ -39,7 +39,7 @@ static inline Eigen::Matrix3d computeZRot( double theta_z )
 }
 
 template < typename _TPoint3D > 
-  static void sampleRotations( _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
+  static void sampleRotations( const _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
                                double from_ang, double to_ang, double ang_step, 
                                cv_ext::CoordinateAxis rot_axis )
 {  
@@ -66,10 +66,10 @@ template < typename _TPoint3D >
 
   // Compute the rotation to align the selected axis (axis_vec) with the input vector vec
   // Case 1: Input vector has same direction of axis_vec
-  if( (n_vec - axis_vec).norm() < std::numeric_limits< double>::epsilon() )
+  if( (n_vec - axis_vec).norm() <= std::numeric_limits< double>::epsilon() )
     init_rot = Eigen::Matrix3d::Identity();
   // Case 2: Input vector has opposite direction of axis_vec 
-  else if( (n_vec + axis_vec).norm() < std::numeric_limits< double>::epsilon() )
+  else if( (n_vec + axis_vec).norm() <= std::numeric_limits< double>::epsilon() )
   {
     switch( rot_axis )
     {
@@ -103,7 +103,7 @@ template < typename _TPoint3D >
     Eigen::Matrix3d rot_0, rot_1;
     rot_0 = Eigen::AngleAxisd(theta_0, r_vec);
     rot_1 = Eigen::AngleAxisd(M_PI - theta_0, r_vec);
-    if( (rot_0*axis_vec - n_vec).norm() < (rot_1*axis_vec - n_vec).norm() )
+    if( (rot_0*axis_vec - n_vec).norm()< (rot_1*axis_vec - n_vec).norm() )
       init_rot = rot_0;
     else
       init_rot = rot_1;
@@ -135,7 +135,7 @@ template < typename _TPoint3D >
 }
 
 template < typename _TPoint3D > 
-  static void sampleRotations( _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
+  static void sampleRotations( const _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
                                int num_rotations, cv_ext::CoordinateAxis rot_axis )
 {
   if( num_rotations < 1 )
@@ -151,8 +151,8 @@ template < typename _TPoint3D >
 }
 
 template < typename _TPoint3D > 
-  void cv_ext::rotationAroundVector( _TPoint3D &vec, Eigen::Quaterniond &quat_rotation, double ang, 
-                                     CoordinateAxis rot_axis )
+  void cv_ext::rotationAroundVector( const _TPoint3D& vec, Eigen::Quaterniond& quat_rotation, double ang, 
+                                     cv_ext::CoordinateAxis rot_axis )
 {
   cv_ext::vector_Quaterniond quat_rotations;
   sampleRotations( vec, quat_rotations, ang, ang, 0, rot_axis );
@@ -161,16 +161,15 @@ template < typename _TPoint3D >
   
 
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, 
-                                            cv_ext::vector_Quaterniond &quat_rotations, 
-                                            int num_rotations, CoordinateAxis rot_axis )
+  void cv_ext::sampleRotationsAroundVector( const _TPoint3D& vec, cv_ext::vector_Quaterniond& quat_rotations, 
+                                            int num_rotations, cv_ext::CoordinateAxis rot_axis )
 {
   quat_rotations.clear();
   sampleRotations( vec, quat_rotations, num_rotations, rot_axis );
 }
 
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVectors( std::vector< _TPoint3D> &vecs, cv_ext::vector_Quaterniond &quat_rotations, 
+  void cv_ext::sampleRotationsAroundVectors( const std::vector< _TPoint3D> &vecs, cv_ext::vector_Quaterniond &quat_rotations, 
                                              int num_rotations, CoordinateAxis rot_axis )
 {
   quat_rotations.clear();
@@ -179,7 +178,7 @@ template < typename _TPoint3D >
 }
 
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVector( _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
+  void cv_ext::sampleRotationsAroundVector( const _TPoint3D &vec, cv_ext::vector_Quaterniond &quat_rotations, 
                                             double ang0, double ang1, double ang_step,
                                             cv_ext::CoordinateAxis rot_axis )
 {
@@ -189,10 +188,8 @@ template < typename _TPoint3D >
 
     
 template < typename _TPoint3D > 
-  void cv_ext::sampleRotationsAroundVectors( std::vector< _TPoint3D > &vecs, 
-                                             cv_ext::vector_Quaterniond &quat_rotations, 
-                                             double ang0, double ang1, double ang_step,
-                                     cv_ext::CoordinateAxis rot_axis )
+  void cv_ext::sampleRotationsAroundVectors( const std::vector< _TPoint3D >& vecs, cv_ext::vector_Quaterniond& quat_rotations, 
+                                             double ang0, double ang1, double ang_step, cv_ext::CoordinateAxis rot_axis )
 {
   quat_rotations.clear();
   for( int i = 0; i < int(vecs.size()); i++ )
@@ -494,19 +491,19 @@ template < typename _TPoint3D >
 
   
 #define CV_EXT_INSTANTIATE_rotationAroundVector(_T) \
-template void cv_ext::rotationAroundVector ( _T &vec, Eigen::Quaterniond &quat_rotation, \
+template void cv_ext::rotationAroundVector ( const _T &vec, Eigen::Quaterniond &quat_rotation, \
                                              double ang, cv_ext::CoordinateAxis rot_axis );
 #define CV_EXT_INSTANTIATE_sampleRotationsAroundVector(_T) \
-template void cv_ext::sampleRotationsAroundVector( _T &vec, cv_ext::vector_Quaterniond &quat_rotations, \
+template void cv_ext::sampleRotationsAroundVector( const _T &vec, cv_ext::vector_Quaterniond &quat_rotations, \
                                                    int num_rotations, cv_ext::CoordinateAxis rot_axis ); \
-template void cv_ext::sampleRotationsAroundVector( _T &vec, cv_ext::vector_Quaterniond &quat_rotations, \
+template void cv_ext::sampleRotationsAroundVector( const _T &vec, cv_ext::vector_Quaterniond &quat_rotations, \
                                                    double ang0, double ang1, double ang_step, \
                                                    cv_ext::CoordinateAxis rot_axis );
 #define CV_EXT_INSTANTIATE_sampleRotationsAroundVectors(_T) \
-template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, \
+template void cv_ext::sampleRotationsAroundVectors( const std::vector< _T> &vecs, \
                                                     cv_ext::vector_Quaterniond &quat_rotations, \
                                                     int num_rotations, cv_ext::CoordinateAxis rot_axis ); \
-template void cv_ext::sampleRotationsAroundVectors( std::vector< _T> &vecs, \
+template void cv_ext::sampleRotationsAroundVectors( const std::vector< _T> &vecs, \
                                                     cv_ext::vector_Quaterniond &quat_rotations, \
                                                     double ang0, double ang1, double ang_step, \
                                                     cv_ext::CoordinateAxis rot_axis );

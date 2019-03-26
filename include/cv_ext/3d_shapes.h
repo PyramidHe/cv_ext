@@ -22,7 +22,7 @@ namespace cv_ext
   * input vector vec, then rotate around the selected axis.
   */
 template < typename _TPoint3D > 
-  void rotationAroundVector( _TPoint3D &vec, Eigen::Quaterniond &quat_rotation, double ang, 
+  void rotationAroundVector( const _TPoint3D &vec, Eigen::Quaterniond &quat_rotation, double ang, 
                               CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
   
 /**
@@ -41,7 +41,7 @@ template < typename _TPoint3D >
   * num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVector( _TPoint3D &vec, vector_Quaterniond &quat_rotations, 
+  void sampleRotationsAroundVector( const _TPoint3D &vec, vector_Quaterniond &quat_rotations, 
                                     int num_rotations, CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
   
 
@@ -61,7 +61,7 @@ template < typename _TPoint3D >
   * num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVectors( std::vector< _TPoint3D > &vecs, 
+  void sampleRotationsAroundVectors( const std::vector< _TPoint3D > &vecs, 
                                      vector_Quaterniond &quat_rotations, 
                                      int num_rotations, CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
 
@@ -84,7 +84,7 @@ template < typename _TPoint3D >
   * num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVector( _TPoint3D &vec, vector_Quaterniond &quat_rotations, 
+  void sampleRotationsAroundVector( const _TPoint3D &vec, vector_Quaterniond &quat_rotations, 
                                     double ang0, double ang1, double ang_step,
                                     CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
   
@@ -108,7 +108,7 @@ template < typename _TPoint3D >
   * num_rotations rotations.
   */
 template < typename _TPoint3D > 
-  void sampleRotationsAroundVectors( std::vector< _TPoint3D > &vecs, 
+  void sampleRotationsAroundVectors( const std::vector< _TPoint3D > &vecs, 
                                      vector_Quaterniond &quat_rotations, 
                                      double ang0, double ang1, double ang_step,
                                      CoordinateAxis rot_axis = COORDINATE_Z_AXIS );
