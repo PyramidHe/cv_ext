@@ -1,8 +1,8 @@
+cmake_minimum_required(VERSION 3.0)
+
 project( cv_ext )
 
 message("Project ${PROJECT_NAME}")
-
-cmake_minimum_required(VERSION 3.0)
 
 add_subdirectory(doc)
 
@@ -10,6 +10,20 @@ set(VERSION_MAJOR   0   CACHE STRING "Project major version number.")
 set(VERSION_MINOR   1   CACHE STRING "Project minor version number.")
 set(VERSION_PATCH   0   CACHE STRING "Project patch version number.")
 mark_as_advanced(VERSION_MAJOR VERSION_MINOR VERSION_PATCH)
+
+find_package( OpenMP REQUIRED)
+find_package( OpenCV REQUIRED )
+find_package( Eigen3 REQUIRED )
+# if(NOT DEFINED EIGEN3_INCLUDE_DIR)
+#   find_path(EIGEN3_INCLUDE_DIR eigen3)
+# endif(NOT DEFINED EIGEN3_INCLUDE_DIR)
+find_package( PCL 1.6 REQUIRED )
+add_definitions(${PCL_DEFINITIONS})
+list(REMOVE_ITEM PCL_LIBRARIES "vtkproj4")
+find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
+find_package( Ceres REQUIRED)
+find_library( LIBUUID_LIBRARIES uuid)
+
 
 if(NOT CMAKE_BUILD_TYPE)
     message("Build type automatically set to 'Release'")
@@ -27,80 +41,75 @@ option(USE_SSE "Build with SSE3+ support" ON)
 option(USE_AVX "Build with AVX/AVX2 support" OFF)
 option(USE_NEON "Build with NEON support" OFF)
 
-find_package(OpenMP REQUIRED)
+aux_source_directory( src CV_EXT_SRC )
+add_library(${PROJECT_NAME} STATIC ${CV_EXT_SRC})
+
+target_compile_options(${PROJECT_NAME} PUBLIC -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11)
+target_compile_options(${PROJECT_NAME} PUBLIC "$<$<CONFIG:RELEASE>:-O3>")
+target_compile_options(${PROJECT_NAME} PUBLIC  ${OpenMP_CXX_FLAGS})
 
 # This is to be complinat with OpenCV >= 3.3.1
-set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -DOPENCV_TRAITS_ENABLE_DEPRECATED")
+target_compile_definitions(${PROJECT_NAME} PUBLIC OPENCV_TRAITS_ENABLE_DEPRECATED)
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
   message("Compiling for x86 / x86_64 architectures")
-    
+
+  target_compile_options(${PROJECT_NAME} PUBLIC -march=nocona)
+  
   if(USE_AVX)
-      add_definitions(-DCV_EXT_USE_AVX )
-      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -mavx2 -mfma -march=core-avx2")
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_AVX)
+    target_compile_options(${PROJECT_NAME} PUBLIC -mavx2 -mfma -march=core-avx2)
   elseif(USE_SSE)
-      add_definitions(-DCV_EXT_USE_SSE )
-      set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -msse3")
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_SSE)
+    target_compile_options(${PROJECT_NAME} PUBLIC -msse3)
   endif()
-  
-  set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
-  
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS}")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} ${EXTRA_CXX_FLAGS} -O3")
   
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
   message("Compiling for ARM v7 architectures")
+  message(WARNING "NOT YET TESTED!")
   
-  if(USE_NEON)
-      add_definitions(-DCV_EXT_USE_NEON )
-  endif(USE_NEON)
+  target_compile_options(${PROJECT_NAME} PUBLIC -mcpu=cortex-a53 -mfloat-abi=hard)
 
-  set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
-  
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -mcpu=cortex-a53 -mfloat-abi=hard -mfpu=neon-fp-armv8 -mneon-for-64bits -O3")
+  if(USE_NEON)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_NEON)
+    target_compile_options(${PROJECT_NAME} PUBLIC -mfpu=neon-fp-armv8 -mneon-for-64bits)
+  endif(USE_NEON)
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)")
   message("Compiling for aarch64 architectures")
+  message(WARNING "NOT YET TESTED!")
   
-  if(USE_NEON)
-      add_definitions(-DCV_EXT_USE_NEON )
-  endif(USE_NEON)
+  target_compile_options(${PROJECT_NAME} PUBLIC -ffast-math -flto -march=armv8-a+crypto -mcpu=cortex-a57+crypto)
 
-  set(EXTRA_CXX_FLAGS "${EXTRA_CXX_FLAGS} -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -march=nocona")
-  
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${OpenMP_CXX_FLAGS} -std=c++11")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${OpenMP_CXX_FLAGS} -std=c++11 -O3 -ffast-math -flto -march=armv8-a+crypto -mcpu=cortex-a57+crypto -O3")
+  if(USE_NEON)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_NEON)
+  endif(USE_NEON)
   
 else()
   message(WARNING "Unsupported architecture: using default compiler flags")
 endif ()
 
-find_package( OpenCV REQUIRED )
-find_package( Eigen3 REQUIRED )
-
-if(NOT DEFINED EIGEN3_INCLUDE_DIR)
-  find_path(EIGEN3_INCLUDE_DIR eigen3)
-endif(NOT DEFINED EIGEN3_INCLUDE_DIR)
-
-find_package(PCL 1.6 REQUIRED )
-add_definitions(${PCL_DEFINITIONS})
-list(REMOVE_ITEM PCL_LIBRARIES "vtkproj4")
-
-find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
-
-find_package(Ceres REQUIRED)
-
-find_library( LIBUUID_LIBRARIES uuid)
-
-link_directories(${OpenCV_LIB_DIR})
 
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
-
-add_subdirectory(src)
+target_link_libraries( ${PROJECT_NAME} PUBLIC
+                       ${Boost_LIBRARIES}
+                       ${OpenCV_LIBS}
+                       ${PCL_LIBRARIES}
+                       ${CERES_LIBRARIES}
+                       ${LIBUUID_LIBRARIES})
+                       
+target_include_directories( ${PROJECT_NAME} PUBLIC 
+        $<INSTALL_INTERFACE:include>    
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        ${PCL_INCLUDE_DIRS}
+        ${CERES_INCLUDE_DIRS}
+        ${OpenCV_INCLUDE_DIRS}
+        ${Boost_INCLUDE_DIRS}
+        ${EIGEN3_INCLUDE_DIR})
+set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
 
 if( BUILD_EXAMPLES )
 add_subdirectory(examples)
