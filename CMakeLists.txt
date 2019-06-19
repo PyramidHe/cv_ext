@@ -48,8 +48,6 @@ target_compile_options(${PROJECT_NAME} PUBLIC -Wall -Wpedantic -Wno-narrowing -W
 target_compile_options(${PROJECT_NAME} PUBLIC "$<$<CONFIG:RELEASE>:-O3>")
 target_compile_options(${PROJECT_NAME} PUBLIC  ${OpenMP_CXX_FLAGS})
 
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}")
-
 # This is to be complinat with OpenCV >= 3.3.1
 target_compile_definitions(${PROJECT_NAME} PUBLIC OPENCV_TRAITS_ENABLE_DEPRECATED)
 
