@@ -131,6 +131,7 @@ public:
     end = std::numeric_limits< _T >::max();
   };
   
+  /** @brief This method returns true if the value val is contained in the interval */
   inline bool within( _T val ){ return val >= start && val <= end; };
   
   _T start = _T(0), end = _T(0);
