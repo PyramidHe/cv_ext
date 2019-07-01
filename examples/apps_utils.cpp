@@ -43,7 +43,7 @@ bool readFileNames ( const string& input_file_name, vector< vector< string > >& 
   ifstream f ( input_file_name.c_str() );
   string s_line;
 
-  if ( !f )
+  if ( !f.is_open() )
   {
     cout<<"Error opening file"<<endl;
     return false;

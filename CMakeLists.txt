@@ -44,7 +44,7 @@ option(USE_NEON "Build with NEON support" OFF)
 aux_source_directory( src CV_EXT_SRC )
 add_library(${PROJECT_NAME} STATIC ${CV_EXT_SRC})
 
-target_compile_options(${PROJECT_NAME} PUBLIC -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11)
+target_compile_options(${PROJECT_NAME} PUBLIC -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -std=c++11 -fPIC)
 target_compile_options(${PROJECT_NAME} PUBLIC "$<$<CONFIG:RELEASE>:-O3>")
 target_compile_options(${PROJECT_NAME} PUBLIC  ${OpenMP_CXX_FLAGS})
 
@@ -95,6 +95,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
 target_link_libraries( ${PROJECT_NAME} PUBLIC
+                       ${OpenMP_CXX_LIBRARIES}
                        ${Boost_LIBRARIES}
                        ${OpenCV_LIBS}
                        ${PCL_LIBRARIES}
