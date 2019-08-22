@@ -15,7 +15,7 @@ using namespace boost::filesystem;
 bool readFileNames ( const string& input_file_name, vector< string >& names )
 {
   names.clear();
-  ifstream f ( input_file_name.c_str() );
+  std::ifstream f ( input_file_name.c_str() );
 
   if ( !f )
   {
@@ -40,7 +40,7 @@ bool readFileNames ( const string& input_file_name, vector< vector< string > >& 
 {
   names.clear();
 
-  ifstream f ( input_file_name.c_str() );
+  std::ifstream f ( input_file_name.c_str() );
   string s_line;
 
   if ( !f.is_open() )
