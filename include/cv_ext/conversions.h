@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <boost/concept_check.hpp>
 
+// TODO Deal with quaternion normalization
 namespace cv_ext
 {
   template <typename _T, int _ROWS, int _COLS> inline void openCv2Eigen( const cv::Mat_<_T> &cv_mat, 

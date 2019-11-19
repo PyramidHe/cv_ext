@@ -208,7 +208,7 @@ public:
   /** @brief Checks whether the box contains a point */
   bool contains(const cv::Point3_<_T>& pt) const;
   
-  /** @brief Provide the 8 box vertices
+  /** @brief Provides the 8 box vertices
    * 
    * @param[out] v_vec A vector that contains the 3D vertices
    * 
@@ -217,7 +217,16 @@ public:
    * (x,y,z + depth), (x + width,y,z + depth), (x + width,y + height,z + depth), (x,y + height,z + depth) 
    */
   void vertices( std::vector< cv::Point3_<_T> > &v_vec ) const;
-  
+
+  /** @brief Provides the 8 box vertices
+   *
+   * @returns A vector that contains the 3D vertices
+   *
+   * The vertices are returned with the following order:
+   * (x,y,z), (x + width,y,z), (x + width,y + height,z), (x,y + height,z),
+   * (x,y,z + depth), (x + width,y,z + depth), (x + width,y + height,z + depth), (x,y + height,z + depth)
+   */
+  std::vector< cv::Point3_<_T> > vertices() const;
 
   _T x = 0, y = 0, z = 0, width = 0, height = 0, depth = 0;
   
@@ -232,17 +241,18 @@ template < typename _T > inline std::ostream& operator<<( std::ostream& os, cons
   os <<"Origin: [ " << b.x << ", " << b.y << ", " << b.z << " ] Size: [ " 
      << b.width << ", " << b.height << ", " << b.depth << " ]";
   return os;  
-}  
+}
 
+template< typename _T > bool operator== (const Box3<_T> &lhs, const Box3<_T> &rhs)
+{
+  return lhs.x == rhs.x && lhs.y == rhs.y && lhs.z == rhs.z &&
+      lhs.width == rhs.width && lhs.height == rhs.height && lhs.depth == rhs.depth;
+}
 
-
-
-
-
-
-
-
-
+template< typename _T > bool operator!= (const Box3<_T> &lhs, const Box3<_T> &rhs)
+{
+  return !(lhs == rhs);
+}
 
 
 
@@ -337,5 +347,14 @@ template< typename _T > inline
   v_vec[6].x = x + width;   v_vec[6].y = y + height;   v_vec[6].z = z + depth;
   v_vec[7].x = x;           v_vec[7].y = y + height;   v_vec[7].z = z + depth;
 }
+
+template< typename _T > inline
+std::vector< cv::Point3_<_T> > Box3<_T>::vertices() const
+{
+  std::vector< cv::Point3_<_T> > v_vec;
+  vertices(v_vec);
+  return v_vec;
+}
+
 
 }
