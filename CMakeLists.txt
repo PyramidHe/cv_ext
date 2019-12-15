@@ -17,7 +17,7 @@ SET(CXX "g++")
 aux_source_directory( src CV_EXT_SRC )
 add_library(${PROJECT_NAME} STATIC ${CV_EXT_SRC})
 
-target_compile_options(${PROJECT_NAME} PUBLIC -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC)
+target_compile_options(${PROJECT_NAME} PUBLIC -std=c++11 -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC)
 # The following option enable  the standard link-time optimizer: small performance improvements
 # at a cost of a much larger compilation time
 # target_compile_options(${PROJECT_NAME} PUBLIC -flto -Wl,-flto)
