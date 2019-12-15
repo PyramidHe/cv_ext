@@ -1,6 +1,8 @@
+project( cv_ext )
+
 cmake_minimum_required(VERSION 3.0)
 
-project( cv_ext )
+SET(CMAKE_AR "gcc-ar")
 
 message("Project ${PROJECT_NAME}")
 
