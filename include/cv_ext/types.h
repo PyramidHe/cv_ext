@@ -229,7 +229,7 @@ public:
   std::vector< cv::Point3_<_T> > vertices() const;
 
   _T x = 0, y = 0, z = 0, width = 0, height = 0, depth = 0;
-  
+
 };
 
 typedef Box3<int> Box3i;

@@ -2,6 +2,8 @@ project( cv_ext )
 
 cmake_minimum_required(VERSION 3.0)
 
+message("** Project ${PROJECT_NAME} **")
+
 set(VERSION_MAJOR   0   CACHE STRING "Project major version number.")
 set(VERSION_MINOR   1   CACHE STRING "Project minor version number.")
 set(VERSION_PATCH   0   CACHE STRING "Project patch version number.")
@@ -46,9 +48,11 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
     target_compile_options(${PROJECT_NAME} PUBLIC -march=nocona)
 
     if(USE_AVX)
+        message("AVX/AVX2 support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_AVX)
         target_compile_options(${PROJECT_NAME} PUBLIC -mavx2 -mfma -march=core-avx2)
     elseif(USE_SSE)
+        message("SSE3+ support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_SSE)
         target_compile_options(${PROJECT_NAME} PUBLIC -msse3)
     endif()
@@ -59,6 +63,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
     target_compile_options(${PROJECT_NAME} PUBLIC -mcpu=cortex-a53 -mfloat-abi=hard)
 
     if(USE_NEON)
+        message("NEON support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_NEON)
         target_compile_options(${PROJECT_NAME} PUBLIC -mfpu=neon-fp-armv8 -mneon-for-64bits)
     endif(USE_NEON)
@@ -69,6 +74,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)")
     target_compile_options(${PROJECT_NAME} PUBLIC -march=armv8-a+crypto -mcpu=cortex-a57+crypto)
 
     if(USE_NEON)
+        message("NEON support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_NEON)
     endif(USE_NEON)
 
