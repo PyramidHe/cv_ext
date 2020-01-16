@@ -1,118 +1,97 @@
 #pragma once
 
-#include <boost/shared_ptr.hpp>
-#include <boost/thread/recursive_mutex.hpp>
+#include <memory>
+#include <mutex>
 #include "cv_ext/image_pyramid.h"
-
+#include <Eigen/Dense>
 /* TODO
- * 
- * Optimize Eigenvalues and Eigenvectors computation
+ * Add aligment to ImagePyramid
+ * https://stackoverflow.com/questions/29986208/how-should-i-deal-with-mutexes-in-movable-types-in-c
+ * Add docs
+ *
  */
 namespace cv_ext
 {
 /** @brief Shared pointer typedef */
-typedef boost::shared_ptr< class ImageStatistics > ImageStatisticsPtr;
+typedef std::shared_ptr< class ImageGradient > BasicImageOperatorsPtr;
 
-class ImageStatistics
+class ImageGradient
 {
 public:
-  
-  static ImageStatisticsPtr createImageStatistics( const cv::Mat &img, bool deep_copy = true,
-                                                   unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
-                                                   double gaussian_stddev = 1.0, bool bgr_color_order = true )
-  {
-    return ImageStatisticsPtr ( new ImageStatistics ( img, deep_copy, pyr_levels, pyr_scale_factor,
-                                                      gaussian_stddev, bgr_color_order ) );
-  };
-  
-  virtual ~ImageStatistics(){};
-  
+
+  ImageGradient() = default;
+
+  ImageGradient( const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
+                 bool use_scharr_operator = true, bool deep_copy = true,
+                 bool fast_magnitude = true, bool bgr_color_order = true );
+
+  void create( const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
+               bool use_scharr_operator = true, bool deep_copy = true,
+               bool fast_magnitude = true, bool bgr_color_order = true );
+
+  ImageGradient( const ImageGradient &other ) = delete;
+  ImageGradient ( ImageGradient &&other ) = default;
+  ImageGradient & operator=( const ImageGradient &other ) = delete;
+
+  virtual ~ImageGradient() = default;
+
   int numPyrLevels() const { return pyr_num_levels_; };
   double pyrScaleFactor() const { return pyr_scale_factor_; };
-  double gaussianBlurStdDev()const { return gaussian_stddev_; };
-  bool useBGRColorOrder() const { return bgr_color_order_; };
   double getPyrScale( int scale_index ) const { return gl_pyr_.getScale( scale_index ); };
-    
-  inline bool outOfImage( float &val ){ return (val == OUT_OF_IMAGE_VALUE); };
-    
-  const cv::Mat &getIntensitiesImage( int scale_index = 0 );
-  const cv::Mat &getColorsImage( int scale_index = 0  );
-  const cv::Mat &getBlurredImage( int scale_index = 0  );
-  const cv::Mat &getGradientDirectionsImage( int scale_index = 0 );
-  const cv::Mat &getGradientMagnitudesImage( int scale_index = 0 );
-  const cv::Mat &getEigenMagnitudesImage( int scale_index = 0 );
-  
-  boost::shared_ptr< std::vector<float> > 
-    getIntensities( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getBlurredIntensities( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientDirections( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientMagnitudes( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
-  boost::shared_ptr< std::vector<float> > 
-    getEigenMagnitudes( int scale_index = 0, const cv::Mat &img_mask = cv::Mat() );
-  
-  boost::shared_ptr< std::vector<float> > 
-    getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                    InterpolationType type = INTERP_BILINEAR );
-  boost::shared_ptr< std::vector<float> > 
-    getBlurredIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           InterpolationType type = INTERP_BILINEAR );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           InterpolationType type = INTERP_BILINEAR  );
-  boost::shared_ptr< std::vector<float> > 
-    getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                           InterpolationType type = INTERP_BILINEAR  );
-  boost::shared_ptr< std::vector<float> > 
-    getEigenMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0, 
-                        InterpolationType type = INTERP_BILINEAR  );
-    
+
+  const cv::Mat &getIntensities( int scale_index = 0 );
+  const cv::Mat &getGradientX( int scale_index = 0 );
+  const cv::Mat &getGradientY( int scale_index = 0 );
+  const cv::Mat &getGradientDirections( int scale_index = 0 );
+  const cv::Mat &getGradientMagnitudes( int scale_index = 0 );
+
+  std::vector<float> getIntensities( const cv::Mat &img_mask, int scale_index = 0 );
+  std::vector<float> getGradientX( const cv::Mat &img_mask, int scale_index = 0 );
+  std::vector<float> getGradientY( const cv::Mat &img_mask, int scale_index = 0 );
+  std::vector<float> getGradientDirections( const cv::Mat &img_mask, int scale_index = 0 );
+  std::vector<float> getGradientMagnitudes( const cv::Mat &img_mask, int scale_index = 0 );
+
+  std::vector<float> getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                     InterpolationType type = INTERP_BILINEAR );
+  std::vector<float> getGradientX( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                    InterpolationType type = INTERP_BILINEAR );
+  std::vector<float> getGradientY( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                    InterpolationType type = INTERP_BILINEAR );
+  std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                            InterpolationType type = INTERP_BILINEAR  );
+  std::vector<float> getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                            InterpolationType type = INTERP_BILINEAR  );
+
 private:
 
-  const float OUT_OF_IMAGE_VALUE;
-    
-  ImageStatistics( const cv::Mat &img, bool deep_copy, 
-                   unsigned int pyr_levels, double pyr_scale_factor,
-                   double gaussian_stddev, bool bgr_color_order );
-  
   void setImage( const cv::Mat &img, bool deep_copy );
-  void computeBlurredImage( int scale_index );
   void computeGradientImages( int scale_index );
   void computeGradientDirections( int scale_index );
   void computeGradientMagnitude( int scale_index );
-  void computeEigenMagnitude( int scale_index );
-    
-  template <typename T> boost::shared_ptr< std::vector<float> > 
-    getStatisticsFromMask( const cv::Mat &stats_img, const cv::Mat &img_mask ) const;
-  template <typename T> boost::shared_ptr< std::vector<float> > 
-   getStatisticsFromCordsNN( const cv::Mat &stats_img, 
-                             const std::vector<cv::Point2f> &coords ) const;
-  template <typename T> boost::shared_ptr< std::vector<float> > 
-   getStatisticsFromCordsBL( const cv::Mat &stats_img, 
-                             const std::vector<cv::Point2f> &coords ) const;
-  template <typename T> boost::shared_ptr< std::vector<float> > 
-   getStatisticsFromCordsBC( const cv::Mat &stats_img, 
-                             const std::vector<cv::Point2f> &coords ) const;
 
-                             
-  void checkScaleIndex( int scale_index );
+  template <typename T> std::vector<float>
+    getResultFromMask(const cv::Mat &res_img, const cv::Mat &img_mask ) const;
+  template <typename T> std::vector<float>
+    getResultFromCordsNN( const cv::Mat &res_img,
+                          const std::vector<cv::Point2f> &coords ) const;
+  template <typename T> std::vector<float>
+    getResultFromCordsBL( const cv::Mat &res_img,
+                          const std::vector<cv::Point2f> &coords ) const;
+  template <typename T> std::vector<float>
+    getResultFromCordsBC( const cv::Mat &res_img,
+                          const std::vector<cv::Point2f> &coords ) const;
+
+  std::recursive_mutex mutex_;
   
-  boost::recursive_mutex mutex_;
-  
-  int pyr_num_levels_;
-  double pyr_scale_factor_;
-  double gaussian_stddev_;
-  bool bgr_color_order_;
+  int pyr_num_levels_ = 0;
+  double pyr_scale_factor_ = 0.0;
+  bool use_scharr_operator_ = true;
+  bool fast_magnitude_ = true;
+  bool bgr_color_order_ = true;
   
   ImagePyramid gl_pyr_;
-  ImagePyramid rgb_pyr_;
-  
-  std::vector<cv::Mat> blured_imgs_;
+
   std::vector<cv::Mat> dx_imgs_, dy_imgs_;
-  std::vector<cv::Mat> eigen_imgs_;
-  std::vector<cv::Mat> eigen_mag_imgs_;
   std::vector<cv::Mat> gradient_dir_imgs_;
   std::vector<cv::Mat> gradient_mag_imgs_;
   

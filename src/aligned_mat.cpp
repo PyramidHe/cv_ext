@@ -1,18 +1,5 @@
 #include "cv_ext/aligned_mat.h"
-
-#if defined(__arm__) || defined(__aarch64__)
-
-#include <cstdlib>
-#define ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
-#define ALIGNED_FREE(p) free((void *)(p))
-
-#else
-
-#include <mm_malloc.h> 
-#define ALIGNED_MALLOC(size, alignment) _mm_malloc((size_t)(size), (size_t)(alignment)) 
-#define ALIGNED_FREE(p) _mm_free((void *)(p)) 
-
-#endif
+#include "cv_ext/memory.h"
 
 using namespace cv;
 using namespace cv_ext;
@@ -53,7 +40,7 @@ public:
         }
       }
     }
-    uchar* data = data0 ? ( uchar* ) data0 : ( uchar* ) ALIGNED_MALLOC (total , (size_t)align_ );
+    uchar* data = data0 ? ( uchar* ) data0 : ( uchar* ) CV_EXT_ALIGNED_MALLOC (total , (size_t)align_ );
     UMatData* u = new UMatData ( this );
     u->data = u->origdata = data;
     u->size = total;
@@ -85,7 +72,7 @@ public:
     CV_Assert ( u->refcount == 0 );
     if ( ! ( u->flags & UMatData::USER_ALLOCATED ) )
     {
-      ALIGNED_FREE ( u->origdata );
+      CV_EXT_ALIGNED_FREE ( u->origdata );
       u->origdata = 0;
     }
     delete u;
@@ -95,6 +82,16 @@ private:
   MemoryAlignment align_;
   
 };
+
+AlignedMat &AlignedMat::operator=(const cv::Mat &other)
+{
+  if( !CV_EXT_IS_ALIGNED(other.data, align_) || !CV_EXT_IS_ALIGNED(other.data + other.step[0], align_)  )
+    throw std::invalid_argument("cv_ext::AlignedMat::operator= : Image is not correctly aligned");
+
+  cv::Mat::operator=(other);
+  setAllocator();
+  return *this;
+}
 
 static AlignedAllocator& getAlignedAllocatorNone()
 {
@@ -134,40 +131,50 @@ static AlignedAllocator& getAlignedAllocator512()
   return instance;
 }
 
-AlignedMat::AlignedMat( MemoryAlignment align ) : Mat ()
+AlignedMat::AlignedMat( MemoryAlignment align ) :
+  Mat (),
+  align_(align)
 {
-  setAllocator( align );
+  setAllocator();
 }
 
-AlignedMat::AlignedMat ( int rows, int cols, int data_type, MemoryAlignment align ) : Mat ()
+AlignedMat::AlignedMat ( int rows, int cols, int data_type, MemoryAlignment align ) :
+  Mat (),
+  align_(align)
 {
-  setAllocator( align );
+  setAllocator();
   create(cv::Size(cols,rows), data_type );
 }
 
-AlignedMat::AlignedMat ( Size size, int data_type, MemoryAlignment align ) : Mat ()
+AlignedMat::AlignedMat ( Size size, int data_type, MemoryAlignment align ) :
+  Mat (),
+  align_(align)
 {
-  setAllocator( align );
+  setAllocator();
   create(size, data_type);
 }
 
-AlignedMat::AlignedMat ( int rows, int cols, int data_type, const Scalar& s, MemoryAlignment align ) : Mat ()
+AlignedMat::AlignedMat ( int rows, int cols, int data_type, const Scalar& s, MemoryAlignment align ) :
+  Mat (),
+  align_(align)
 {
-  setAllocator( align );
+  setAllocator();
   create(cv::Size(cols,rows), data_type );
   this->Mat::operator=(s);
 }
 
-AlignedMat::AlignedMat ( Size size, int data_type, const Scalar& s, MemoryAlignment align ) : Mat ()
+AlignedMat::AlignedMat ( Size size, int data_type, const Scalar& s, MemoryAlignment align ) :
+  Mat (),
+  align_(align)
 {
-  setAllocator( align );
+  setAllocator();
   create(size, data_type);
   this->Mat::operator=(s);
 }
 
-void AlignedMat::setAllocator( MemoryAlignment align )
+void AlignedMat::setAllocator()
 {
-  switch(align)
+  switch(align_)
   {
     case MEM_ALIGN_NONE:
       allocator = &getAlignedAllocatorNone();
@@ -195,3 +202,4 @@ void AlignedMat::setAllocator( MemoryAlignment align )
       break;
   }
 }
+

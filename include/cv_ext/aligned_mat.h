@@ -60,13 +60,23 @@ public:
   
   /**
    * @brief Destructor: in case, release the manually allocated aigned memory
-   */  
+   */
   virtual ~AlignedMat(){};
-  
+
+  /**
+   * @brief Assignment operator with a cv::Mat as l-value
+   *
+   * @param [in] Assigned cv::Mat
+   *
+   * @note If the input cv::Mat has not proper memory alignment, this method raises an exception
+   */
+  AlignedMat& operator=( const cv::Mat& other );
+
 private:
-    
-  void setAllocator( cv_ext::MemoryAlignment align );
-  
+
+  void setAllocator();
+
+  cv_ext::MemoryAlignment align_;
 };
 
 }

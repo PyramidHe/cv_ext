@@ -4,9 +4,12 @@
 
 namespace cv_ext
 {
+/** @brief Shared pointer typedef */
+typedef std::shared_ptr< class ImageTensor > ImageTensorPtr;
+
 /**
- * @brief ImageTensor represents a 3D tensor (i.e., a 3D matrix) by means a simple vector of Open CV images (cv::Mat). It supports to specify 
- *        the memory aligned (16, 32, 64, .. bytes).
+ * @brief ImageTensor represents a 3D tensor (i.e., a 3D matrix) accessed by means a vector of OpenCV images (cv::Mat).
+ *        It supports to specify the memory alignment (16, 32, 64, .. bytes).
  */ 
 class ImageTensor
 {
@@ -15,7 +18,7 @@ public:
   /**
    * @brief Empty constructor: the tensor should be created using the method create()
    */  
-  ImageTensor();
+  ImageTensor() = default;
   
   /**
    * @brief Destructor: in case, release the manually allocated aigned memory
@@ -28,7 +31,7 @@ public:
    * @param [in] rows New tensor number of rows
    * @param [in] cols New tensor number of columns
    * @param [in] depth New tensor number of depths (i.e., the number of images)
-   * @param [in] data_type New matrix type, use cv::DataType< T >::type 
+   * @param [in] data_type Tensor elements type, use cv::DataType< T >::type, where T a basic type (char, float, ,...)
    * @param [in] align If not MEM_ALIGN_NONE, the data will be aligned at the requested boundary
    * 
    * Allocate a vector of depth cv::Mat, each one with size rows X cols and type provided by tha parameter data_type
@@ -41,7 +44,7 @@ public:
    * @param [in] rows New number of rows
    * @param [in] cols New number of columns
    * @param [in] depth New number of depths (i.e., the number of images)
-   * @param [in] data_type New matrix type, use cv::DataType< T >::type 
+   * @param [in] data_type Tensor elements type, use cv::DataType< T >::type, where T a basic type (char, float, ,...)
    * @param [in] align If not MEM_ALIGN_NONE, the data will be aligned at the requested boundary
    * 
    * Allocate a vector of depth cv::Mat, each one with size rows X cols and type provided by tha parameter data_type
@@ -74,23 +77,26 @@ public:
   inline const cv::Mat &operator[]( int i ) const { return data_[i]; };
 
   /**
-   * @brief Provide a reference to the i-th matrix, i.e. the i-th level of the tensor
+   * @brief Provide a reference to the i-th matrix
+   *
+   * @param i The i-th level of the tensor
    */  
   inline cv::Mat &at( int i ){ return data_[i]; };
 
   /**
-   * @brief Provide a reference to the i-th matrix, i.e. the i-th level of the tensor
+   * @brief Provide a reference to the i-th matrix
+   *
+   * @param i The i-th level of the tensor
    */  
   inline const cv::Mat &at( int i ) const { return data_[i]; };
   
 private:
     
   void releaseBuf();
-  
-  int rows_, cols_;
+
+  int rows_ = 0, cols_ = 0;
   std::vector< cv::Mat > data_;
-  void *data_buf_;
+  void *data_buf_ = nullptr;
 };
 
-typedef std::shared_ptr< ImageTensor > ImageTensorPtr;
 }

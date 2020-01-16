@@ -35,6 +35,7 @@ else(NOT CMAKE_BUILD_TYPE)
 endif(NOT CMAKE_BUILD_TYPE)
 
 option(BUILD_EXAMPLES "Build examples" OFF)
+option(BUILD_TESTS "Build tests" ON)
 option(GENERATE_DOCS "Generate documentation" OFF)
 
 option(USE_SSE "Build with SSE3+ support" ON)
@@ -125,6 +126,10 @@ target_include_directories( ${PROJECT_NAME} PUBLIC
         ${EIGEN3_INCLUDE_DIR})
 set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
 
+if( BUILD_TESTS )
+    add_subdirectory(tests)
+endif( BUILD_TESTS )
+
 if( BUILD_EXAMPLES )
 add_subdirectory(examples)
 endif( BUILD_EXAMPLES )
@@ -132,4 +137,3 @@ endif( BUILD_EXAMPLES )
 if( GENERATE_DOCS )
     add_subdirectory(doc)
 endif( GENERATE_DOCS )
-

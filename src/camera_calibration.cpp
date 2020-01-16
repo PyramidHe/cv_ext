@@ -31,8 +31,7 @@ static bool findChessboardCornersPyr ( Mat img, Size board_size, vector<Point2f>
                                        int pyr_num_levels, bool has_white_circle )
 {
   bool corners_found = false;
-  ImagePyramid img_pyr;
-  img_pyr.buildGaussianPyrFromImage ( img, pyr_num_levels, -1, false );
+  ImagePyramid img_pyr( img, pyr_num_levels, -1, false );
   if ( findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
                                CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) )
   {
