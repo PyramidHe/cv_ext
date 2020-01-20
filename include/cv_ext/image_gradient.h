@@ -94,7 +94,7 @@ private:
   bool fast_magnitude_ = true;
   bool bgr_color_order_ = true;
   
-  ImagePyramid gl_pyr_;
+  BasicImagePyramid < _align > gl_pyr_;
 
   std::vector< cv_ext::BasicAlignedMat < _align > > dx_imgs_, dy_imgs_;
   std::vector< cv_ext::BasicAlignedMat < _align > > gradient_dir_imgs_;

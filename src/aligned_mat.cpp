@@ -173,8 +173,8 @@ template < MemoryAlignment _align >
   {
     setAllocator();
     if( !isMemoryAligned(other, _align) )
-    throw std::invalid_argument("cv_ext::BasicAlignedMat::BasicAlignedMat( const cv::Mat& ) : "
-                                "Image is not correctly aligned");
+      throw std::invalid_argument( "cv_ext::BasicAlignedMat::BasicAlignedMat( const cv::Mat& ) : "
+                                   "Image is not correctly aligned");
   }
 }
 

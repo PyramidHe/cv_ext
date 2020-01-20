@@ -43,7 +43,7 @@ template < MemoryAlignment _align > static void testAlignment()
   cv_ext::BasicAlignedMat<_align> m5(m4);
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m4.data, _align));
   ASSERT_EQ(m4.step[0]%_align,0);
-  ASSERT_TRUE(compareMats(m3,m4));
+  ASSERT_TRUE(identicalMats(m3,m4));
   ASSERT_TRUE(m3.data != m4.data);
   ASSERT_TRUE(m4.data == m5.data);
 
@@ -71,13 +71,31 @@ template < MemoryAlignment _align > static void testAlignmentWithFunctions()
 
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
   ASSERT_EQ(m1.step[0]%_align,0);
-  ASSERT_TRUE(compareMats(m1,m2));
+  ASSERT_TRUE(identicalMats(m1,m2));
 
   cv::blur(m2,m1,cv::Size(3,3));
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
   ASSERT_EQ(m1.step[0]%_align,0);
 }
 
+TEST (AlignedMatTest, ConstructorTest)
+{
+  const int vec_size = 3;
+  std::vector < cv::Mat > in_m(vec_size);
+  for( auto &m : in_m )
+  {
+    m.create(cv::Size(1920,1080), cv::DataType<float>::type);
+    fillRandom<float>(m);
+  }
+
+  std::vector < cv_ext::AlignedMat > a_m;
+  a_m.reserve(vec_size);
+  for( auto &m : in_m )
+    a_m.emplace_back(m, true );
+
+  for( int i = 0; i < vec_size; i++ )
+    ASSERT_TRUE(identicalMats(in_m[i], a_m[i]));
+}
 
 TEST (AlignedMatTest, AlignmentTest)
 {

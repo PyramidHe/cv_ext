@@ -37,7 +37,7 @@ template < MemoryAlignment _align >
   if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
     throw std::invalid_argument( "BasicImageGradient:: Unsopported image:"
                                  "supported only images with 1 (i.e., grey levels)"
-                                 "or 3 channels (i.e., BGR or RGB)");
+                                 "or 3 channels (i.e., BGR or RGB)" );
 
   pyr_num_levels_ = pyr_levels;
   if(pyr_num_levels_ < 1 ) pyr_num_levels_ = 1;
@@ -63,7 +63,7 @@ template < MemoryAlignment _align >
   {
     if( img.channels() == 3 )
     {
-      cv::Mat gl_img( img.size(), cv::DataType<float>::type );
+      cv_ext::BasicAlignedMat < _align > gl_img( img.size(), cv::DataType<float>::type );
       cv::cvtColor( img, gl_img, bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
       gl_pyr_.create( gl_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false );
     }
@@ -77,8 +77,7 @@ template < MemoryAlignment _align >
   {
     if( img.channels() == 3 )
     {
-      // TODO Check alignment!!
-      cv::Mat gl_img( img.size(), cv::DataType<float>::type );
+      cv_ext::BasicAlignedMat < _align > gl_img( img.size(), cv::DataType<float>::type );
       cv::cvtColor( img, gl_img, bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
       gl_pyr_.createCustom( gl_img, pyr_num_levels_, pyr_scale_factor_,
                             cv::DataType<float>::type, INTERP_BILINEAR, false );
@@ -123,16 +122,19 @@ template < MemoryAlignment _align >
 {
   if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
     computeGradientImages( scale_index );
-  
-  cv::Mat gradient_mag_img;
+
+  cv_ext::BasicAlignedMat < _align > gradient_mag_img;
 
   if(fast_magnitude_)
   {
-    cv::Mat abs_dx_img, abs_dy_img;
+    cv_ext::BasicAlignedMat < _align > abs_dx_img( dx_imgs_[scale_index].size(), dx_imgs_[scale_index].type() ),
+                                       abs_dy_img( dy_imgs_[scale_index].size(), dy_imgs_[scale_index].type() );
     // Compute the (abs) magnitude image, a quickest version that avoids to use the sqrt() operator
-    abs_dx_img = cv::abs(dx_imgs_[scale_index]);
-    abs_dy_img = cv::abs(dy_imgs_[scale_index]);
-    gradient_mag_img = abs_dx_img + abs_dy_img;
+    // Here we are not using cv::abs() to avoid unaligned reallocations
+    cv::absdiff(dx_imgs_[scale_index], cv::Scalar::all(0), abs_dx_img);
+    cv::absdiff(dy_imgs_[scale_index], cv::Scalar::all(0), abs_dy_img);
+
+    cv::add(abs_dx_img, abs_dy_img, gradient_mag_img );
   }
   else
   {

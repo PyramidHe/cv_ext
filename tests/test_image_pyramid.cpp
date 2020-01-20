@@ -44,6 +44,7 @@ TEST (ImagePyramidTest, GaussianPyramidTest)
 {
   const int num_levels = 5;
   cv::Mat m(cv::Size(320,200), cv::DataType<float>::type);
+  fillRandom<float>(m);
   cv_ext::ImagePyramid pyr( m, num_levels );
   std::vector< cv::Mat > pyr_levels(num_levels);
 
@@ -51,8 +52,8 @@ TEST (ImagePyramidTest, GaussianPyramidTest)
   for(int i = 1; i < num_levels; i++ )
     cv::pyrDown(pyr_levels[i-1], pyr_levels[i]);
 
-  for(int i = 0; i < num_levels; i++ )
-    ASSERT_TRUE(compareMats(pyr_levels[i],pyr[i]));
+  for( int i = 0; i < num_levels; i++ )
+    ASSERT_TRUE(identicalMats(pyr_levels[i],pyr[i]));
 }
 
 TEST (ImagePyramidTest, CustomPyramidTest)
@@ -74,7 +75,7 @@ TEST (ImagePyramidTest, CustomPyramidTest)
   }
 
   for(int i = 0; i < num_levels; i++ )
-    ASSERT_TRUE(compareMats(pyr_levels[i],pyr[i]));
+    ASSERT_TRUE(identicalMats(pyr_levels[i],pyr[i]));
 }
 
 TEST (ImagePyramidTest, AlignmentTest)

@@ -15,4 +15,4 @@ template <typename _T> void fillRandom( cv::Mat &m )
   }
 }
 
-bool compareMats( const cv::Mat &m1, const cv::Mat &m2 );
+bool identicalMats(const cv::Mat &m1, const cv::Mat &m2 );
