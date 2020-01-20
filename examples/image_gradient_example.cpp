@@ -3,7 +3,7 @@
 
 #include <boost/program_options.hpp>
 
-#include "cv_ext/image_statistics.h"
+#include "cv_ext/image_gradient.h"
 #include "cv_ext/debug_tools.h"
 
 using namespace std;

@@ -1,4 +1,4 @@
-#include "cv_ext/image_statistics.h"
+#include "cv_ext/image_gradient.h"
 #include "cv_ext/macros.h"
 
 #include <iostream>

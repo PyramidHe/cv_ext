@@ -12,9 +12,9 @@ add_executable(test_projector ${PROJECT_SOURCE_DIR}/examples/test_projector.cpp)
 target_link_libraries( test_projector cv_ext)                       
 set_target_properties( test_projector PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 
-add_executable(test_image_statistics ${PROJECT_SOURCE_DIR}/examples/test_image_statistics.cpp)
-target_link_libraries( test_image_statistics cv_ext)
-set_target_properties( test_image_statistics PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
+add_executable(image_gradient_example ${PROJECT_SOURCE_DIR}/examples/image_gradient_example.cpp)
+target_link_libraries( image_gradient_example cv_ext)
+set_target_properties( image_gradient_example PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 
 add_executable(test_hdr ${PROJECT_SOURCE_DIR}/examples/test_hdr.cpp)
 target_link_libraries( test_hdr cv_ext)
