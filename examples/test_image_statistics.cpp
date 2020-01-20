@@ -26,7 +26,7 @@ int main(int argc, char** argv)
       ( "pyr_scale_factor,s", po::value<double> ( &pyr_scale_factor),
         "Pyramid scale factor [default: 2.0]" )
       ( "use_scharr", po::value<bool> ( &use_scharr),
-        "Use Scharr operator to compute image derivetices  [default: true]" )
+        "Use Scharr operator to compute image derivetives  [default: true]" )
       ( "fast_magnitude", po::value<bool> ( &fast_magnitude),
         "Compute gradient magnitude in an approximated, fast way (i.e., using the absolute value) [default: true]" );
 

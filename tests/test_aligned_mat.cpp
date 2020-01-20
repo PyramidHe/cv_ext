@@ -9,78 +9,92 @@
 
 using namespace cv_ext;
 
-static void testAlignment(MemoryAlignment align)
+template < MemoryAlignment _align > static void testAlignment()
 {
-  cv_ext::AlignedMat m1( align );
+  cv_ext::BasicAlignedMat<_align> m1;
 
   m1.create(cv::Size(1,1),cv::DataType<uchar>::type);
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, align));
-  ASSERT_EQ(m1.step[0]%align,0);
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
+  ASSERT_EQ(m1.step[0]%_align,0);
 
-  cv_ext::AlignedMat m2( 1, 1, cv::DataType<uchar>::type, 255, align );
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, align));
-  ASSERT_EQ(m2.step[0]%align,0);
+  cv_ext::BasicAlignedMat<_align> m2( 1, 1, cv::DataType<uchar>::type, 255 );
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, _align));
+  ASSERT_EQ(m2.step[0]%_align,0);
 
-  m1 = AlignedMat( 11, 7, cv::DataType<uchar>::type, align );
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, align));
-  ASSERT_EQ(m1.step[0]%align,0);
+  m1 = BasicAlignedMat<_align>( 11, 7, cv::DataType<uchar>::type );
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
+  ASSERT_EQ(m1.step[0]%_align,0);
 
   m2.create(cv::Size(200,100),cv::DataType<uchar>::type);
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, align));
-  ASSERT_EQ(m2.step[0]%align,0);
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, _align));
+  ASSERT_EQ(m2.step[0]%_align,0);
 
-  m1 = AlignedMat( 11, 7, CV_8UC(3), align );
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, align));
-  ASSERT_EQ(m1.step[0]%align,0);
+  m1 = BasicAlignedMat<_align>( 11, 7, CV_8UC(3) );
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
+  ASSERT_EQ(m1.step[0]%_align,0);
 
   m2.create(cv::Size(200,100),CV_8UC(5));
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, align));
-  ASSERT_EQ(m2.step[0]%align,0);
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, _align));
+  ASSERT_EQ(m2.step[0]%_align,0);
 
-  std::vector<AlignedMat> m_vec;
+  cv::Mat m3( 317,199, cv::DataType<double>::type );
+  fillRandom<float>( m3 );
+  cv_ext::BasicAlignedMat<_align> m4(m3,true);
+  cv_ext::BasicAlignedMat<_align> m5(m4);
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m4.data, _align));
+  ASSERT_EQ(m4.step[0]%_align,0);
+  ASSERT_TRUE(compareMats(m3,m4));
+  ASSERT_TRUE(m3.data != m4.data);
+  ASSERT_TRUE(m4.data == m5.data);
+
+  std::vector< BasicAlignedMat<_align> > m_vec;
   m_vec.reserve(2);
   for( int i = 0; i < 2; i++ )
   {
-    m_vec.emplace_back( 11, 7, cv::DataType<uchar>::type, align );
-    ASSERT_TRUE(CV_EXT_IS_ALIGNED(m_vec[i].data, align));
-    ASSERT_EQ(m_vec[i].step[0]%align,0);
+    m_vec.emplace_back( 11, 7, cv::DataType<uchar>::type, _align );
+    ASSERT_TRUE(CV_EXT_IS_ALIGNED(m_vec[i].data, _align));
+    ASSERT_EQ(m_vec[i].step[0]%_align,0);
   }
 }
 
-static void testAlignmentWithFunctions(MemoryAlignment align)
+template < MemoryAlignment _align > static void testAlignmentWithFunctions()
 {
-  cv_ext::AlignedMat m1( 11, 7, cv::DataType<float>::type, align );
+  cv_ext::BasicAlignedMat<_align> m1( 11, 7, cv::DataType<float>::type );
   cv::Mat m2( 11, 7, cv::DataType<float>::type );
 
   fillRandom<float>( m2 );
 
-  m1.copyTo(m2);
+  m2.copyTo(m1);
 
   cv::blur(m1,m1,cv::Size(3,3));
   cv::blur(m2,m2,cv::Size(3,3));
 
-  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, align));
-  ASSERT_EQ(m1.step[0]%align,0);
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
+  ASSERT_EQ(m1.step[0]%_align,0);
   ASSERT_TRUE(compareMats(m1,m2));
+
+  cv::blur(m2,m1,cv::Size(3,3));
+  ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
+  ASSERT_EQ(m1.step[0]%_align,0);
 }
 
 
 TEST (AlignedMatTest, AlignmentTest)
 {
-  testAlignment(MemoryAlignment::MEM_ALIGN_16);
-  testAlignment(MemoryAlignment::MEM_ALIGN_32);
-  testAlignment(MemoryAlignment::MEM_ALIGN_64);
-  testAlignment(MemoryAlignment::MEM_ALIGN_128);
-  testAlignment(MemoryAlignment::MEM_ALIGN_256);
-  testAlignment(MemoryAlignment::MEM_ALIGN_512);
+  testAlignment<MemoryAlignment::MEM_ALIGN_16>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_32>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_64>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_128>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_256>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_512>();
 }
 
 TEST (AlignedMatTest, AlignmentTestWithFunctions)
 {
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_16);
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_32);
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_64);
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_128);
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_256);
-  testAlignmentWithFunctions(MemoryAlignment::MEM_ALIGN_512);
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_16>();
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_32>();
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_64>();
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_128>();
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_256>();
+  testAlignmentWithFunctions<MemoryAlignment::MEM_ALIGN_512>();
 }

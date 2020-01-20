@@ -13,19 +13,29 @@
 
 using namespace cv_ext;
 
-ImageGradient :: ImageGradient( const cv::Mat &img, unsigned int pyr_levels,
-                                double pyr_scale_factor, bool use_scharr_operator,
-                                bool deep_copy, bool fast_magnitude, bool bgr_color_order )
+template class cv_ext::BasicImageGradient<MEM_ALIGN_NONE>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_16>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_32>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_64>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_128>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_256>;
+template class cv_ext::BasicImageGradient<MEM_ALIGN_512>;
+
+template < MemoryAlignment _align >
+  BasicImageGradient< _align > :: BasicImageGradient( const cv::Mat &img, unsigned int pyr_levels,
+                                                      double pyr_scale_factor, bool use_scharr_operator,
+                                                      bool deep_copy, bool fast_magnitude, bool bgr_color_order )
 {
   create( img, pyr_levels, pyr_scale_factor, use_scharr_operator, deep_copy, fast_magnitude, bgr_color_order );
 }
 
-void ImageGradient :: create(const cv::Mat &img, unsigned int pyr_levels,
-                             double pyr_scale_factor, bool use_scharr_operator,
-                             bool deep_copy, bool fast_magnitude, bool bgr_color_order )
+template < MemoryAlignment _align >
+  void BasicImageGradient< _align > :: create( const cv::Mat &img, unsigned int pyr_levels,
+                                               double pyr_scale_factor, bool use_scharr_operator,
+                                               bool deep_copy, bool fast_magnitude, bool bgr_color_order )
 {
   if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
-    throw std::invalid_argument( "ImageGradient:: Unsopported image:"
+    throw std::invalid_argument( "BasicImageGradient:: Unsopported image:"
                                  "supported only images with 1 (i.e., grey levels)"
                                  "or 3 channels (i.e., BGR or RGB)");
 
@@ -46,7 +56,8 @@ void ImageGradient :: create(const cv::Mat &img, unsigned int pyr_levels,
   setImage( img, deep_copy );
 }
 
-void ImageGradient :: setImage(const cv::Mat& img, bool deep_copy )
+template < MemoryAlignment _align >
+  void BasicImageGradient< _align > :: setImage( const cv::Mat& img, bool deep_copy )
 {
   if( pyr_scale_factor_ == 2.0 )
   {
@@ -81,7 +92,8 @@ void ImageGradient :: setImage(const cv::Mat& img, bool deep_copy )
   }
 }
 
-void ImageGradient :: computeGradientImages(int scale_index )
+template < MemoryAlignment _align >
+  void BasicImageGradient< _align > :: computeGradientImages( int scale_index )
 {
   if( use_scharr_operator_ )
   {
@@ -95,7 +107,8 @@ void ImageGradient :: computeGradientImages(int scale_index )
   }
 }
 
-void ImageGradient :: computeGradientDirections(int scale_index )
+template < MemoryAlignment _align >
+  void BasicImageGradient< _align > :: computeGradientDirections(int scale_index )
 {
   if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
     computeGradientImages( scale_index );
@@ -105,7 +118,8 @@ void ImageGradient :: computeGradientDirections(int scale_index )
   cv::phase(dx_imgs_[scale_index], dy_imgs_[scale_index], gradient_dir_imgs_[scale_index]);
 }
 
-void ImageGradient :: computeGradientMagnitude(int scale_index )
+template < MemoryAlignment _align >
+  void BasicImageGradient< _align > :: computeGradientMagnitude( int scale_index )
 {
   if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
     computeGradientImages( scale_index );
@@ -128,12 +142,14 @@ void ImageGradient :: computeGradientMagnitude(int scale_index )
   cv::normalize(gradient_mag_img, gradient_mag_imgs_[scale_index], 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
 }
 
-const cv::Mat & ImageGradient :: getIntensities(int scale_index )
+template < MemoryAlignment _align >
+  const cv::Mat & BasicImageGradient< _align > :: getIntensities( int scale_index )
 {
   return gl_pyr_[scale_index ];
 }
 
-const cv::Mat &ImageGradient::getGradientX(int scale_index)
+template < MemoryAlignment _align >
+  const cv::Mat &BasicImageGradient< _align >::getGradientX(int scale_index )
 {
   std::lock_guard<std::recursive_mutex> lock(mutex_);
   if( dx_imgs_[scale_index].empty() )
@@ -141,7 +157,9 @@ const cv::Mat &ImageGradient::getGradientX(int scale_index)
 
   return dx_imgs_[scale_index ];
 }
-const cv::Mat &ImageGradient::getGradientY(int scale_index)
+
+template < MemoryAlignment _align >
+  const cv::Mat &BasicImageGradient< _align >::getGradientY( int scale_index )
 {
   std::lock_guard<std::recursive_mutex> lock(mutex_);
   if( dy_imgs_[scale_index].empty() )
@@ -150,7 +168,8 @@ const cv::Mat &ImageGradient::getGradientY(int scale_index)
   return dy_imgs_[scale_index ];
 }
 
-const cv::Mat & ImageGradient :: getGradientDirections(int scale_index )
+template < MemoryAlignment _align >
+  const cv::Mat & BasicImageGradient< _align > :: getGradientDirections( int scale_index )
 {
   std::lock_guard<std::recursive_mutex> lock(mutex_);
   if( gradient_dir_imgs_[scale_index].empty() )
@@ -158,7 +177,8 @@ const cv::Mat & ImageGradient :: getGradientDirections(int scale_index )
   return gradient_dir_imgs_[scale_index];
 }
 
-const cv::Mat & ImageGradient :: getGradientMagnitudes(int scale_index )
+template < MemoryAlignment _align >
+  const cv::Mat & BasicImageGradient< _align > :: getGradientMagnitudes( int scale_index )
 {
   std::lock_guard<std::recursive_mutex> lock(mutex_);
   if( gradient_mag_imgs_[scale_index].empty() )
@@ -166,33 +186,39 @@ const cv::Mat & ImageGradient :: getGradientMagnitudes(int scale_index )
   return gradient_mag_imgs_[scale_index];
 }
 
-std::vector<float> ImageGradient :: getIntensities(const cv::Mat &img_mask, int scale_index )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getIntensities( const cv::Mat &img_mask, int scale_index )
 {
   return getResultFromMask<float>( getIntensities( scale_index ), img_mask );
 }
 
-std::vector<float> ImageGradient::getGradientX(const cv::Mat &img_mask, int scale_index)
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align >::getGradientX( const cv::Mat &img_mask, int scale_index )
 {
   return getResultFromMask<float>( getGradientX( scale_index ), img_mask );
 }
 
-std::vector<float> ImageGradient::getGradientY(const cv::Mat &img_mask, int scale_index)
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align >::getGradientY( const cv::Mat &img_mask, int scale_index )
 {
   return getResultFromMask<float>( getGradientX( scale_index ), img_mask );
 }
 
-std::vector<float> ImageGradient :: getGradientDirections( const cv::Mat &img_mask, int scale_index )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getGradientDirections( const cv::Mat &img_mask, int scale_index )
 {
   return getResultFromMask<float>( getGradientDirections( scale_index ), img_mask );
 }
 
-std::vector<float> ImageGradient :: getGradientMagnitudes( const cv::Mat &img_mask, int scale_index )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getGradientMagnitudes( const cv::Mat &img_mask, int scale_index )
 {
   return getResultFromMask<float>( getGradientMagnitudes( scale_index ), img_mask );
 }
 
-std::vector<float> ImageGradient :: getIntensities( const std::vector<cv::Point2f> &coords,
-                                                    int scale_index, InterpolationType type )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getIntensities( const std::vector<cv::Point2f> &coords,
+                                                           int scale_index, InterpolationType type )
 {
   if( type == INTERP_NEAREST_NEIGHBOR )
     return getResultFromCordsNN<float>( getIntensities( scale_index ), coords );
@@ -201,12 +227,12 @@ std::vector<float> ImageGradient :: getIntensities( const std::vector<cv::Point2
   else if( type == INTERP_BICUBIC )
     return getResultFromCordsBC<float>( getIntensities( scale_index ), coords );
   else
-    throw std::invalid_argument("ImageGradient::getIntensities : Unknown interpolation type");
+    throw std::invalid_argument("BasicImageGradient::getIntensities : Unknown interpolation type");
 }
 
-std::vector<float> ImageGradient::getGradientX(const std::vector<cv::Point2f> &coords,
-                                                int scale_index,
-                                                InterpolationType type)
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align >::getGradientX( const std::vector<cv::Point2f> &coords,
+                                                                 int scale_index, InterpolationType type)
 {
   if( type == INTERP_NEAREST_NEIGHBOR )
     return getResultFromCordsNN<float>( getGradientX( scale_index ), coords );
@@ -215,12 +241,12 @@ std::vector<float> ImageGradient::getGradientX(const std::vector<cv::Point2f> &c
   else if( type == INTERP_BICUBIC )
     return getResultFromCordsBC<float>( getGradientX( scale_index ), coords );
   else
-    throw std::invalid_argument("ImageGradient::getGradientX : Unknown interpolation type");
+    throw std::invalid_argument("BasicImageGradient::getGradientX : Unknown interpolation type");
 }
 
-std::vector<float> ImageGradient::getGradientY(const std::vector<cv::Point2f> &coords,
-                                                int scale_index,
-                                                InterpolationType type)
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align >::getGradientY( const std::vector<cv::Point2f> &coords,
+                                                                 int scale_index, InterpolationType type)
 {
   if( type == INTERP_NEAREST_NEIGHBOR )
     return getResultFromCordsNN<float>( getGradientY( scale_index ), coords );
@@ -229,11 +255,12 @@ std::vector<float> ImageGradient::getGradientY(const std::vector<cv::Point2f> &c
   else if( type == INTERP_BICUBIC )
     return getResultFromCordsBC<float>( getGradientY( scale_index ), coords );
   else
-    throw std::invalid_argument("ImageGradient::getGradientY : Unknown interpolation type");
+    throw std::invalid_argument("BasicImageGradient::getGradientY : Unknown interpolation type");
 }
 
-std::vector<float> ImageGradient :: getGradientDirections( const std::vector<cv::Point2f> &coords,
-                                                           int scale_index, InterpolationType type )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getGradientDirections( const std::vector<cv::Point2f> &coords,
+                                                                            int scale_index, InterpolationType type )
 {
   if( type == INTERP_NEAREST_NEIGHBOR )
     return getResultFromCordsNN<float>( getGradientDirections( scale_index ), coords );
@@ -242,11 +269,12 @@ std::vector<float> ImageGradient :: getGradientDirections( const std::vector<cv:
   else if( type == INTERP_BICUBIC )
     return getResultFromCordsBC<float>( getGradientDirections( scale_index ), coords );
   else
-    throw std::invalid_argument("ImageGradient::getGradientDirections : Unknown interpolation type");
+    throw std::invalid_argument("BasicImageGradient::getGradientDirections : Unknown interpolation type");
 }
 
-std::vector<float> ImageGradient :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords,
-                                                           int scale_index, InterpolationType type )
+template < MemoryAlignment _align >
+  std::vector<float> BasicImageGradient< _align > :: getGradientMagnitudes( const std::vector<cv::Point2f> &coords,
+                                                                            int scale_index, InterpolationType type )
 {
   if( type == INTERP_NEAREST_NEIGHBOR )
     return getResultFromCordsNN<float>( getGradientMagnitudes( scale_index ), coords );
@@ -255,26 +283,28 @@ std::vector<float> ImageGradient :: getGradientMagnitudes( const std::vector<cv:
   else if( type == INTERP_BICUBIC )
     return getResultFromCordsBC<float>( getGradientMagnitudes( scale_index ), coords );
   else
-    throw std::invalid_argument("ImageGradient::getGradientMagnitudes : Unknown interpolation type");
+    throw std::invalid_argument("BasicImageGradient::getGradientMagnitudes : Unknown interpolation type");
 }
-    
-template <typename T> std::vector<float>
-  ImageGradient :: getResultFromMask( const cv::Mat &res_img, const cv::Mat &img_mask ) const
+
+template < MemoryAlignment _align >
+  template <typename T> std::vector<float>
+    BasicImageGradient< _align > :: getResultFromMask( const BasicAlignedMat < _align > &res_img,
+                                                       const cv::Mat &img_mask ) const
 {
   if( img_mask.empty() || img_mask.depth() != cv::DataType<uchar>::type ||
       img_mask.channels() != 1 || img_mask.rows != res_img.rows || img_mask.cols != res_img.cols )
-    throw std::invalid_argument("ImageGradient::getResultFromMask : Invalid image mask");
+    throw std::invalid_argument("BasicImageGradient::getResultFromMask : Invalid image mask");
 
   std::vector<float> res_vec(res_img.total() );
   
   int i_pt = 0;
   for (int y = 0; y < res_img.rows; y++)
   {
-    const T *stats = res_img.ptr<T>(y);
+    const T *stats = res_img.template ptr<T>(y);
     const uchar *masks = img_mask.ptr<uchar>(y);
     for (int x = 0; x < res_img.cols; x++, stats++, masks++)
       if(*masks)
-        res_vec[i_pt++] = float(*stats);
+        res_vec[i_pt++] = static_cast<float>(*stats);
   }
 
   res_vec.resize(i_pt);
@@ -282,9 +312,10 @@ template <typename T> std::vector<float>
   return res_vec;
 }
 
-template <typename T> std::vector<float>
-    ImageGradient :: getResultFromCordsNN( const cv::Mat &res_img,
-                                           const std::vector<cv::Point2f> &coords ) const
+template < MemoryAlignment _align >
+  template <typename T> std::vector<float>
+    BasicImageGradient< _align > :: getResultFromCordsNN( const BasicAlignedMat < _align > &res_img,
+                                                          const std::vector<cv::Point2f> &coords ) const
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );
@@ -294,15 +325,16 @@ template <typename T> std::vector<float>
     const cv::Point2f &coord = coords.at(i);
     const int x = cvRound(coord.x), y = cvRound(coord.y);
     cv_ext_assert( x >= 0 && y >= 0 && x < res_img.cols && y < res_img.rows );
-    res_vec[i] = float(res_img.at<T> (y, x ) );
+    res_vec[i] = static_cast<float>(res_img.template at<T> (y, x ) );
   }
   
   return res_vec;
 }
 
-template <typename T> std::vector<float>
-    ImageGradient :: getResultFromCordsBL( const cv::Mat &res_img,
-                                           const std::vector<cv::Point2f> &coords ) const
+template < MemoryAlignment _align >
+  template <typename T> std::vector<float>
+    BasicImageGradient< _align > :: getResultFromCordsBL( const BasicAlignedMat < _align > &res_img,
+                                                          const std::vector<cv::Point2f> &coords ) const
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );
@@ -320,8 +352,10 @@ template <typename T> std::vector<float>
   return res_vec;
 }
 
-template <typename T> std::vector<float> ImageGradient :: getResultFromCordsBC( const cv::Mat &res_img,
-                                                              const std::vector<cv::Point2f> &coords ) const
+template < MemoryAlignment _align >
+  template <typename T> std::vector<float>
+      BasicImageGradient< _align > :: getResultFromCordsBC( const BasicAlignedMat < _align > &res_img,
+                                                            const std::vector<cv::Point2f> &coords ) const
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );

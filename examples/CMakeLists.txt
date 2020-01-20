@@ -4,10 +4,6 @@ add_executable(test_conversions ${PROJECT_SOURCE_DIR}/examples/test_conversions.
 target_link_libraries( test_conversions cv_ext)  
 set_target_properties( test_conversions PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 
-add_executable(test_aligned_mat ${PROJECT_SOURCE_DIR}/examples/test_aligned_mat.cpp)
-target_link_libraries( test_aligned_mat cv_ext)
-set_target_properties( test_aligned_mat PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
-
 add_executable(test_skeleton ${PROJECT_SOURCE_DIR}/examples/test_skeleton.cpp)
 target_link_libraries( test_skeleton cv_ext)
 set_target_properties( test_skeleton PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})

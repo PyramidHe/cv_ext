@@ -11,31 +11,31 @@
 
 using namespace cv_ext;
 
-static void testAlignment(MemoryAlignment align)
+template < MemoryAlignment _align > static void testAlignment()
 {
   const int num_levels = 5;
   cv::Mat m(cv::Size(317,199), cv::DataType<ushort>::type);
-  cv_ext::ImagePyramid pyr1( m, num_levels, -1, true, align );
-  cv_ext::ImagePyramid pyr2( m, num_levels, cv::DataType<float>::type, true, align );
+  cv_ext::BasicImagePyramid<_align> pyr1( m, num_levels, -1, true );
+  cv_ext::BasicImagePyramid<_align> pyr2( m, num_levels, cv::DataType<float>::type, true );
   for( int i = 0; i < num_levels; i++ )
   {
-    ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr1[i].data, align));
-    ASSERT_EQ(pyr1[i].step[0]%align,0);
-    ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr2[i].data, align));
-    ASSERT_EQ(pyr2[i].step[0]%align,0);
+    ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr1[i].data, _align));
+    ASSERT_EQ(pyr1[i].step[0]%_align,0);
+    ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr2[i].data, _align));
+    ASSERT_EQ(pyr2[i].step[0]%_align,0);
   }
 
-  std::vector<cv_ext::ImagePyramid> pyr_vec;
+  std::vector< cv_ext::BasicImagePyramid<_align> > pyr_vec;
   pyr_vec.reserve(2);
   for( int i = 0; i < 2; i++ )
-    pyr_vec.emplace_back( m, num_levels, -1, true, align );
+    pyr_vec.emplace_back( m, num_levels, -1, true );
 
   for( int i = 0; i < 2; i++ )
   {
     for( int j = 0; j < num_levels; j++ )
     {
-      ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr_vec[i][j].data, align));
-      ASSERT_EQ(pyr_vec[i][j].step[0]%align,0);
+      ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr_vec[i][j].data, _align));
+      ASSERT_EQ(pyr_vec[i][j].step[0]%_align,0);
     }
   }
 }
@@ -79,10 +79,10 @@ TEST (ImagePyramidTest, CustomPyramidTest)
 
 TEST (ImagePyramidTest, AlignmentTest)
 {
-  testAlignment(MemoryAlignment::MEM_ALIGN_16);
-  testAlignment(MemoryAlignment::MEM_ALIGN_32);
-  testAlignment(MemoryAlignment::MEM_ALIGN_64);
-  testAlignment(MemoryAlignment::MEM_ALIGN_128);
-  testAlignment(MemoryAlignment::MEM_ALIGN_256);
-  testAlignment(MemoryAlignment::MEM_ALIGN_512);
+  testAlignment<MemoryAlignment::MEM_ALIGN_16>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_32>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_64>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_128>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_256>();
+  testAlignment<MemoryAlignment::MEM_ALIGN_512>();
 }

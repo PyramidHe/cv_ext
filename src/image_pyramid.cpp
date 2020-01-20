@@ -7,54 +7,64 @@ using namespace cv;
 using namespace cv_ext;
 using namespace std;
 
-ImagePyramid::ImagePyramid( const cv::Mat &img, int pyr_num_levels, int data_type, bool deep_copy,
-                            cv_ext::MemoryAlignment align )
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_NONE>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_16>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_32>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_64>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_128>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_256>;
+template class cv_ext::BasicImagePyramid<MEM_ALIGN_512>;
+
+template < MemoryAlignment _align >
+  BasicImagePyramid< _align >::BasicImagePyramid( const cv::Mat &img, int pyr_num_levels, int data_type, bool deep_copy  )
 {
-  create( img, pyr_num_levels, data_type, deep_copy, align);
+  create( img, pyr_num_levels, data_type, deep_copy );
 }
 
-void ImagePyramid::create( const Mat &img, int pyr_num_levels, int data_type, bool deep_copy,
-                           MemoryAlignment align)
+template < MemoryAlignment _align >
+  void BasicImagePyramid< _align >::create( const Mat &img, int pyr_num_levels, int data_type, bool deep_copy )
 {
   if( pyr_num_levels < 1 )
-    throw invalid_argument ( "ImagePyramid::Number of level must be greater or equal than 1" );
+    throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
   
   scale_factor_ = 2.0; 
   gaussian_pyr_ = true;
   num_levels_ = pyr_num_levels;
   interp_type_ = cv_ext::INTERP_NEAREST_NEIGHBOR;
 
-  buildPyr( img, data_type, deep_copy, align );
+  buildPyr( img, data_type, deep_copy );
 }
 
-void ImagePyramid::createCustom ( const Mat& img, int pyr_num_levels, double pyr_scale_factor,
-                                  int data_type, InterpolationType interp_type, bool deep_copy,
-                                  MemoryAlignment align )
+template < MemoryAlignment _align >
+  void BasicImagePyramid< _align >::createCustom ( const Mat& img, int pyr_num_levels, double pyr_scale_factor,
+                                                   int data_type, InterpolationType interp_type, bool deep_copy )
 {
   
   if ( pyr_scale_factor <= 1.0 || pyr_scale_factor > 2.0 )
-    throw invalid_argument ( "ImagePyramid::Pyramid scale factor must be in the range (1,2]" );
+    throw invalid_argument ( "BasicImagePyramid::Pyramid scale factor must be in the range (1,2]" );
   
   if( pyr_num_levels < 1 )
-    throw invalid_argument ( "ImagePyramid::Number of level must be greater or equal than 1" );
+    throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
 
   scale_factor_ = pyr_scale_factor; 
   gaussian_pyr_ = false;
   num_levels_ = pyr_num_levels;
   interp_type_ = interp_type;
 
-  buildPyr( img, data_type, deep_copy, align );
+  buildPyr( img, data_type, deep_copy );
 }
 
-double ImagePyramid::getScale ( int level ) const
+template < MemoryAlignment _align >
+  double BasicImagePyramid< _align >::getScale ( int level ) const
 {
   if( level < 0 || level >= num_levels_ )
-    throw invalid_argument("ImagePyramid::Scale index out of range");
+    throw invalid_argument("BasicImagePyramid::Scale index out of range");
   
   return scales_[level];
 }
 
-void cv_ext::ImagePyramid::buildPyr( const Mat& img, int data_type, bool deep_copy, MemoryAlignment align )
+template < MemoryAlignment _align >
+  void BasicImagePyramid< _align >::buildPyr( const Mat& img, int data_type, bool deep_copy )
 {    
   pyr_imgs_.clear();
   pyr_imgs_.reserve( num_levels_ );
@@ -64,17 +74,15 @@ void cv_ext::ImagePyramid::buildPyr( const Mat& img, int data_type, bool deep_co
   for ( int i = 1; i < num_levels_; i++ )
     scales_[i] = scales_[i-1]*scale_factor_;
 
-  pyr_imgs_.emplace_back(img.size(), data_type, align);
-
   if( data_type < 0 || img.type() == data_type )
   {
-    if( deep_copy )
-      img.copyTo( pyr_imgs_[0] );
-    else
-      pyr_imgs_[0] = img;
+    pyr_imgs_.emplace_back( img, deep_copy );
   }
   else
+  {
+    pyr_imgs_.emplace_back(img.size(), data_type );
     img.convertTo( pyr_imgs_[0], data_type );
+  }
 
   int last_level = num_levels_ - 1;
 
@@ -84,7 +92,7 @@ void cv_ext::ImagePyramid::buildPyr( const Mat& img, int data_type, bool deep_co
     // Use pyrDown() for scale factor 2
     for ( int i = 1; i <= last_level; i++ )
     {
-      pyr_imgs_.emplace_back( align );
+      pyr_imgs_.emplace_back();
       pyrDown(pyr_imgs_[i-1], pyr_imgs_[i]);
     }
   }
@@ -111,7 +119,7 @@ void cv_ext::ImagePyramid::buildPyr( const Mat& img, int data_type, bool deep_co
     
     for ( int i = 1; i <= last_level; i++ )
     {
-      pyr_imgs_.emplace_back( align );
+      pyr_imgs_.emplace_back();
       double cur_scale = 1.0/scales_[i];
       Size cur_size( cvRound(img.cols*cur_scale), cvRound(img.rows*cur_scale));
       resize(pyr_imgs_[i-1], pyr_imgs_[i], cur_size, 0, 0, interp_type );

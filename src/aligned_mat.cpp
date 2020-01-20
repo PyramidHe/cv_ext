@@ -83,21 +83,14 @@ private:
   
 };
 
-AlignedMat &AlignedMat::operator=(const cv::Mat &other)
-{
-  if( !CV_EXT_IS_ALIGNED(other.data, align_) || !CV_EXT_IS_ALIGNED(other.data + other.step[0], align_)  )
-    throw std::invalid_argument("cv_ext::AlignedMat::operator= : Image is not correctly aligned");
 
-  cv::Mat::operator=(other);
-  setAllocator();
-  return *this;
-}
-
-static AlignedAllocator& getAlignedAllocatorNone()
-{
-  static AlignedAllocator instance(MEM_ALIGN_NONE);
-  return instance;
-}
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_NONE>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_16>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_32>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_64>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_128>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_256>;
+template class cv_ext::BasicAlignedMat<MEM_ALIGN_512>;
 
 static AlignedAllocator& getAlignedAllocator16()
 {
@@ -131,54 +124,76 @@ static AlignedAllocator& getAlignedAllocator512()
   return instance;
 }
 
-AlignedMat::AlignedMat( MemoryAlignment align ) :
-  Mat (),
-  align_(align)
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat() : Mat ()
 {
   setAllocator();
 }
 
-AlignedMat::AlignedMat ( int rows, int cols, int data_type, MemoryAlignment align ) :
-  Mat (),
-  align_(align)
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat ( int rows, int cols, int data_type ) : Mat ()
 {
   setAllocator();
   create(cv::Size(cols,rows), data_type );
 }
 
-AlignedMat::AlignedMat ( Size size, int data_type, MemoryAlignment align ) :
-  Mat (),
-  align_(align)
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat ( Size size, int data_type ) : Mat ()
 {
   setAllocator();
   create(size, data_type);
 }
 
-AlignedMat::AlignedMat ( int rows, int cols, int data_type, const Scalar& s, MemoryAlignment align ) :
-  Mat (),
-  align_(align)
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat ( int rows, int cols, int data_type, const Scalar& s ) : Mat ()
 {
   setAllocator();
   create(cv::Size(cols,rows), data_type );
   this->Mat::operator=(s);
 }
 
-AlignedMat::AlignedMat ( Size size, int data_type, const Scalar& s, MemoryAlignment align ) :
-  Mat (),
-  align_(align)
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat ( Size size, int data_type, const Scalar& s ) : Mat ()
 {
   setAllocator();
   create(size, data_type);
   this->Mat::operator=(s);
 }
 
-void AlignedMat::setAllocator()
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align >::BasicAlignedMat( const cv::Mat& other, bool copy_data ) : Mat (other)
 {
-  switch(align_)
+  if( copy_data )
   {
-    case MEM_ALIGN_NONE:
-      allocator = &getAlignedAllocatorNone();
-      break;
+    this->release();
+    setAllocator();
+    other.copyTo(*this);
+  }
+  else
+  {
+    setAllocator();
+    if( !isMemoryAligned(other, _align) )
+    throw std::invalid_argument("cv_ext::BasicAlignedMat::BasicAlignedMat( const cv::Mat& ) : "
+                                "Image is not correctly aligned");
+  }
+}
+
+template < MemoryAlignment _align >
+  BasicAlignedMat< _align > &BasicAlignedMat< _align >::operator=(const cv::Mat &other)
+{
+  if( !isMemoryAligned(other, _align) )
+    throw std::invalid_argument("cv_ext::BasicAlignedMat::operator= : Image is not correctly aligned");
+
+  cv::Mat::operator=(other);
+  setAllocator();
+  return *this;
+}
+
+template < MemoryAlignment _align >
+  void BasicAlignedMat< _align >::setAllocator()
+{
+  switch(_align)
+  {
     case MEM_ALIGN_16:
       allocator = &getAlignedAllocator16();
       break;
@@ -198,7 +213,6 @@ void AlignedMat::setAllocator()
       allocator = &getAlignedAllocator512();
       break;
     default:
-      allocator = &getAlignedAllocatorNone();
       break;
   }
 }
