@@ -10,7 +10,7 @@ template <typename _T> void fillRandom( cv::Mat &m )
   for( int r = 0; r < m.rows; r++ )
   {
     _T *r_ptr = m.ptr<_T>(r);
-    for (int c = 0; c < m.cols; c++)
+    for (int c = 0; c < m.cols * m.channels(); c++)
       *r_ptr++ = static_cast<_T>(rand());
   }
 }

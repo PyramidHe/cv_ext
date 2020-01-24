@@ -61,7 +61,7 @@ public:
 
 
   /**
-   * @brief Copy constructor with a cv::Mat as l-value
+   * @brief Copy constructor with a cv::Mat
    *
    * @param [in] other Source cv::Mat
    *
@@ -72,7 +72,7 @@ public:
   BasicAlignedMat( const cv::Mat& other, bool copy_data=false );
 
   /**
-   * @brief Assignment operator with a cv::Mat as l-value
+   * @brief Assignment operator with a cv::Mat
    *
    * @param [in] other Assigned cv::Mat
    * @param [in] copy_data This flag specifies whether the image data should be copied (true) or shared (false)
@@ -87,8 +87,6 @@ public:
 private:
 
   void setAllocator();
-
-  cv_ext::MemoryAlignment align_;
 };
 
 typedef BasicAlignedMat<CV_EXT_DEFAULT_ALIGNMENT> AlignedMat;

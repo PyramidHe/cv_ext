@@ -5,8 +5,7 @@
 #include "cv_ext/image_pyramid.h"
 #include <Eigen/Dense>
 /* TODO
- * Add aligment to ImagePyramid
- * https://stackoverflow.com/questions/29986208/how-should-i-deal-with-mutexes-in-movable-types-in-c
+ *
  * Add docs
  *
  */
@@ -19,51 +18,228 @@ namespace cv_ext
  *        allows to specify the memory alignment (16, 32, 64, .. bytes).
  *
  * @tparam _align The internal data will be aligned at the requested boundary, see cv_ext::MemoryAlignment
+ *
+ * @note The operators (e.g., the gradient magnitede) has computed "on demand" when the corresponding getX() method
+ *       is called.
+ * @warning GetX() method are thread safe, while other methods are not
  */
 template < MemoryAlignment _align > class BasicImageGradient
 {
 public:
 
+  /**
+   * @brief Default constructor: it creates an empty object
+   *
+   * Use the method create() to setup the object with an input image
+   */
   BasicImageGradient() = default;
 
+  /**
+   * @brief Constructor that setups the object from an input image
+   *
+   * @param[in] img Input image from which the derivatives are computed
+   * @param[in] pyr_levels Numbers of pyramid levels, it should be greater or equal than 1.
+   * @param[in] pyr_scale_factor Desired scale factor between two consecutive pyramid levels
+   * @param[in] use_scharr_operator If true, use the 3x3  Scharr kernel to calculate the derivatives.
+   * @param[in] fast_magnitude Compute the magnitude image in a quickest way, by using the sum of absolute values 
+   *                           in place of the L2 norm
+   * @param[in] deep_copy If true, make a copy of the input image and set it at level 0 of the intensities images pyramid
+   * @param[in] bgr_color_order If true, consider the color of an input RGB images encoded with the reverse order (BGR)
+   *
+   * Setup the object in order to provide the partial derivatives, the gradient magnitude and
+   * the gradient orientation of an input image, possibly in a pyramidal representation (see pyr_levels and
+   * pyr_scale_factor parameters). If pyr_scale_factor is equal to 2.0, a standard Gaussian pyramid is computed.
+   *
+   * @note Partial derivatives, gradient magnitude and gradient orientation images are provided as single channel,
+   * single precision floating-point image.
+   *
+   * @warning If deep_copy is false and cv::Mat img has not proper memory alignment, this method raises an exception.
+   */
   BasicImageGradient( const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
-                      bool use_scharr_operator = true, bool deep_copy = true,
-                      bool fast_magnitude = true, bool bgr_color_order = true );
+                      bool use_scharr_operator = true, bool fast_magnitude = true,
+                      bool deep_copy = true, bool bgr_color_order = true );
 
+  /**
+   * @brief Setup the object from an input image
+   *
+   * @param[in] img Input image from which the derivatives are computed
+   * @param[in] pyr_levels Numbers of pyramid levels, it should be greater or equal than 1.
+   * @param[in] pyr_scale_factor Desired scale factor between two consecutive pyramid levels
+   * @param[in] use_scharr_operator If true, use the 3x3  Scharr kernel to calculate the derivatives.
+   * @param[in] fast_magnitude Compute the magnitude image in a quickest way, by using the L1 in place of the L2 norm
+   * @param[in] deep_copy If true, make a copy of the input image and set it at level 0 of the intensities images pyramid
+   * @param[in] bgr_color_order If true, consider the color of an input RGB images encoded with the reverse order (BGR)
+   *
+   * Setup the object in order to provide the partial derivatives, the gradient magnitude and
+   * the gradient orientation of an input image, possibly in a pyramidal representation (see pyr_levels and
+   * pyr_scale_factor parameters). If pyr_scale_factor is equal to 2.0, a standard Gaussian pyramid is computed.
+   *
+   * @note Partial derivatives, gradient magnitude and gradient orientation images are provided as single channel,
+   * single precision floating-point image.
+   *
+   * @warning If deep_copy is false and cv::Mat img has not proper memory alignment, this method raises an exception.
+   */
   void create( const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
-               bool use_scharr_operator = true, bool deep_copy = true,
-               bool fast_magnitude = true, bool bgr_color_order = true );
+               bool use_scharr_operator = true, bool fast_magnitude = true,
+               bool deep_copy = true, bool bgr_color_order = true );
+
+  /**
+   * @brief Move constructor
+   *
+   * @param [in] other moved object
+   */
+  BasicImageGradient ( BasicImageGradient &&other );
 
   BasicImageGradient( const BasicImageGradient &other ) = delete;
-  BasicImageGradient ( BasicImageGradient &&other ) = default;
   BasicImageGradient & operator=( const BasicImageGradient &other ) = delete;
 
   virtual ~BasicImageGradient() = default;
 
+  /**
+   * @brief Provides the numbers of pyramid levels
+   * */
   int numPyrLevels() const { return pyr_num_levels_; };
-  double pyrScaleFactor() const { return pyr_scale_factor_; };
-  double getPyrScale( int scale_index ) const { return gl_pyr_.getScale( scale_index ); };
 
+  /**
+   * @brief Provides the scale factor between two consecutive pyramid levels
+   */
+  double pyrScaleFactor() const { return pyr_scale_factor_; };
+
+  /**
+   * @brief Provides the scale associated to a desired pyramid level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   */
+  double getPyrScale( int pyr_level ) const { return gl_pyr_.getScale( pyr_level ); };
+
+  /**
+   * @brief Provides a reference to the input (possibly converted to) grey-level image at a desired pyramid level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   * @note The grey-level [min,max] range is the same as the input image, so it'is not automatically normalized
+   * between 0 and 1
+   */
   const cv::Mat &getIntensities( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to the derivative of the the input image along the X direction, at a desired pyramid
+   *        level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
+   * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
   const cv::Mat &getGradientX( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to the derivative of the the input image along the Y direction, at a desired pyramid
+   *        level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
+   * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
   const cv::Mat &getGradientY( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to the gradient direction image (in radians), at a desired pyramid level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * The gradient direction is computed using the atan2() function applied to each X,Y derivative component.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
   const cv::Mat &getGradientDirections( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to the gradient magnitude image, at a desired pyramid level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * If the current object has been created with the flag fast_magnitude set to true, the magnitude is computed as
+   * the sum of absolute values of the X,Y derivatives, otherwise the L2 norm of such components is used.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
   const cv::Mat &getGradientMagnitudes( int scale_index = 0 );
 
-  std::vector<float> getIntensities( const cv::Mat &img_mask, int scale_index = 0 );
-  std::vector<float> getGradientX( const cv::Mat &img_mask, int scale_index = 0 );
-  std::vector<float> getGradientY( const cv::Mat &img_mask, int scale_index = 0 );
-  std::vector<float> getGradientDirections( const cv::Mat &img_mask, int scale_index = 0 );
-  std::vector<float> getGradientMagnitudes( const cv::Mat &img_mask, int scale_index = 0 );
-
+  /**
+   * @brief Provides a vector of intensity values extracted from the input (possibly converted to) grey-level image,
+   *        extracted at desired locations and a desired pyramid level
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * @note The grey-level [min,max] range is the same as the input image, so it'is not automatically normalized
+   * between 0 and 1
+   */
   std::vector<float> getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                      InterpolationType type = INTERP_BILINEAR );
+
+  /**
+   * @brief Provides a vector of values extracted from the derivative of the the input image along the X direction,
+   *        extracted at desired locations and a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
+   * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
+   */
   std::vector<float> getGradientX( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                     InterpolationType type = INTERP_BILINEAR );
+
+  /**
+   * @brief Provides a vector of values extracted from the derivative of the the input image along the Y direction,
+   *        extracted at desired locations and a desired pyramid level
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
+   * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
+   */
   std::vector<float> getGradientY( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                     InterpolationType type = INTERP_BILINEAR );
+
+  /**
+   * @brief Provides a vector of values extracted from the gradient direction image (in radians),
+   *        extracted at desired locations and a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * The gradient direction is computed using the atan2() function applied to each X,Y derivative component.
+   */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_BILINEAR  );
+
+  /**
+   * @brief Provides a vector of values extracted from the gradient magnitude image, extracted at desired locations and
+   *        a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * If the current object has been created with the flag fast_magnitude set to true, the magnitude is computed as
+   * the sum of absolute values of the X,Y derivatives, otherwise the L2 norm of such components is used.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
   std::vector<float> getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_BILINEAR  );
 
@@ -75,8 +251,6 @@ private:
   void computeGradientMagnitude( int scale_index );
 
   template <typename T> std::vector<float>
-    getResultFromMask(const cv_ext::BasicAlignedMat < _align > &res_img, const cv::Mat &img_mask ) const;
-  template <typename T> std::vector<float>
     getResultFromCordsNN( const cv_ext::BasicAlignedMat < _align > &res_img,
                           const std::vector<cv::Point2f> &coords ) const;
   template <typename T> std::vector<float>
@@ -87,13 +261,13 @@ private:
                           const std::vector<cv::Point2f> &coords ) const;
 
   std::recursive_mutex mutex_;
-  
+
   int pyr_num_levels_ = 0;
   double pyr_scale_factor_ = 0.0;
   bool use_scharr_operator_ = true;
   bool fast_magnitude_ = true;
   bool bgr_color_order_ = true;
-  
+
   BasicImagePyramid < _align > gl_pyr_;
 
   std::vector< cv_ext::BasicAlignedMat < _align > > dx_imgs_, dy_imgs_;

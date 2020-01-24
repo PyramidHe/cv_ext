@@ -20,65 +20,68 @@ public:
 
   /**
    * @brief Default constructor: it creates an empty pyramid
+   *
+   * Use the create() or createCustom() methods to build an image pyramid
    */  
   BasicImagePyramid() = default;
 
-  BasicImagePyramid ( const BasicImagePyramid& other ) = delete;
   BasicImagePyramid ( BasicImagePyramid&& other ) = default;
+
+  BasicImagePyramid ( const BasicImagePyramid& other ) = delete;
   BasicImagePyramid& operator= ( const BasicImagePyramid& other ) = delete;
 
   /**
    * @brief Constructor that builds a gaussian image pyramid from an input image
    *
    * @param[in] img Input image used to build the pyramid
-   * @param[in] pyr_num_levels Numbers of pyramid levels, it should be greater or equal than 1.
+   * @param[in] pyr_levels Numbers of pyramid levels, it should be greater or equal than 1.
    * @param[in] data_type Desired pyramid elements type as provided by the OpenCV template "trait" class
    *                      cv::DataType< T >::type, where T a basic type (char, float, ,...).
-   *                      If data_type is negative, the pyramid's images will have the same type as the input image
+   *                      If data_type is negative, the pyramid images will have the same type as the input image
    * @param[in] deep_copy If true, make a deep copy of the input image as level 0 of the pyramid
    *
    * A gaussian pyramid is built smoothing with a gaussian filter the input image and then subsampling
    * by a scale factor of 2 the smoothed image
    *
-   * @note The number of channels of each pyramid's images is the the same as the input image img
+   * @note The number of channels of each pyramid images is the the same as the input image img
    */
-  BasicImagePyramid( const cv::Mat &img, int pyr_num_levels, int data_type = -1, bool deep_copy = true );
+  BasicImagePyramid( const cv::Mat &img, int pyr_levels, int data_type = -1, bool deep_copy = true );
 
   /**
    * @brief Builds a gaussian image pyramid from an input image
    *
    * @param[in] img Input image used to build the pyramid
-   * @param[in] pyr_num_levels Numbers of pyramid levels, it should be greater or equal than 1.
+   * @param[in] pyr_levels Numbers of pyramid levels, it should be greater or equal than 1.
    * @param[in] data_type Desired pyramid elements type as provided by the OpenCV template "trait" class
    *                      cv::DataType< T >::type, where T a basic type (char, float, ,...).
-   *                      If data_type is negative, the pyramid's images will have the same type as the input image
+   *                      If data_type is negative, the pyramid images will have the same type as the input image
    * @param[in] deep_copy If true, make a deep copy of the input image as level 0 of the pyramid
    *
    * A gaussian pyramid is built smoothing with a gaussian filter the input image and then subsampling
    * by a scale factor of 2 the smoothed image
    *
-   * @note The number of channels of each pyramid's images is the the same as the input image img
+   * @note The number of channels of each pyramid images is the the same as the input image img
    */  
-  void create( const cv::Mat &img, int pyr_num_levels, int data_type = -1, bool deep_copy = true );
+  void create( const cv::Mat &img, int pyr_levels, int data_type = -1, bool deep_copy = true );
 
   /**
    * @brief Builds a general image pyramid with user defined scale factor from an input image
    *
    * @param[in] img Input image used to build the pyramid
-   * @param[in] pyr_num_levels Numbers of pyramid levels, it should be greater or equal than 1.
+   * @param[in] pyr_levels Numbers of pyramid levels, it should be greater or equal than 1.
    * @param[in] pyr_scale_factor Desired scale factor between two consecutive levels
    * @param[in] data_type Desired pyramid elements type as provided by the OpenCV template "trait" class
    *                      cv::DataType< T >::type, where T a basic type (char, float, ,...).
-   *                      If data_type is negative, the pyramid's images will have the same type as the input image
+   *                      If data_type is negative, the pyramid images will have the same type as the input image
    * @param[in] interp_type Interpolation type used to resize the image between two consecutive levels
    * @param[in] deep_copy If true, make a deep copy of the input image as level 0 of the pyramid
    *
    * A general image pyramid is built resizing the input image with the given scale factor and the given
    * interpolation type
    *
-   * @note The number of channels of each pyramid's images is the the same as the input image img
+   * @note The number of channels of each pyramid images is the the same as the input image img
    */   
-  void createCustom( const cv::Mat &img, int pyr_num_levels, double pyr_scale_factor, int data_type = -1,
+  void createCustom( const cv::Mat &img, int pyr_levels, double pyr_scale_factor, int data_type = -1,
                      InterpolationType interp_type = cv_ext::INTERP_NEAREST_NEIGHBOR, bool deep_copy = true  );
   
   /**
@@ -92,37 +95,37 @@ public:
   double scaleFactor() const { return scale_factor_; };
 
   /**
-   * @brief Provides a reference of the image associated to a desired pyramid's level
+   * @brief Provides a reference to the image associated to a desired pyramid level
    * 
-   * @param[in] pyr_level Desired pyramid's level
+   * @param[in] pyr_level Desired pyramid level
    */  
   cv::Mat& operator[]( int pyr_level ){  return pyr_imgs_[pyr_level]; };
   
   /**
-   * @brief Provides a reference of the image associated to a desired pyramid's level
+   * @brief Provides a reference to the image associated to a desired pyramid level
    * 
-   * @param[in] pyr_level Desired pyramid's level
+   * @param[in] pyr_level Desired pyramid level
    */  
   cv::Mat& at( int pyr_level ){  return pyr_imgs_[pyr_level]; };
 
   /**
-   * @brief Provides a reference of the image associated to a desired pyramid's level
+   * @brief Provides a reference to the image associated to a desired pyramid level
    *
-   * @param[in] pyr_level Desired pyramid's level
+   * @param[in] pyr_level Desired pyramid level
    */
   const cv::Mat& operator[]( int pyr_level ) const {  return pyr_imgs_[pyr_level]; };
 
   /**
-   * @brief Provides a reference of the image associated to a desired pyramid's level
+   * @brief Provides a reference to the image associated to a desired pyramid level
    *
-   * @param[in] pyr_level Desired pyramid's level
+   * @param[in] pyr_level Desired pyramid level
    */
   const cv::Mat& at( int pyr_level ) const {  return pyr_imgs_[pyr_level]; };
 
   /**
-   * @brief Provides the scale associated to a desired pyramid's level
+   * @brief Provides the scale associated to a desired pyramid level
    * 
-   * @param[in] pyr_level Desired pyramid's level
+   * @param[in] pyr_level Desired pyramid level
    */    
   double getScale( int pyr_level ) const;
   

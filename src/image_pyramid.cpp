@@ -16,39 +16,39 @@ template class cv_ext::BasicImagePyramid<MEM_ALIGN_256>;
 template class cv_ext::BasicImagePyramid<MEM_ALIGN_512>;
 
 template < MemoryAlignment _align >
-  BasicImagePyramid< _align >::BasicImagePyramid( const cv::Mat &img, int pyr_num_levels, int data_type, bool deep_copy  )
+  BasicImagePyramid< _align >::BasicImagePyramid( const cv::Mat &img, int pyr_levels, int data_type, bool deep_copy  )
 {
-  create( img, pyr_num_levels, data_type, deep_copy );
+  create( img, pyr_levels, data_type, deep_copy );
 }
 
 template < MemoryAlignment _align >
-  void BasicImagePyramid< _align >::create( const Mat &img, int pyr_num_levels, int data_type, bool deep_copy )
+  void BasicImagePyramid< _align >::create( const Mat &img, int pyr_levels, int data_type, bool deep_copy )
 {
-  if( pyr_num_levels < 1 )
+  if( pyr_levels < 1 )
     throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
   
   scale_factor_ = 2.0; 
   gaussian_pyr_ = true;
-  num_levels_ = pyr_num_levels;
+  num_levels_ = pyr_levels;
   interp_type_ = cv_ext::INTERP_NEAREST_NEIGHBOR;
 
   buildPyr( img, data_type, deep_copy );
 }
 
 template < MemoryAlignment _align >
-  void BasicImagePyramid< _align >::createCustom ( const Mat& img, int pyr_num_levels, double pyr_scale_factor,
+  void BasicImagePyramid< _align >::createCustom ( const Mat& img, int pyr_levels, double pyr_scale_factor,
                                                    int data_type, InterpolationType interp_type, bool deep_copy )
 {
   
   if ( pyr_scale_factor <= 1.0 || pyr_scale_factor > 2.0 )
     throw invalid_argument ( "BasicImagePyramid::Pyramid scale factor must be in the range (1,2]" );
   
-  if( pyr_num_levels < 1 )
+  if( pyr_levels < 1 )
     throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
 
   scale_factor_ = pyr_scale_factor; 
   gaussian_pyr_ = false;
-  num_levels_ = pyr_num_levels;
+  num_levels_ = pyr_levels;
   interp_type_ = interp_type;
 
   buildPyr( img, data_type, deep_copy );

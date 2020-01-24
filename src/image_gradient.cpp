@@ -24,15 +24,30 @@ template class cv_ext::BasicImageGradient<MEM_ALIGN_512>;
 template < MemoryAlignment _align >
   BasicImageGradient< _align > :: BasicImageGradient( const cv::Mat &img, unsigned int pyr_levels,
                                                       double pyr_scale_factor, bool use_scharr_operator,
-                                                      bool deep_copy, bool fast_magnitude, bool bgr_color_order )
+                                                      bool fast_magnitude, bool deep_copy, bool bgr_color_order )
 {
-  create( img, pyr_levels, pyr_scale_factor, use_scharr_operator, deep_copy, fast_magnitude, bgr_color_order );
+  create( img, pyr_levels, pyr_scale_factor, use_scharr_operator, fast_magnitude, deep_copy, bgr_color_order );
 }
+
+template < MemoryAlignment _align >
+  BasicImageGradient< _align > :: BasicImageGradient ( BasicImageGradient &&other ) :
+    pyr_num_levels_(std::move(other.pyr_num_levels_)),
+    pyr_scale_factor_(std::move(other.pyr_scale_factor_)),
+    use_scharr_operator_(std::move(other.use_scharr_operator_)),
+    fast_magnitude_(std::move(other.fast_magnitude_)),
+    bgr_color_order_(std::move(other.bgr_color_order_)),
+
+    gl_pyr_(std::move(other.gl_pyr_)),
+    dx_imgs_(std::move(other.dx_imgs_)),
+    dy_imgs_(std::move(other.dy_imgs_)),
+    gradient_dir_imgs_(std::move(other.gradient_dir_imgs_)),
+    gradient_mag_imgs_(std::move(other.gradient_mag_imgs_))
+{}
 
 template < MemoryAlignment _align >
   void BasicImageGradient< _align > :: create( const cv::Mat &img, unsigned int pyr_levels,
                                                double pyr_scale_factor, bool use_scharr_operator,
-                                               bool deep_copy, bool fast_magnitude, bool bgr_color_order )
+                                               bool fast_magnitude, bool deep_copy, bool bgr_color_order )
 {
   if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
     throw std::invalid_argument( "BasicImageGradient:: Unsopported image:"
@@ -42,11 +57,16 @@ template < MemoryAlignment _align >
   pyr_num_levels_ = pyr_levels;
   if(pyr_num_levels_ < 1 ) pyr_num_levels_ = 1;
   pyr_scale_factor_ = pyr_scale_factor;
-  if( pyr_scale_factor_ < 1.0) pyr_scale_factor_ = 1.0;
+  if( pyr_scale_factor_ < 1.0 || pyr_scale_factor_ > 2.0 ) pyr_scale_factor_ = 2.0;
 
   use_scharr_operator_ = use_scharr_operator;
   fast_magnitude_ = fast_magnitude;
   bgr_color_order_ = bgr_color_order;
+
+  dx_imgs_.clear();
+  dy_imgs_.clear();
+  gradient_dir_imgs_.clear();
+  gradient_mag_imgs_.clear();
 
   dx_imgs_.resize( pyr_num_levels_ );
   dy_imgs_.resize( pyr_num_levels_ );
@@ -130,7 +150,7 @@ template < MemoryAlignment _align >
     cv_ext::BasicAlignedMat < _align > abs_dx_img( dx_imgs_[scale_index].size(), dx_imgs_[scale_index].type() ),
                                        abs_dy_img( dy_imgs_[scale_index].size(), dy_imgs_[scale_index].type() );
     // Compute the (abs) magnitude image, a quickest version that avoids to use the sqrt() operator
-    // Here we are not using cv::abs() to avoid unaligned reallocations
+    // Here we are not using cv::abs() to avoid unaligned re-allocations
     cv::absdiff(dx_imgs_[scale_index], cv::Scalar::all(0), abs_dx_img);
     cv::absdiff(dy_imgs_[scale_index], cv::Scalar::all(0), abs_dy_img);
 
@@ -186,36 +206,6 @@ template < MemoryAlignment _align >
   if( gradient_mag_imgs_[scale_index].empty() )
     computeGradientMagnitude( scale_index );
   return gradient_mag_imgs_[scale_index];
-}
-
-template < MemoryAlignment _align >
-  std::vector<float> BasicImageGradient< _align > :: getIntensities( const cv::Mat &img_mask, int scale_index )
-{
-  return getResultFromMask<float>( getIntensities( scale_index ), img_mask );
-}
-
-template < MemoryAlignment _align >
-  std::vector<float> BasicImageGradient< _align >::getGradientX( const cv::Mat &img_mask, int scale_index )
-{
-  return getResultFromMask<float>( getGradientX( scale_index ), img_mask );
-}
-
-template < MemoryAlignment _align >
-  std::vector<float> BasicImageGradient< _align >::getGradientY( const cv::Mat &img_mask, int scale_index )
-{
-  return getResultFromMask<float>( getGradientX( scale_index ), img_mask );
-}
-
-template < MemoryAlignment _align >
-  std::vector<float> BasicImageGradient< _align > :: getGradientDirections( const cv::Mat &img_mask, int scale_index )
-{
-  return getResultFromMask<float>( getGradientDirections( scale_index ), img_mask );
-}
-
-template < MemoryAlignment _align >
-  std::vector<float> BasicImageGradient< _align > :: getGradientMagnitudes( const cv::Mat &img_mask, int scale_index )
-{
-  return getResultFromMask<float>( getGradientMagnitudes( scale_index ), img_mask );
 }
 
 template < MemoryAlignment _align >
@@ -286,32 +276,6 @@ template < MemoryAlignment _align >
     return getResultFromCordsBC<float>( getGradientMagnitudes( scale_index ), coords );
   else
     throw std::invalid_argument("BasicImageGradient::getGradientMagnitudes : Unknown interpolation type");
-}
-
-template < MemoryAlignment _align >
-  template <typename T> std::vector<float>
-    BasicImageGradient< _align > :: getResultFromMask( const BasicAlignedMat < _align > &res_img,
-                                                       const cv::Mat &img_mask ) const
-{
-  if( img_mask.empty() || img_mask.depth() != cv::DataType<uchar>::type ||
-      img_mask.channels() != 1 || img_mask.rows != res_img.rows || img_mask.cols != res_img.cols )
-    throw std::invalid_argument("BasicImageGradient::getResultFromMask : Invalid image mask");
-
-  std::vector<float> res_vec(res_img.total() );
-  
-  int i_pt = 0;
-  for (int y = 0; y < res_img.rows; y++)
-  {
-    const T *stats = res_img.template ptr<T>(y);
-    const uchar *masks = img_mask.ptr<uchar>(y);
-    for (int x = 0; x < res_img.cols; x++, stats++, masks++)
-      if(*masks)
-        res_vec[i_pt++] = static_cast<float>(*stats);
-  }
-
-  res_vec.resize(i_pt);
-
-  return res_vec;
 }
 
 template < MemoryAlignment _align >
