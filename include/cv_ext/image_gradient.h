@@ -155,12 +155,24 @@ public:
    *
    * @param[in] pyr_level Desired pyramid level
    *
-   * The gradient direction is computed using the atan() function applied to each X,Y derivative component.
-   * When both X and Y derivatives are 0, di direction is set to 0.
+   * The gradient direction is an angle in the range [-pi/2,pi/2] computed using the atan() function applied to
+   * each X,Y derivative component. When both X and Y derivatives are 0, the direction is set to 0.
    * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
    * by the template parameter _align.
    */
   const cv::Mat &getGradientDirections( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to the gradient orientation image (in radians), at a desired pyramid level
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * The gradient orientation is an angle in the range [-pi,pi] computed using the atan2() function applied to
+   * each X,Y derivative component. When both X and Y derivatives are 0, the orientation is set to 0.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
+  const cv::Mat &getGradientOrientations( int scale_index = 0 );
 
   /**
    * @brief Provides a reference to the gradient magnitude image, at a desired pyramid level
@@ -232,11 +244,27 @@ public:
    *
    * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
    * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
-   * The gradient direction is computed using the atan() function applied to each X,Y derivative component.
-   * When both X and Y derivatives are 0, di direction is set to 0.
+   * The gradient direction is an angle in the range [-pi/2,pi/2] computed using the atan() function applied to
+   * each X,Y derivative component. When both X and Y derivatives are 0, the direction is set to 0.
    */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_BILINEAR  );
+
+  /**
+   * @brief Provides a vector of values extracted from the gradient orientation image (in radians),
+   *        extracted at desired locations and a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
+   * The gradient orientation is an angle in the range [-pi, pi] computed using the atan2() function applied to
+   * each X,Y derivative component. When both X and Y derivatives are 0, the orientation is set to 0.
+   */
+  std::vector<float> getGradientOrientations( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                              InterpolationType type = INTERP_BILINEAR  );
 
   /**
    * @brief Provides a vector of values extracted from the gradient magnitude image, extracted at desired locations and
@@ -261,6 +289,7 @@ private:
   void setImage( const cv::Mat &img, bool deep_copy );
   void computeGradientImages( int scale_index );
   void computeGradientDirections( int scale_index );
+  void computeGradientOrientations( int scale_index );
   void computeGradientMagnitude( int scale_index );
 
   template <typename T> std::vector<float>
@@ -285,6 +314,7 @@ private:
 
   std::vector< cv_ext::BasicAlignedMat < _align > > dx_imgs_, dy_imgs_;
   std::vector< cv_ext::BasicAlignedMat < _align > > gradient_dir_imgs_;
+  std::vector< cv_ext::BasicAlignedMat < _align > > gradient_ori_imgs_;
   std::vector< cv_ext::BasicAlignedMat < _align > > gradient_mag_imgs_;
 };
 

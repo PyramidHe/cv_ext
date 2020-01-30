@@ -66,6 +66,7 @@ template < MemoryAlignment _align >
   dx_imgs_.resize( pyr_num_levels_ );
   dy_imgs_.resize( pyr_num_levels_ );
   gradient_dir_imgs_.resize( pyr_num_levels_ );
+  gradient_ori_imgs_.resize( pyr_num_levels_ );
   gradient_mag_imgs_.resize( pyr_num_levels_ );
 
   setImage( img, deep_copy );
@@ -147,6 +148,31 @@ template < MemoryAlignment _align >
 }
 
 template < MemoryAlignment _align >
+void BasicImageGradient< _align > ::computeGradientOrientations( int scale_index )
+{
+  if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
+    computeGradientImages( scale_index );
+
+  gradient_ori_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
+
+  int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+        *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
+    for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
+    {
+      if( *dx_p || *dy_p )
+        *ori_p = atan2(*dy_p, *dx_p);
+      else
+        *ori_p = 0.0f;
+    }
+  }
+}
+
+template < MemoryAlignment _align >
   void BasicImageGradient< _align > :: computeGradientMagnitude( int scale_index )
 {
   if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
@@ -206,6 +232,15 @@ template < MemoryAlignment _align >
   if( gradient_dir_imgs_[scale_index].empty() )
     computeGradientDirections( scale_index );
   return gradient_dir_imgs_[scale_index];
+}
+
+template < MemoryAlignment _align >
+const cv::Mat & BasicImageGradient< _align > :: getGradientOrientations( int scale_index )
+{
+  std::lock_guard<std::recursive_mutex> lock(mutex_);
+  if( gradient_ori_imgs_[scale_index].empty() )
+    computeGradientOrientations( scale_index );
+  return gradient_ori_imgs_[scale_index];
 }
 
 template < MemoryAlignment _align >
@@ -271,6 +306,20 @@ template < MemoryAlignment _align >
     return getResultFromCordsBC<float>( getGradientDirections( scale_index ), coords );
   else
     throw std::invalid_argument("BasicImageGradient::getGradientDirections : Unknown interpolation type");
+}
+
+template < MemoryAlignment _align >
+std::vector<float> BasicImageGradient< _align > :: getGradientOrientations( const std::vector<cv::Point2f> &coords,
+                                                                            int scale_index, InterpolationType type )
+{
+  if( type == INTERP_NEAREST_NEIGHBOR )
+    return getResultFromCordsNN<float>( getGradientOrientations( scale_index ), coords );
+  else if( type == INTERP_BILINEAR )
+    return getResultFromCordsBL<float>( getGradientOrientations( scale_index ), coords );
+  else if( type == INTERP_BICUBIC )
+    return getResultFromCordsBC<float>( getGradientOrientations( scale_index ), coords );
+  else
+    throw std::invalid_argument("BasicImageGradient::getGradientOrientations : Unknown interpolation type");
 }
 
 template < MemoryAlignment _align >

@@ -92,7 +92,7 @@ template < typename _T > static void testOperators()
   fillRandom<_T>(input_m);
   ImageGradient ig;
   ig.create(input_m,1,0.0,false, true );
-  cv::Mat_<float> m, dx,dy,grad_d, grad_m;
+  cv::Mat_<float> m, dx,dy,grad_d, grad_o, grad_m;
   input_m.convertTo(m, CV_32F );
   cv::Sobel(m,dx,CV_32F,1,0);
   cv::Sobel(m,dy,CV_32F,0,1);
@@ -108,9 +108,36 @@ template < typename _T > static void testOperators()
   ASSERT_TRUE(identicalMats(ig.getGradientX(),dx));
   ASSERT_TRUE(identicalMats(ig.getGradientY(),dy));
 
-  cv::phase(dx, dy, grad_d );
+  grad_d.create(im_size);
+  for( int r = 0; r < im_size.height; r++ )
+  {
+    for( int c = 0; c < im_size.width; c++ )
+    {
+      float vx = dx.at<float>(r,c), vy = dy.at<float>(r,c);
+      if( vx == 0.0f && vy == 0.0f )
+        grad_d.at<float>(r,c) = 0.0f;
+      else
+        grad_d.at<float>(r,c) = atan(vy/vx);
+    }
+  }
+
   ASSERT_TRUE(identicalMats(ig.getGradientDirections(),grad_d));
 
+  grad_o.create(im_size);
+  for( int r = 0; r < im_size.height; r++ )
+  {
+    for( int c = 0; c < im_size.width; c++ )
+    {
+      float vx = dx.at<float>(r,c), vy = dy.at<float>(r,c);
+      if( vx == 0.0f && vy == 0.0f )
+        grad_o.at<float>(r,c) = 0.0f;
+      else
+        grad_o.at<float>(r,c) = atan2(vy, vx);
+    }
+  }
+
+  ASSERT_TRUE(identicalMats(ig.getGradientOrientations(),grad_o));
+  
   grad_m = cv::abs(dx) + cv::abs(dy);
   cv::normalize(grad_m, grad_m, 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
 
