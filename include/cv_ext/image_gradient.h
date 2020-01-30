@@ -181,6 +181,8 @@ public:
    * @param[in] pyr_level Desired pyramid level
    * @param[in] type Interpolation type used to look-up the values
    *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
    * @note The grey-level [min,max] range is the same as the input image, so it'is not automatically normalized
    * between 0 and 1
    */
@@ -195,6 +197,8 @@ public:
    * @param[in] pyr_level Desired pyramid level
    * @param[in] type Interpolation type used to look-up the values
    *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
    * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
    * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
    */
@@ -209,6 +213,8 @@ public:
    * @param[in] pyr_level Desired pyramid level
    * @param[in] type Interpolation type used to look-up the values
    *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
    * If the current object has been created with the flag use_scharr_operator set to true, the derivatives are computed
    * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
    */
@@ -223,6 +229,8 @@ public:
    * @param[in] pyr_level Desired pyramid level
    * @param[in] type Interpolation type used to look-up the values
    *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
    * The gradient direction is computed using the atan2() function applied to each X,Y derivative component.
    */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
@@ -234,14 +242,17 @@ public:
    *
    * @param[in] coords Desired pixel locations
    * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
    *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
    * If the current object has been created with the flag fast_magnitude set to true, the magnitude is computed as
    * the sum of absolute values of the X,Y derivatives, otherwise the L2 norm of such components is used.
-   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
-   * by the template parameter _align.
    */
   std::vector<float> getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_BILINEAR  );
+
+  const float OUT_OF_IMG_VAL = std::numeric_limits<float>::max();
 
 private:
 

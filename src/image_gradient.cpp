@@ -1,12 +1,7 @@
 #include "cv_ext/image_gradient.h"
-#include "cv_ext/macros.h"
 
-#include <iostream>
 #include <stdexcept>
-#include <cmath>
 #include <limits>
-#include <boost/concept_check.hpp>
-#include <boost/thread/locks.hpp>
 
 #include "cv_ext/interpolations.h"
 #include "cv_ext/debug_tools.h"
@@ -285,13 +280,15 @@ template < MemoryAlignment _align >
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );
-  
+
   for( int i = 0; i < v_size; i++ )
   {
     const cv::Point2f &coord = coords.at(i);
     const int x = cvRound(coord.x), y = cvRound(coord.y);
-    cv_ext_assert( x >= 0 && y >= 0 && x < res_img.cols && y < res_img.rows );
-    res_vec[i] = static_cast<float>(res_img.template at<T> (y, x ) );
+    if( x >= 0 && y >= 0 && x < res_img.cols && y < res_img.rows )
+      res_vec[i] = static_cast<float>(res_img.template at<T> (y, x ) );
+    else
+      res_vec[i] =  OUT_OF_IMG_VAL;
   }
   
   return res_vec;
@@ -304,15 +301,20 @@ template < MemoryAlignment _align >
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );
-  
+
   for( int i = 0; i < v_size; i++ )
   {
     const cv::Point2f &coord = coords.at(i);
-    const float &x = coord.x, &y = coord.y;
-    cv_ext_assert( x >= 1.0f && y >= 1.0f &&
-                   x < static_cast<float>(res_img.cols) - 1.0f &&
-                   y < static_cast<float>(res_img.rows) - 1.0f );
-    res_vec[i] =  bilinearInterp<T>(res_img, x, y );
+    const float &x = coord.x, &y = coord.y,
+                w = static_cast<float>(res_img.cols) - 1.0f,
+                h = static_cast<float>(res_img.rows) - 1.0f;
+    if( x >= 1.0f && y >= 1.0f && x < w && y < h )
+      res_vec[i] =  bilinearInterp<T>(res_img, x, y );
+    else
+    {
+      res_vec[i] =  OUT_OF_IMG_VAL;
+    }
+
   }
   
   return res_vec;
@@ -325,15 +327,17 @@ template < MemoryAlignment _align >
 {
   int v_size = coords.size();
   std::vector<float> res_vec(v_size );
-  
+
   for( int i = 0; i < v_size; i++ )
   {
     const cv::Point2f &coord = coords.at(i);
-    const float &x = coord.x, &y = coord.y;
-    cv_ext_assert( x >= 2.0f && y >= 2.0f &&
-                   x < static_cast<float>(res_img.cols) - 2.0f &&
-                   y < static_cast<float>(res_img.rows) - 2.0f );
-    res_vec[i] =  bicubicInterp<T>(res_img, x, y );
+    const float &x = coord.x, &y = coord.y,
+        w = static_cast<float>(res_img.cols) - 2.0f,
+        h = static_cast<float>(res_img.rows) - 2.0f;
+    if( x >= 2.0f && y >= 2.0f && x < w && y < h )
+      res_vec[i] =  bicubicInterp<T>(res_img, x, y );
+    else
+      res_vec[i] =  OUT_OF_IMG_VAL;
   }
 
   return res_vec;

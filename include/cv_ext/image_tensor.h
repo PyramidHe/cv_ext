@@ -98,5 +98,6 @@ private:
 };
 
 typedef BasicImageTensor<CV_EXT_DEFAULT_ALIGNMENT> ImageTensor;
+typedef std::shared_ptr< ImageTensor > ImageTensorPtr;
 
 }
