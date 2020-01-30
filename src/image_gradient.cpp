@@ -129,7 +129,21 @@ template < MemoryAlignment _align >
 
   gradient_dir_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
 
-  cv::phase(dx_imgs_[scale_index], dy_imgs_[scale_index], gradient_dir_imgs_[scale_index]);
+  int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+                *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
+    for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+    {
+      if( *dx_p || *dy_p )
+        *dir_p = atan(*dy_p / *dx_p);
+      else
+        *dir_p = 0.0f;
+    }
+  }
 }
 
 template < MemoryAlignment _align >
@@ -140,7 +154,7 @@ template < MemoryAlignment _align >
 
   cv_ext::BasicAlignedMat < _align > gradient_mag_img;
 
-  if(fast_magnitude_)
+  if( fast_magnitude_ )
   {
     cv_ext::BasicAlignedMat < _align > abs_dx_img( dx_imgs_[scale_index].size(), dx_imgs_[scale_index].type() ),
                                        abs_dy_img( dy_imgs_[scale_index].size(), dy_imgs_[scale_index].type() );
@@ -311,10 +325,7 @@ template < MemoryAlignment _align >
     if( x >= 1.0f && y >= 1.0f && x < w && y < h )
       res_vec[i] =  bilinearInterp<T>(res_img, x, y );
     else
-    {
       res_vec[i] =  OUT_OF_IMG_VAL;
-    }
-
   }
   
   return res_vec;

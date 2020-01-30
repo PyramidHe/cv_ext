@@ -155,7 +155,8 @@ public:
    *
    * @param[in] pyr_level Desired pyramid level
    *
-   * The gradient direction is computed using the atan2() function applied to each X,Y derivative component.
+   * The gradient direction is computed using the atan() function applied to each X,Y derivative component.
+   * When both X and Y derivatives are 0, di direction is set to 0.
    * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
    * by the template parameter _align.
    */
@@ -231,7 +232,8 @@ public:
    *
    * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
    * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
-   * The gradient direction is computed using the atan2() function applied to each X,Y derivative component.
+   * The gradient direction is computed using the atan() function applied to each X,Y derivative component.
+   * When both X and Y derivatives are 0, di direction is set to 0.
    */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_BILINEAR  );
