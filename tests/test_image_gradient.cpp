@@ -137,7 +137,7 @@ template < typename _T > static void testOperators()
   }
 
   ASSERT_TRUE(identicalMats(ig.getGradientOrientations(),grad_o));
-  
+
   grad_m = cv::abs(dx) + cv::abs(dy);
   cv::normalize(grad_m, grad_m, 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
 
