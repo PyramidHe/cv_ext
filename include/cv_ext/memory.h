@@ -5,7 +5,7 @@
 #if defined(__arm__) || defined(__aarch64__)
 
 #include <cstdlib>
-#define CV_EXT_CV_EXT_ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
+#define CV_EXT_ALIGNED_MALLOC(size, alignment) aligned_alloc((size_t)(alignment), (size_t)(size))
 #define CV_EXT_ALIGNED_FREE(p) free((void *)(p))
 
 #else
