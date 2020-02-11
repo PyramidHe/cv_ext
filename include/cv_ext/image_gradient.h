@@ -200,7 +200,7 @@ public:
    * between 0 and 1
    */
   std::vector<float> getIntensities( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                     InterpolationType type = INTERP_BILINEAR );
+                                     InterpolationType type = INTERP_NEAREST_NEIGHBOR );
 
   /**
    * @brief Provides a vector of values extracted from the derivative of the the input image along the X direction,
@@ -216,7 +216,7 @@ public:
    * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
    */
   std::vector<float> getGradientX( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                    InterpolationType type = INTERP_BILINEAR );
+                                    InterpolationType type = INTERP_NEAREST_NEIGHBOR );
 
   /**
    * @brief Provides a vector of values extracted from the derivative of the the input image along the Y direction,
@@ -232,7 +232,7 @@ public:
    * using the 3x3 Scharr kernel; othervise, the Sobel operator is used.
    */
   std::vector<float> getGradientY( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                    InterpolationType type = INTERP_BILINEAR );
+                                    InterpolationType type = INTERP_NEAREST_NEIGHBOR );
 
   /**
    * @brief Provides a vector of values extracted from the gradient direction image (in radians),
@@ -248,7 +248,7 @@ public:
    * each X,Y derivative component. When both X and Y derivatives are 0, the direction is set to 0.
    */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                            InterpolationType type = INTERP_BILINEAR  );
+                                            InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
 
   /**
    * @brief Provides a vector of values extracted from the gradient orientation image (in radians),
@@ -264,7 +264,7 @@ public:
    * each X,Y derivative component. When both X and Y derivatives are 0, the orientation is set to 0.
    */
   std::vector<float> getGradientOrientations( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                              InterpolationType type = INTERP_BILINEAR  );
+                                              InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
 
   /**
    * @brief Provides a vector of values extracted from the gradient magnitude image, extracted at desired locations and
@@ -280,7 +280,7 @@ public:
    * the sum of absolute values of the X,Y derivatives, otherwise the L2 norm of such components is used.
    */
   std::vector<float> getGradientMagnitudes( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                            InterpolationType type = INTERP_BILINEAR  );
+                                            InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
 
   const float OUT_OF_IMG_VAL = std::numeric_limits<float>::max();
 
