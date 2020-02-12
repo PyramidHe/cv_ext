@@ -34,8 +34,8 @@ public:
     cam_model_(cam_model),
     parallelism_enabled_(false) 
   {
-    r_quat_[0] = 1.0; r_quat_[1] = r_quat_[2] = r_quat_[3] = 1.0;
-    t_vec_[0] = t_vec_[1] = t_vec_[2];
+    r_quat_[0] = 1.0; r_quat_[1] = r_quat_[2] = r_quat_[3] = 0.0;
+    t_vec_[0] = t_vec_[1] = t_vec_[2] = 0.0;
   };
 
   //! @brief Provide the camera model object used for projection

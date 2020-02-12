@@ -241,13 +241,13 @@ public:
    * Define a new image that is a rectangular portion of the original image. 
    * If the region of interest is enabled (see enableRegionOfInterest()) the PinholeCameraModel 
    * object will works with a new image plane represented by the provided RoI. For instance, 
-   * the point projection operations will provided outputs with a 2D offset defind 
+   * the point projection operations will provided outputs with a 2D offset defined
    * by top-left corner of the rectangle that defines the region of interest.
    * The region of interest should have non zero size, and it should be inside the image.
    * \note The region of interest set with this function refers to the original, not scaled, image 
    *       (see origImgWidth() and origImgHeight() to query the original image size): 
    *       to query the current (possibly scaled) RoI, used regionOfInterest().
-   *       If the scale is changed, the region of interest changes accordling.
+   *       If the scale is changed, the region of interest changes accordingly.
    * \warning The RoI is NOT enabled by default: you should explicitly call enableRegionOfInterest(true) 
    *          to enable it
    */
