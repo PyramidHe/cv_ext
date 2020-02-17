@@ -241,10 +241,10 @@ namespace cv_ext
     normalizer = _T(1) / normalizer;
     _T n_r_quat[4];
 
-    n_r_quat[0] *= normalizer;
-    n_r_quat[1] *= normalizer;
-    n_r_quat[2] *= normalizer;
-    n_r_quat[3] *= normalizer;
+    n_r_quat[0] = r_quat[0]*normalizer;
+    n_r_quat[1] = r_quat[1]*normalizer;
+    n_r_quat[2] = r_quat[2]*normalizer;
+    n_r_quat[3] = r_quat[3]*normalizer;
 
     eigen_r_quat = Eigen::Quaternion< _T >( n_r_quat[0], n_r_quat[1], n_r_quat[2], n_r_quat[3] );
   }
