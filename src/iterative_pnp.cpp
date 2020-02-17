@@ -8,9 +8,7 @@
 
 struct PnPReprojectionError
 {
-  PnPReprojectionError ( const cv_ext::PinholeCameraModel &cam_model,
-                         const cv::Point3f &obj_pt, const cv::Point2f &proj_pt ) :
-    cam_model_ ( cam_model ),
+  PnPReprojectionError ( const cv::Point3f &obj_pt, const cv::Point2f &proj_pt ) :
     obj_pt_{obj_pt.x, obj_pt.y, obj_pt.z },
     observed_pt_{ proj_pt.x, proj_pt.y } {};
 
@@ -25,10 +23,10 @@ struct PnPReprojectionError
     ceres::QuaternionRotatePoint( pos, obj_pt, transf_pt );
     transf_pt[0] += pos[4];
     transf_pt[1] += pos[5];
-    // Ensure cheirality constraint
-    transf_pt[2] += exp(pos[6]);
-  
-    cam_model_.project( transf_pt, proj_pt );  
+    transf_pt[2] += pos[6];
+
+    proj_pt[0] = transf_pt[0]/transf_pt[2];
+    proj_pt[1] = transf_pt[1]/transf_pt[2];
 
     residuals[0] = proj_pt[0] - observed_pt_[0];
     residuals[1] = proj_pt[1] - observed_pt_[1];
@@ -39,16 +37,14 @@ struct PnPReprojectionError
   
   // Factory to hide the construction of the CostFunction object from
   // the client code.
-  static ceres::CostFunction* Create( const cv_ext::PinholeCameraModel &cam_model,
-                                      const cv::Point3f &obj_pt, const cv::Point2f &proj_pt ) 
+  static ceres::CostFunction* Create( const cv::Point3f &obj_pt, const cv::Point2f &proj_pt )
   {
     return (new ceres::AutoDiffCostFunction<PnPReprojectionError, 2, 7 >(
-                new PnPReprojectionError( cam_model, obj_pt, proj_pt ) ) );
+                new PnPReprojectionError( obj_pt, proj_pt ) ) );
   }
 
 private:
   
-  const cv_ext::PinholeCameraModel &cam_model_;
   double obj_pt_[3], observed_pt_[2];
 
 };
@@ -56,10 +52,8 @@ private:
 template < int _DIM >
 struct ConstrainedPnPReprojectionError
 {
-  ConstrainedPnPReprojectionError ( const cv_ext::PinholeCameraModel &cam_model,
-                                    const cv::Point3f &obj_pt, const cv::Point2f &proj_pt,
+  ConstrainedPnPReprojectionError ( const cv::Point3f &obj_pt, const cv::Point2f &proj_pt,
                                     double const_val ) :
-      cam_model_ ( cam_model ),
       obj_pt_{obj_pt.x, obj_pt.y, obj_pt.z },
       observed_pt_{ proj_pt.x, proj_pt.y },
       const_val_(const_val){};
@@ -70,17 +64,15 @@ struct ConstrainedPnPReprojectionError
 
   // Factory to hide the construction of the CostFunction object from
   // the client code.
-  static ceres::CostFunction* Create( const cv_ext::PinholeCameraModel &cam_model,
-                                      const cv::Point3f &obj_pt, const cv::Point2f &proj_pt,
+  static ceres::CostFunction* Create( const cv::Point3f &obj_pt, const cv::Point2f &proj_pt,
                                       double const_val )
   {
     return (new ceres::AutoDiffCostFunction<ConstrainedPnPReprojectionError, 2, 6>(
-        new ConstrainedPnPReprojectionError( cam_model, obj_pt, proj_pt, const_val ) ) );
+        new ConstrainedPnPReprojectionError( obj_pt, proj_pt, const_val ) ) );
   }
 
  protected:
 
-  const cv_ext::PinholeCameraModel &cam_model_;
   double obj_pt_[3], observed_pt_[2];
   double const_val_;
 
@@ -96,10 +88,10 @@ template <> template<typename _T> bool ConstrainedPnPReprojectionError<0> ::
   ceres::QuaternionRotatePoint(pos, obj_pt, transf_pt);
   transf_pt[0] += _T(const_val_);
   transf_pt[1] += pos[4];
-  // Ensure cheirality constraint
-  transf_pt[2] += exp(pos[5]);
+  transf_pt[2] += pos[5];
 
-  cam_model_.project(transf_pt, proj_pt);
+  proj_pt[0] = transf_pt[0]/transf_pt[2];
+  proj_pt[1] = transf_pt[1]/transf_pt[2];
 
   residuals[0] = proj_pt[0] - observed_pt_[0];
   residuals[1] = proj_pt[1] - observed_pt_[1];
@@ -117,10 +109,10 @@ operator()(const _T *const pos, _T *residuals) const
   ceres::QuaternionRotatePoint(pos, obj_pt, transf_pt);
   transf_pt[0] += pos[4];
   transf_pt[1] += _T(const_val_);
-  // Ensure cheirality constraint
-  transf_pt[2] += exp(pos[5]);
+  transf_pt[2] += pos[5];
 
-  cam_model_.project(transf_pt, proj_pt);
+  proj_pt[0] = transf_pt[0]/transf_pt[2];
+  proj_pt[1] = transf_pt[1]/transf_pt[2];
 
   residuals[0] = proj_pt[0] - observed_pt_[0];
   residuals[1] = proj_pt[1] - observed_pt_[1];
@@ -140,7 +132,8 @@ operator()(const _T *const pos, _T *residuals) const
   transf_pt[1] += pos[5];
   transf_pt[2] += _T(const_val_);
 
-  cam_model_.project(transf_pt, proj_pt);
+  proj_pt[0] = transf_pt[0]/transf_pt[2];
+  proj_pt[1] = transf_pt[1]/transf_pt[2];
 
   residuals[0] = proj_pt[0] - observed_pt_[0];
   residuals[1] = proj_pt[1] - observed_pt_[1];
@@ -155,7 +148,14 @@ void IterativePnP::setCamModel ( const cv_ext::PinholeCameraModel& cam_model )
 
 void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts )
 {
-  transf_ << 1.0, 0, 0, 0, 0, 0, 0.0, 0;
+  transf_ << 1.0, 0, 0, 0, 0, 0, 1.0, 0;
+
+  std::vector<cv::Point2f> norm_proj_pts(proj_pts.size());
+  const float *proj_pts_p = reinterpret_cast< const float * >(proj_pts.data());
+  float *norm_proj_pts_p = reinterpret_cast< float* >(norm_proj_pts.data());
+
+  for ( int i = 0; i < static_cast<int>(proj_pts.size()); ++i, proj_pts_p += 2, norm_proj_pts_p += 2 )
+    cam_model_.normalize(proj_pts_p, norm_proj_pts_p);
 
   ceres::Problem problem;
   ceres::Solver::Options options;
@@ -170,13 +170,17 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
     for ( int i = 0; i < static_cast<int>(obj_pts.size()); ++i )
     {
       ceres::CostFunction* cost_function =
-          ConstrainedPnPReprojectionError<0>::Create ( cam_model_, obj_pts[i], proj_pts[i], fixed_value_ );
+          ConstrainedPnPReprojectionError<0>::Create ( obj_pts[i], norm_proj_pts[i], fixed_value_ );
 
       problem.AddResidualBlock ( cost_function, nullptr, transf_.data() );
     }
+
+    // Ensure cheirality constraint
+    problem.SetParameterLowerBound(transf_.data(), 5, 0 );
+
     ceres::Solve ( options, &problem, &summary );
 
-    transf_(6) = exp(transf_(5));
+    transf_(6) = transf_(5);
     transf_(5) = transf_(4);
     transf_(4) = fixed_value_;
   }
@@ -185,13 +189,17 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
     for ( int i = 0; i < static_cast<int>(obj_pts.size()); ++i )
     {
       ceres::CostFunction* cost_function =
-          ConstrainedPnPReprojectionError<1>::Create ( cam_model_, obj_pts[i], proj_pts[i], fixed_value_ );
+          ConstrainedPnPReprojectionError<1>::Create ( obj_pts[i], norm_proj_pts[i], fixed_value_ );
 
       problem.AddResidualBlock ( cost_function, nullptr, transf_.data() );
     }
+
+    // Ensure cheirality constraint
+    problem.SetParameterLowerBound(transf_.data(), 5, 0 );
+
     ceres::Solve ( options, &problem, &summary );
 
-    transf_(6) = exp(transf_(5));
+    transf_(6) = transf_(5);
     transf_(5) = fixed_value_;
 
   }
@@ -200,7 +208,7 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
     for ( int i = 0; i < static_cast<int>(obj_pts.size()); ++i )
     {
       ceres::CostFunction* cost_function =
-          ConstrainedPnPReprojectionError<2>::Create ( cam_model_, obj_pts[i], proj_pts[i], fixed_value_ );
+          ConstrainedPnPReprojectionError<2>::Create ( obj_pts[i], norm_proj_pts[i], fixed_value_ );
 
       problem.AddResidualBlock ( cost_function, nullptr, transf_.data() );
     }
@@ -213,12 +221,15 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
     for ( int i = 0; i < static_cast<int>(obj_pts.size()); ++i )
     {
       ceres::CostFunction* cost_function =
-          PnPReprojectionError::Create ( cam_model_, obj_pts[i], proj_pts[i] );
+          PnPReprojectionError::Create ( obj_pts[i], norm_proj_pts[i] );
 
       problem.AddResidualBlock ( cost_function, nullptr, transf_.data() );
     }
+
+    // Ensure cheirality constraint
+    problem.SetParameterLowerBound(transf_.data(), 6, 0 );
+
     ceres::Solve ( options, &problem, &summary );
-    transf_(6) = exp(transf_(6));
   }
 }
 
@@ -253,10 +264,10 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
                             cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec )
 {
   compute(obj_pts, proj_pts);
-  
+
   double angle_axis[3];
   ceres::QuaternionToAngleAxis<double> ( transf_.data(), angle_axis );
-  
+
   r_vec ( 0,0 ) = angle_axis[0];
   r_vec ( 1,0 ) = angle_axis[1];
   r_vec ( 2,0 ) = angle_axis[2];
@@ -266,13 +277,20 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
   t_vec ( 2,0 ) = transf_(6,0);
 }
 
-void IterativePnP::fixTranslationComponent(int index, double value )
+void IterativePnP::constrainsTranslationComponent(int index, double value )
 {
   if( index < 0 || index > 2 || ( index == 2 && value <= 0 ) )
   {
     fixed_index_ = -1;
-    return;
   }
-  fixed_index_ = index;
-  fixed_value_ = value;
+  else
+  {
+    fixed_index_ = index;
+    fixed_value_ = value;
+  }
+}
+
+void IterativePnP::removeConstraints()
+{
+  fixed_index_ = -1;
 }

@@ -11,7 +11,8 @@ public:
 
   void setCamModel ( const cv_ext::PinholeCameraModel& cam_model );
   void setNumIterations( int n ){ num_iterations_ = n; };
-  void fixTranslationComponent( int index, double value );
+  void constrainsTranslationComponent(int index, double value );
+  void removeConstraints();
 
   void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts, 
                 double r_quat[4], double t_vec[3] );
