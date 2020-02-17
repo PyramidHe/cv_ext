@@ -15,8 +15,8 @@ template < MemoryAlignment _align > static void testAlignment()
 {
   const int num_levels = 5;
   cv::Mat m(cv::Size(317,199), cv::DataType<ushort>::type);
-  cv_ext::BasicImagePyramid<_align> pyr1( m, num_levels, -1, true );
-  cv_ext::BasicImagePyramid<_align> pyr2( m, num_levels, cv::DataType<float>::type, true );
+  cv_ext::ImagePyramidBase<_align> pyr1(m, num_levels, -1, true );
+  cv_ext::ImagePyramidBase<_align> pyr2(m, num_levels, cv::DataType<float>::type, true );
   for( int i = 0; i < num_levels; i++ )
   {
     ASSERT_TRUE(CV_EXT_IS_ALIGNED(pyr1[i].data, _align));
@@ -25,7 +25,7 @@ template < MemoryAlignment _align > static void testAlignment()
     ASSERT_EQ(pyr2[i].step[0]%_align,0);
   }
 
-  std::vector< cv_ext::BasicImagePyramid<_align> > pyr_vec;
+  std::vector< cv_ext::ImagePyramidBase<_align> > pyr_vec;
   pyr_vec.reserve(2);
   for( int i = 0; i < 2; i++ )
     pyr_vec.emplace_back( m, num_levels, -1, true );

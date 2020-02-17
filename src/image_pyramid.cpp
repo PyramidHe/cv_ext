@@ -7,25 +7,25 @@ using namespace cv;
 using namespace cv_ext;
 using namespace std;
 
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_NONE>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_16>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_32>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_64>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_128>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_256>;
-template class cv_ext::BasicImagePyramid<MEM_ALIGN_512>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_NONE>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_16>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_32>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_64>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_128>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_256>;
+template class cv_ext::ImagePyramidBase<MEM_ALIGN_512>;
 
 template < MemoryAlignment _align >
-  BasicImagePyramid< _align >::BasicImagePyramid( const cv::Mat &img, int pyr_levels, int data_type, bool deep_copy  )
+  ImagePyramidBase<_align >::ImagePyramidBase(const cv::Mat &img, int pyr_levels, int data_type, bool deep_copy  )
 {
   create( img, pyr_levels, data_type, deep_copy );
 }
 
 template < MemoryAlignment _align >
-  void BasicImagePyramid< _align >::create( const Mat &img, int pyr_levels, int data_type, bool deep_copy )
+  void ImagePyramidBase<_align >::create(const Mat &img, int pyr_levels, int data_type, bool deep_copy )
 {
   if( pyr_levels < 1 )
-    throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
+    throw invalid_argument ( "ImagePyramidBase::Number of level must be greater or equal than 1" );
   
   scale_factor_ = 2.0; 
   gaussian_pyr_ = true;
@@ -36,15 +36,15 @@ template < MemoryAlignment _align >
 }
 
 template < MemoryAlignment _align >
-  void BasicImagePyramid< _align >::createCustom ( const Mat& img, int pyr_levels, double pyr_scale_factor,
-                                                   int data_type, InterpolationType interp_type, bool deep_copy )
+  void ImagePyramidBase<_align >::createCustom (const Mat& img, int pyr_levels, double pyr_scale_factor,
+                                                int data_type, InterpolationType interp_type, bool deep_copy )
 {
   
   if ( pyr_scale_factor <= 1.0 || pyr_scale_factor > 2.0 )
-    throw invalid_argument ( "BasicImagePyramid::Pyramid scale factor must be in the range (1,2]" );
+    throw invalid_argument ( "ImagePyramidBase::Pyramid scale factor must be in the range (1,2]" );
   
   if( pyr_levels < 1 )
-    throw invalid_argument ( "BasicImagePyramid::Number of level must be greater or equal than 1" );
+    throw invalid_argument ( "ImagePyramidBase::Number of level must be greater or equal than 1" );
 
   scale_factor_ = pyr_scale_factor; 
   gaussian_pyr_ = false;
@@ -55,16 +55,16 @@ template < MemoryAlignment _align >
 }
 
 template < MemoryAlignment _align >
-  double BasicImagePyramid< _align >::getScale ( int level ) const
+  double ImagePyramidBase<_align >::getScale (int level ) const
 {
   if( level < 0 || level >= num_levels_ )
-    throw invalid_argument("BasicImagePyramid::Scale index out of range");
+    throw invalid_argument("ImagePyramidBase::Scale index out of range");
   
   return scales_[level];
 }
 
 template < MemoryAlignment _align >
-  void BasicImagePyramid< _align >::buildPyr( const Mat& img, int data_type, bool deep_copy )
+  void ImagePyramidBase<_align >::buildPyr(const Mat& img, int data_type, bool deep_copy )
 {    
   pyr_imgs_.clear();
   pyr_imgs_.reserve( num_levels_ );

@@ -34,24 +34,24 @@
 namespace cv_ext
 {
 /**
- * @brief ImageTensor represents a 3D tensor (i.e., a 3D matrix) accessed by means a vector of OpenCV images (cv::Mat).
+ * @brief ImageTensorBase represents a 3D tensor (i.e., a 3D matrix) accessed by means a vector of OpenCV images (cv::Mat).
  *        It supports to specify the memory alignment (16, 32, 64, .. bytes).
  *
  * @tparam _align The internal data will be aligned at the requested boundary, see cv_ext::MemoryAlignment
  */
-template < MemoryAlignment _align > class BasicImageTensor
+template < MemoryAlignment _align > class ImageTensorBase
 {
 public:
-    
+
   /**
    * @brief Empty constructor: the tensor should be created using the method create()
    */
-  BasicImageTensor() = default;
+  ImageTensorBase() = default;
   
   /**
    * @brief Destructor: in case, release the manually allocated aigned memory
    */  
-  ~BasicImageTensor();
+  ~ImageTensorBase();
   
   /**
    * @brief Constructor: create a preallocated tensor with the size provided in input
@@ -63,7 +63,7 @@ public:
    *
    * Allocate a vector of depth cv::Mat, each one with size rows X cols and type provided by tha parameter data_type
    */
-  BasicImageTensor( int rows, int cols, int depth, int data_type );
+  ImageTensorBase(int rows, int cols, int depth, int data_type );
 
   /**
    * @brief Allocates a new tensor with the size provided in input
@@ -125,7 +125,7 @@ private:
   void *data_buf_ = nullptr;
 };
 
-typedef BasicImageTensor<CV_EXT_DEFAULT_ALIGNMENT> ImageTensor;
+typedef ImageTensorBase<CV_EXT_DEFAULT_ALIGNMENT> ImageTensor;
 typedef std::shared_ptr< ImageTensor > ImageTensorPtr;
 
 }

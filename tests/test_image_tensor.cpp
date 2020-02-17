@@ -11,7 +11,7 @@ template < MemoryAlignment _align > static void testAlignment()
 {
   const int depth = 7;
 
-  cv_ext::BasicImageTensor< _align > tens1( 317, 199,  depth, cv::DataType<float>::type ), tens2;
+  cv_ext::ImageTensorBase<_align > tens1(317, 199, depth, cv::DataType<float>::type ), tens2;
   tens2.create(1023, 769,  depth, cv::DataType<float>::type );
 
   for( int i = 0; i < depth; i++ )

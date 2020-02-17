@@ -18,7 +18,7 @@ template < MemoryAlignment _align > static void testAlignment()
   cv::Mat m1(cv::Size(317,199), cv::DataType<ushort>::type);
   fillRandom<ushort>(m1);
 
-  cv_ext::BasicImageGradient<_align> ig1( m1, num_levels );
+  cv_ext::ImageGradientBase<_align> ig1(m1, num_levels );
   cv::Mat test_m[5];
   for( int i = 0; i < num_levels; i++ )
   {
@@ -38,7 +38,7 @@ template < MemoryAlignment _align > static void testAlignment()
   }
 
   cv::Mat tmp_m = ig1.getIntensities( 0 );
-  cv_ext::BasicImageGradient<_align> ig2;
+  cv_ext::ImageGradientBase<_align> ig2;
   ig2.create( tmp_m, num_levels, 1.33, true, true, false );
 
   for( int i = 0; i < num_levels; i++ )
@@ -58,7 +58,7 @@ template < MemoryAlignment _align > static void testAlignment()
     }
   }
 
-  std::vector< cv_ext::BasicImageGradient<_align> > ig_vec;
+  std::vector< cv_ext::ImageGradientBase<_align> > ig_vec;
   ig_vec.reserve(vec_size);
   for( int i = 0; i < vec_size; i++ )
     ig_vec.emplace_back( m1, num_levels );

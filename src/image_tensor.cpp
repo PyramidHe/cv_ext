@@ -4,28 +4,28 @@
 using namespace cv;
 using namespace cv_ext;
 
-template class cv_ext::BasicImageTensor<MEM_ALIGN_NONE>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_16>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_32>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_64>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_128>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_256>;
-template class cv_ext::BasicImageTensor<MEM_ALIGN_512>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_NONE>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_16>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_32>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_64>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_128>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_256>;
+template class cv_ext::ImageTensorBase<MEM_ALIGN_512>;
 
 template < MemoryAlignment _align >
-  BasicImageTensor< _align >::BasicImageTensor ( int rows, int cols,  int depth, int data_type )
+  ImageTensorBase<_align >::ImageTensorBase (int rows, int cols, int depth, int data_type )
 {
   create ( rows, cols, depth, data_type );
 }
 
 template < MemoryAlignment _align >
-  BasicImageTensor< _align >::~BasicImageTensor()
+  ImageTensorBase<_align >::~ImageTensorBase()
 {
   releaseBuf();
 }
 
 template < MemoryAlignment _align >
-  void BasicImageTensor< _align >::releaseBuf()
+  void ImageTensorBase<_align >::releaseBuf()
 {
   if( data_buf_ )
     CV_EXT_ALIGNED_FREE( data_buf_ );
@@ -33,7 +33,7 @@ template < MemoryAlignment _align >
 }
 
 template < MemoryAlignment _align >
-  void BasicImageTensor< _align >::create ( int rows, int cols, int depth, int data_type )
+  void ImageTensorBase<_align >::create (int rows, int cols, int depth, int data_type )
 {
   rows_ = rows;
   cols_ = cols;

@@ -64,7 +64,7 @@ template < typename _Ti , typename _To  > inline
 }
 
 template < typename _Ti , typename _To, MemoryAlignment _align > inline
-  _To tensorGetPix ( const BasicImageTensor< _align > &tensor,
+  _To tensorGetPix ( const ImageTensorBase<_align > &tensor,
                      const _To &x, const _To &y, const _To &z, 
                      bool cyclic_z = true )
 {
@@ -118,7 +118,7 @@ template < typename _Ti , typename _To  > inline
 }
 
 template < typename _Ti , typename _To, MemoryAlignment _align > inline
-  _To tensorbilinearInterp ( const BasicImageTensor< _align > &tensor,
+  _To tensorbilinearInterp ( const ImageTensorBase<_align > &tensor,
                              const _To &x, const _To &y, const _To &z, 
                              bool cyclic_z = true )
 {
@@ -206,7 +206,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
 }
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj, MemoryAlignment _align > inline
-  ceres::Jet<_Tj, _Nj> tensorGetPix ( const BasicImageTensor< _align > &tensor,
+  ceres::Jet<_Tj, _Nj> tensorGetPix ( const ImageTensorBase<_align > &tensor,
                                       const ceres::Jet<_Tj, _Nj> &x, 
                                       const ceres::Jet<_Tj, _Nj> &y,
                                       const ceres::Jet<_Tj, _Nj> &z,
@@ -287,7 +287,7 @@ template < typename _Ti, typename _To, typename _Tj, int _Nj > inline
 }
 
 template < typename _Ti, typename _To, typename _Tj, int _Nj, MemoryAlignment _align > inline
-  ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const BasicImageTensor< _align > &tensor,
+  ceres::Jet<_Tj, _Nj> tensorbilinearInterp ( const ImageTensorBase<_align > &tensor,
                                               const ceres::Jet<_Tj, _Nj> &x, 
                                               const ceres::Jet<_Tj, _Nj> &y,
                                               const ceres::Jet<_Tj, _Nj> &z,

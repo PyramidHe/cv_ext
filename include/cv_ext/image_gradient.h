@@ -40,7 +40,7 @@
 namespace cv_ext
 {
 /**
- * @brief ImageGradient is an utility class used to produce the partial derivatives, the gradient magnitude and
+ * @brief ImageGradientBase is an utility class used to produce the partial derivatives, the gradient magnitude and
  *        the gradient orientation from an input image.
  *        It can provide also a gaussian pyramid representation of such operators, and it
  *        allows to specify the memory alignment (16, 32, 64, .. bytes).
@@ -51,7 +51,7 @@ namespace cv_ext
  *       is called.
  * @warning GetX() method are thread safe, while other methods are not
  */
-template < MemoryAlignment _align > class BasicImageGradient
+template < MemoryAlignment _align > class ImageGradientBase
 {
 public:
 
@@ -60,7 +60,7 @@ public:
    *
    * Use the method create() to setup the object with an input image
    */
-  BasicImageGradient() = default;
+  ImageGradientBase() = default;
 
   /**
    * @brief Constructor that setups the object from an input image
@@ -83,9 +83,9 @@ public:
    *
    * @warning If deep_copy is false and cv::Mat img has not proper memory alignment, this method raises an exception.
    */
-  BasicImageGradient( const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
-                      bool use_scharr_operator = true, bool fast_magnitude = true,
-                      bool deep_copy = true, bool bgr_color_order = true );
+  ImageGradientBase(const cv::Mat &img, unsigned int pyr_levels = 1, double pyr_scale_factor = 2.0,
+                    bool use_scharr_operator = true, bool fast_magnitude = true,
+                    bool deep_copy = true, bool bgr_color_order = true );
 
   /**
    * @brief Setup the object from an input image
@@ -116,12 +116,12 @@ public:
    *
    * @param [in] other moved object
    */
-  BasicImageGradient ( BasicImageGradient &&other );
+  ImageGradientBase (ImageGradientBase &&other );
 
-  BasicImageGradient( const BasicImageGradient &other ) = delete;
-  BasicImageGradient & operator=( const BasicImageGradient &other ) = delete;
+  ImageGradientBase(const ImageGradientBase &other ) = delete;
+  ImageGradientBase & operator=(const ImageGradientBase &other ) = delete;
 
-  virtual ~BasicImageGradient() = default;
+  virtual ~ImageGradientBase() = default;
 
   /**
    * @brief Provides the numbers of pyramid levels
@@ -321,13 +321,13 @@ private:
   void computeGradientMagnitude( int scale_index );
 
   template <typename T> std::vector<float>
-    getResultFromCordsNN( const cv_ext::BasicAlignedMat < _align > &res_img,
+    getResultFromCordsNN( const cv_ext::AlignedMatBase <_align > &res_img,
                           const std::vector<cv::Point2f> &coords ) const;
   template <typename T> std::vector<float>
-    getResultFromCordsBL( const cv_ext::BasicAlignedMat < _align > &res_img,
+    getResultFromCordsBL( const cv_ext::AlignedMatBase <_align > &res_img,
                           const std::vector<cv::Point2f> &coords ) const;
   template <typename T> std::vector<float>
-    getResultFromCordsBC( const cv_ext::BasicAlignedMat < _align > &res_img,
+    getResultFromCordsBC( const cv_ext::AlignedMatBase <_align > &res_img,
                           const std::vector<cv::Point2f> &coords ) const;
 
   std::recursive_mutex mutex_;
@@ -338,14 +338,14 @@ private:
   bool fast_magnitude_ = true;
   bool bgr_color_order_ = true;
 
-  BasicImagePyramid < _align > gl_pyr_;
+  ImagePyramidBase <_align > gl_pyr_;
 
-  std::vector< cv_ext::BasicAlignedMat < _align > > dx_imgs_, dy_imgs_;
-  std::vector< cv_ext::BasicAlignedMat < _align > > gradient_dir_imgs_;
-  std::vector< cv_ext::BasicAlignedMat < _align > > gradient_ori_imgs_;
-  std::vector< cv_ext::BasicAlignedMat < _align > > gradient_mag_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > dx_imgs_, dy_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > gradient_dir_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > gradient_ori_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > gradient_mag_imgs_;
 };
 
-typedef BasicImageGradient<CV_EXT_DEFAULT_ALIGNMENT> ImageGradient;
+typedef ImageGradientBase<CV_EXT_DEFAULT_ALIGNMENT> ImageGradient;
 
 }

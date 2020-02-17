@@ -11,17 +11,17 @@ using namespace cv_ext;
 
 template < MemoryAlignment _align > static void testAlignment()
 {
-  cv_ext::BasicAlignedMat<_align> m1;
+  cv_ext::AlignedMatBase<_align> m1;
 
   m1.create(cv::Size(1,1),cv::DataType<uchar>::type);
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
   ASSERT_EQ(m1.step[0]%_align,0);
 
-  cv_ext::BasicAlignedMat<_align> m2( 1, 1, cv::DataType<uchar>::type, 255 );
+  cv_ext::AlignedMatBase<_align> m2(1, 1, cv::DataType<uchar>::type, 255 );
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, _align));
   ASSERT_EQ(m2.step[0]%_align,0);
 
-  m1 = BasicAlignedMat<_align>( 11, 7, cv::DataType<uchar>::type );
+  m1 = AlignedMatBase<_align>(11, 7, cv::DataType<uchar>::type );
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
   ASSERT_EQ(m1.step[0]%_align,0);
 
@@ -29,7 +29,7 @@ template < MemoryAlignment _align > static void testAlignment()
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m2.data, _align));
   ASSERT_EQ(m2.step[0]%_align,0);
 
-  m1 = BasicAlignedMat<_align>( 11, 7, CV_8UC(3) );
+  m1 = AlignedMatBase<_align>(11, 7, CV_8UC(3) );
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m1.data, _align));
   ASSERT_EQ(m1.step[0]%_align,0);
 
@@ -39,15 +39,15 @@ template < MemoryAlignment _align > static void testAlignment()
 
   cv::Mat m3( 317,199, cv::DataType<double>::type );
   fillRandom<float>( m3 );
-  cv_ext::BasicAlignedMat<_align> m4(m3,true);
-  cv_ext::BasicAlignedMat<_align> m5(m4);
+  cv_ext::AlignedMatBase<_align> m4(m3, true);
+  cv_ext::AlignedMatBase<_align> m5(m4);
   ASSERT_TRUE(CV_EXT_IS_ALIGNED(m4.data, _align));
   ASSERT_EQ(m4.step[0]%_align,0);
   ASSERT_TRUE(identicalMats(m3,m4));
   ASSERT_TRUE(m3.data != m4.data);
   ASSERT_TRUE(m4.data == m5.data);
 
-  std::vector< BasicAlignedMat<_align> > m_vec;
+  std::vector<AlignedMatBase<_align> > m_vec;
   m_vec.reserve(2);
   for( int i = 0; i < 2; i++ )
   {
@@ -59,7 +59,7 @@ template < MemoryAlignment _align > static void testAlignment()
 
 template < MemoryAlignment _align > static void testAlignmentWithFunctions()
 {
-  cv_ext::BasicAlignedMat<_align> m1( 11, 7, cv::DataType<float>::type );
+  cv_ext::AlignedMatBase<_align> m1(11, 7, cv::DataType<float>::type );
   cv::Mat m2( 11, 7, cv::DataType<float>::type );
 
   fillRandom<float>( m2 );

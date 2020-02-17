@@ -37,12 +37,12 @@
 namespace cv_ext
 {
 /**
- * @brief BasicImagePyramid is an utility class used to produce a gaussian or a general image pyramid 
+ * @brief ImagePyramidBase is an utility class used to produce a gaussian or a general image pyramid
  *        from an input image.
  *
  * @tparam _align The internal data will be aligned at the requested boundary, see cv_ext::MemoryAlignment
  */
-template < MemoryAlignment _align > class BasicImagePyramid
+template < MemoryAlignment _align > class ImagePyramidBase
 {
 public:
 
@@ -51,12 +51,12 @@ public:
    *
    * Use the create() or createCustom() methods to build an image pyramid
    */  
-  BasicImagePyramid() = default;
+  ImagePyramidBase() = default;
 
-  BasicImagePyramid ( BasicImagePyramid&& other ) = default;
+  ImagePyramidBase (ImagePyramidBase&& other ) = default;
 
-  BasicImagePyramid ( const BasicImagePyramid& other ) = delete;
-  BasicImagePyramid& operator= ( const BasicImagePyramid& other ) = delete;
+  ImagePyramidBase (const ImagePyramidBase& other ) = delete;
+  ImagePyramidBase& operator= (const ImagePyramidBase& other ) = delete;
 
   /**
    * @brief Constructor that builds a gaussian image pyramid from an input image
@@ -73,7 +73,7 @@ public:
    *
    * @note The number of channels of each pyramid images is the the same as the input image img
    */
-  BasicImagePyramid( const cv::Mat &img, int pyr_levels, int data_type = -1, bool deep_copy = true );
+  ImagePyramidBase(const cv::Mat &img, int pyr_levels, int data_type = -1, bool deep_copy = true );
 
   /**
    * @brief Builds a gaussian image pyramid from an input image
@@ -164,12 +164,12 @@ private:
   int num_levels_ = 0;
   double scale_factor_ = 0.0;
 
-  std::vector< cv_ext::BasicAlignedMat<_align> > pyr_imgs_;
+  std::vector< cv_ext::AlignedMatBase<_align> > pyr_imgs_;
   std::vector<double> scales_; 
   bool gaussian_pyr_ = true;
   InterpolationType interp_type_ = cv_ext::INTERP_NEAREST_NEIGHBOR;
 };
 
-typedef BasicImagePyramid<CV_EXT_DEFAULT_ALIGNMENT> ImagePyramid;
+typedef ImagePyramidBase<CV_EXT_DEFAULT_ALIGNMENT> ImagePyramid;
 
 }

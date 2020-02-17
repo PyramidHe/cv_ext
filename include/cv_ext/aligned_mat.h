@@ -37,14 +37,14 @@ namespace cv_ext
  *
  * @tparam _align The data will be aligned at the requested boundary, see cv_ext::MemoryAlignment
  */ 
-template < MemoryAlignment _align > class BasicAlignedMat : public cv::Mat
+template < MemoryAlignment _align > class AlignedMatBase : public cv::Mat
 {
 public:
     
   /**
    * @brief Empty constructor: the mat should be created using the method create()
    */  
-  BasicAlignedMat();
+  AlignedMatBase();
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
@@ -53,7 +53,7 @@ public:
    * @param [in] cols New matrix number of columns
    * @param [in] data_type New matrix type, use cv::DataType< T >::type 
    */
-  BasicAlignedMat( int rows, int cols, int data_type );
+  AlignedMatBase(int rows, int cols, int data_type );
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
@@ -61,7 +61,7 @@ public:
    * @param [in] size New matrix size: cv::Size(cols, rows)
    * @param [in] data_type New matrix type, use cv::DataType< T >::type 
    */
-  BasicAlignedMat( cv::Size size, int data_type );
+  AlignedMatBase(cv::Size size, int data_type );
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
@@ -71,7 +71,7 @@ public:
    * @param [in] data_type New matrix type, use cv::DataType< T >::type 
    * @param [in] s A value used to initialize each matrix element 
    */
-  BasicAlignedMat( int rows, int cols, int data_type, const cv::Scalar& s );
+  AlignedMatBase(int rows, int cols, int data_type, const cv::Scalar& s );
 
   /**
    * @brief Constructor: create a preallocated matrix with the size provided in input
@@ -80,12 +80,12 @@ public:
    * @param [in] data_type New matrix type, use cv::DataType< T >::type
    * @param [in] s A value used to initialize each matrix element 
    */
-  BasicAlignedMat( cv::Size size, int data_type, const cv::Scalar& s );
+  AlignedMatBase(cv::Size size, int data_type, const cv::Scalar& s );
   
   /**
    * @brief Destructor: in case, release the manually allocated aigned memory
    */
-  virtual ~BasicAlignedMat(){};
+  virtual ~AlignedMatBase(){};
 
 
   /**
@@ -97,7 +97,7 @@ public:
    *
    * @warning If the source cv::Mat has not proper memory alignment, the constructor raises an exception.
    */
-  BasicAlignedMat( const cv::Mat& other, bool copy_data=false );
+  AlignedMatBase(const cv::Mat& other, bool copy_data=false );
 
   /**
    * @brief Assignment operator with a cv::Mat
@@ -110,13 +110,13 @@ public:
    *
    * @warning If the input cv::Mat has not proper memory alignment, this method raises an exception.
    */
-  BasicAlignedMat& operator=( const cv::Mat& other );
+  AlignedMatBase& operator=(const cv::Mat& other );
 
 private:
 
   void setAllocator();
 };
 
-typedef BasicAlignedMat<CV_EXT_DEFAULT_ALIGNMENT> AlignedMat;
+typedef AlignedMatBase<CV_EXT_DEFAULT_ALIGNMENT> AlignedMat;
 
 }
