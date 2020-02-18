@@ -34,7 +34,6 @@
 #include <stdexcept>
 #include <boost/concept_check.hpp>
 
-// TODO Deal with quaternion normalization
 namespace cv_ext
 {
   template <typename _T, int _ROWS, int _COLS> inline void openCv2Eigen( const cv::Mat_<_T> &cv_mat, 
@@ -229,10 +228,13 @@ namespace cv_ext
   
   template <typename _T> inline void eigenQuat2Quat( const Eigen::Quaternion< _T > &eigen_r_quat, _T r_quat[4] )
   {
-    r_quat[0] = eigen_r_quat.w(); 
-    r_quat[1] = eigen_r_quat.x();
-    r_quat[2] = eigen_r_quat.y();
-    r_quat[3] = eigen_r_quat.z();
+    _T normalizer = eigen_r_quat.norm();
+    normalizer = _T(1) / normalizer;
+
+    r_quat[0] = normalizer*eigen_r_quat.w();
+    r_quat[1] = normalizer*eigen_r_quat.x();
+    r_quat[2] = normalizer*eigen_r_quat.y();
+    r_quat[3] = normalizer*eigen_r_quat.z();
   }
   
   template <typename _T> inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
