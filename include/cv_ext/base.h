@@ -193,9 +193,12 @@ template<typename _TPoint3D> static inline
  * @return The computed distance
  */
 template<typename _T>
-  _T rotationDist( Eigen::Matrix<_T, 3, 3> r_mat0, Eigen::Matrix<_T, 3, 3> r_mat1 )
+  _T rotationDist( const Eigen::Matrix<_T, 3, 3> &r_mat0, const Eigen::Matrix<_T, 3, 3> &r_mat1 )
 {
-  return acos( 0.5*( (r_mat0*r_mat1.transpose()).trace() - 1.0) );
+  _T trace = (r_mat0*r_mat1.transpose()).trace();
+  if( trace > 3.0 )
+    trace = 3.0;
+  return acos( 0.5*( trace - 1.0 ) );
 }
 
 }
