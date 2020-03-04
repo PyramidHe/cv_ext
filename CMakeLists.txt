@@ -38,7 +38,7 @@ option(BUILD_EXAMPLES "Build examples" OFF)
 option(BUILD_TESTS "Build tests" ON)
 option(GENERATE_DOCS "Generate documentation" OFF)
 
-option(USE_SSE "Build with SSE3+ support" ON)
+option(USE_SSE "Build with SSE4 support" ON)
 option(USE_AVX "Build with AVX/AVX2 support" OFF)
 option(USE_NEON "Build with NEON support" OFF)
 
@@ -55,7 +55,7 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
     elseif(USE_SSE)
         message("SSE3+ support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_SSE)
-        target_compile_options(${PROJECT_NAME} PUBLIC -msse3)
+        target_compile_options(${PROJECT_NAME} PUBLIC -msse4.1)
     endif()
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")

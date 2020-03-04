@@ -91,9 +91,7 @@ static inline void approxAtan(int len, const float *dx, const float *dy, float *
     //   r = static_cast<float>(M_PI/2) - r;
     __m128 tmp_r = _mm_sub_ps(pi_2, r);
     __m128 mask1 = _mm_cmpgt_ps(ay, ax);
-    r = _mm_andnot_ps(mask1, r);
-    tmp_r = _mm_and_ps(mask1, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
+    r = _mm_blendv_ps(r, tmp_r, mask1);
 
     // if(a > static_cast<float>(M_PI/2) )
     //   r -= static_cast<float>(M_PI);
@@ -107,11 +105,7 @@ static inline void approxAtan(int len, const float *dx, const float *dy, float *
     __m128 mask2 = _mm_cmplt_ps(*y_p, zeros);
     mask1 = _mm_xor_ps(mask1, mask2);
     tmp_r = _mm_xor_ps(nzeros, r); // negate
-    r = _mm_andnot_ps(mask1, r);
-    tmp_r = _mm_and_ps(mask1, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
-
-    *res_p = r;
+    *res_p = _mm_blendv_ps(r, tmp_r, mask1);
   }
 
 #elif defined( CV_EXT_USE_AVX )
@@ -148,9 +142,7 @@ static inline void approxAtan(int len, const float *dx, const float *dy, float *
     //   r = static_cast<float>(M_PI/2) - r;
     __m256 tmp_r = _mm256_sub_ps(pi_2, r);
     __m256 mask1 = _mm256_cmp_ps(ay, ax,_CMP_GT_OS);
-    r = _mm256_andnot_ps(mask1, r);
-    tmp_r = _mm256_and_ps(mask1, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
+    r = _mm256_blendv_ps(r, tmp_r, mask1);
 
     // if(a > static_cast<float>(M_PI/2) )
     //   r -= static_cast<float>(M_PI);
@@ -164,11 +156,7 @@ static inline void approxAtan(int len, const float *dx, const float *dy, float *
     __m256 mask2 = _mm256_cmp_ps(*y_p, zeros, _CMP_LT_OS);
     mask1 = _mm256_xor_ps(mask1, mask2);
     tmp_r = _mm256_xor_ps(nzeros, r); // negate
-    r = _mm256_andnot_ps(mask1, r);
-    tmp_r = _mm256_and_ps(mask1, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
-
-    *res_p = r;
+    *res_p = _mm256_blendv_ps(r, tmp_r, mask1);
   }
 
 #endif
@@ -272,34 +260,24 @@ static inline void approxAtan2(int len, const float *dx, const float *dy, float 
     //  r = static_cast<float>(M_PI/2) - r;
     __m128 mask = _mm_and_ps(ay_gt_mask, x_ge_mask);
     __m128 tmp_r = _mm_sub_ps(pi_2, r);
-    r = _mm_andnot_ps(mask, r);
-    tmp_r = _mm_and_ps(mask, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
+    r = _mm_blendv_ps(r, tmp_r, mask);
 
     // if ( ay > ax && x < 0 )
     //   r = static_cast<float>(M_PI/2) + r;
     mask = _mm_and_ps(ay_gt_mask, x_lt_mask);
     tmp_r = _mm_add_ps(pi_2, r);
-    r = _mm_andnot_ps(mask, r);
-    tmp_r = _mm_and_ps(mask, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
+    r = _mm_blendv_ps(r, tmp_r, mask);
 
     // if ( ay <= ax && x < 0 )
     //   r = static_cast<float>(M_PI) - r;
     mask = _mm_and_ps(ay_le_mask, x_lt_mask);
     tmp_r = _mm_sub_ps(pi, r);
-    r = _mm_andnot_ps(mask, r);
-    tmp_r = _mm_and_ps(mask, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
+    r = _mm_blendv_ps(r, tmp_r, mask);
 
     // if( y < 0 )
     //   r = -r;
     tmp_r = _mm_xor_ps(nzeros, r); // negate
-    r = _mm_andnot_ps(y_lt_mask, r);
-    tmp_r = _mm_and_ps(y_lt_mask, tmp_r);
-    r = _mm_or_ps(r, tmp_r);
-
-    *res_p = r;
+    *res_p = _mm_blendv_ps(r, tmp_r, y_lt_mask);
   }
 
 #elif defined( CV_EXT_USE_AVX )
@@ -349,34 +327,24 @@ static inline void approxAtan2(int len, const float *dx, const float *dy, float 
     //  r = static_cast<float>(M_PI/2) - r;
     __m256 mask = _mm256_and_ps(ay_gt_mask, x_ge_mask);
     __m256 tmp_r = _mm256_sub_ps(pi_2, r);
-    r = _mm256_andnot_ps(mask, r);
-    tmp_r = _mm256_and_ps(mask, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
+    r = _mm256_blendv_ps(r, tmp_r, mask);
 
     // if ( ay > ax && x < 0 )
     //   r = static_cast<float>(M_PI/2) + r;
     mask = _mm256_and_ps(ay_gt_mask, x_lt_mask);
     tmp_r = _mm256_add_ps(pi_2, r);
-    r = _mm256_andnot_ps(mask, r);
-    tmp_r = _mm256_and_ps(mask, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
+    r = _mm256_blendv_ps(r, tmp_r, mask);
 
     // if ( ay <= ax && x < 0 )
     //   r = static_cast<float>(M_PI) - r;
     mask = _mm256_and_ps(ay_le_mask, x_lt_mask);
     tmp_r = _mm256_sub_ps(pi, r);
-    r = _mm256_andnot_ps(mask, r);
-    tmp_r = _mm256_and_ps(mask, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
+    r = _mm256_blendv_ps(r, tmp_r, mask);
 
     // if( y < 0 )
     //   r = -r;
     tmp_r = _mm256_xor_ps(nzeros, r); // negate
-    r = _mm256_andnot_ps(y_lt_mask, r);
-    tmp_r = _mm256_and_ps(y_lt_mask, tmp_r);
-    r = _mm256_or_ps(r, tmp_r);
-
-    *res_p = r;
+    *res_p = _mm256_blendv_ps(r, tmp_r, y_lt_mask);
   }
 
 #endif
