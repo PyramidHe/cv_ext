@@ -4,6 +4,10 @@
 #include <ctime>
 #include <opencv2/opencv.hpp>
 
+#include <iostream>
+
+#define GTEST_COUT   std::cout << "\033[0;32m" << "[          ] " << "\033[0;0m"
+
 template <typename _T> void fillRandom( cv::Mat &m )
 {
   srand(time(NULL));
@@ -16,3 +20,4 @@ template <typename _T> void fillRandom( cv::Mat &m )
 }
 
 bool identicalMats(const cv::Mat &m1, const cv::Mat &m2 );
+bool quasiIdenticalMats( const cv::Mat &m1, const cv::Mat &m2, double epsilon );

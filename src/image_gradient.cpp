@@ -1,12 +1,388 @@
 #include "cv_ext/image_gradient.h"
 
+#include "cv_ext/interpolations.h"
+#include "cv_ext/macros.h"
+#include "cv_ext/debug_tools.h"
+
 #include <stdexcept>
 #include <limits>
 
-#include "cv_ext/interpolations.h"
-#include "cv_ext/debug_tools.h"
+/* TODO
+ * Implement NEON optimizations.
+ */
 
 using namespace cv_ext;
+
+#if defined(CV_EXT_USE_SSE) || defined(CV_EXT_USE_AVX)
+#include <immintrin.h>
+
+#elif defined(CV_EXT_USE_NEON)
+#include <arm_neon.h>
+#endif
+
+
+// Implemented using the approximated arctan function of eq. (7) in:
+// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
+// "Efficient Approximations for the Arctangent Function"
+// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
+// Non vectorized version, i
+static inline float approxAtan( const float &x, const float &y )
+{
+  float ax = std::abs(x), ay = std::abs(y);
+  float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+  float r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+
+  if ( ay > ax )
+    r = static_cast<float>(M_PI/2) - r;
+  if(r > static_cast<float>(M_PI/2) )
+    r -= static_cast<float>(M_PI);
+
+  //  if( (x < 0) !=  (y < 0) )
+  //    r = -r;
+  if (x < 0)
+    r = -r;
+  if  (y < 0)
+    r = -r;
+
+  return r;
+}
+
+
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+// Implemented using the approximated arctan function of eq. (7) in:
+// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
+// "Efficient Approximations for the Arctangent Function"
+// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
+// Vectorized version, inspired by OpenCv struct v_atan (see approxAtan above)
+static inline void approxAtan(int len, const float *dx, const float *dy, float *res )
+{
+#if defined( CV_EXT_USE_SSE )
+
+  const __m128 zeros = _mm_set1_ps(0.f),
+        nzeros = _mm_set1_ps(-0.0f),
+        ones = _mm_set1_ps(1.f),
+        pi_4 = _mm_set1_ps(M_PI / 4),
+        pi_2 = _mm_set1_ps(M_PI / 2),
+        alpha = _mm_set1_ps(0.273f),
+        eps = _mm_set1_ps(FLT_EPSILON);
+
+  const __m128 *x_p = (const __m128 *) dx, *y_p = (const __m128 *) dy;
+  __m128 *res_p = (__m128 *) res;
+  for (int i = 0; i < len; i += 4, x_p++, y_p++, res_p++)
+  {
+    // float ax = std::abs(x), ay = std::abs(y), a;
+    __m128 ax = _mm_andnot_ps(nzeros, *x_p);
+    __m128 ay = _mm_andnot_ps(nzeros, *y_p);
+
+    // float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+    __m128 min_d = _mm_min_ps(ax, ay);
+    __m128 max_d = _mm_max_ps(ax, ay);
+    max_d = _mm_add_ps(max_d, eps);
+    __m128 z = _mm_div_ps(min_d, max_d);
+
+    // r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+    __m128 r = _mm_sub_ps(ones, z);
+    r = _mm_mul_ps(alpha, r);
+    r = _mm_add_ps(pi_4, r);
+    r = _mm_mul_ps(z, r);
+
+    // if ( ay > ax )
+    //   r = static_cast<float>(M_PI/2) - r;
+    __m128 tmp_r = _mm_sub_ps(pi_2, r);
+    __m128 mask1 = _mm_cmpgt_ps(ay, ax);
+    r = _mm_andnot_ps(mask1, r);
+    tmp_r = _mm_and_ps(mask1, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    // if(a > static_cast<float>(M_PI/2) )
+    //   r -= static_cast<float>(M_PI);
+    mask1 = _mm_cmpgt_ps(r, pi_2);
+    tmp_r = _mm_and_ps(mask1, pi_2);
+    r = _mm_sub_ps(r, tmp_r);
+
+    // if( (x < 0) !=  (y < 0) )
+    //   r = -r;
+    mask1 = _mm_cmplt_ps(*x_p, zeros);
+    __m128 mask2 = _mm_cmplt_ps(*y_p, zeros);
+    mask1 = _mm_xor_ps(mask1, mask2);
+    tmp_r = _mm_xor_ps(nzeros, r); // negate
+    r = _mm_andnot_ps(mask1, r);
+    tmp_r = _mm_and_ps(mask1, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    *res_p = r;
+  }
+
+#elif defined( CV_EXT_USE_AVX )
+
+  const __m256 zeros = _mm256_set1_ps(0.f),
+        nzeros = _mm256_set1_ps(-0.0f),
+        ones = _mm256_set1_ps(1.f),
+        pi_4 = _mm256_set1_ps(M_PI / 4),
+        pi_2 = _mm256_set1_ps(M_PI / 2),
+        alpha = _mm256_set1_ps(0.273f),
+        eps = _mm256_set1_ps(FLT_EPSILON);
+
+  const __m256 *x_p = (const __m256 *) dx, *y_p = (const __m256 *) dy;
+  __m256 *res_p = (__m256 *) res;
+  for (int i = 0; i < len; i += 8, x_p++, y_p++, res_p++)
+  {
+    // float ax = std::abs(x), ay = std::abs(y), a;
+    __m256 ax = _mm256_andnot_ps(nzeros, *x_p);
+    __m256 ay = _mm256_andnot_ps(nzeros, *y_p);
+
+    // float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+    __m256 min_d = _mm256_min_ps(ax, ay);
+    __m256 max_d = _mm256_max_ps(ax, ay);
+    max_d = _mm256_add_ps(max_d, eps);
+    __m256 z = _mm256_div_ps(min_d, max_d);
+
+    // r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+    __m256 r = _mm256_sub_ps(ones, z);
+    r = _mm256_mul_ps(alpha, r);
+    r = _mm256_add_ps(pi_4, r);
+    r = _mm256_mul_ps(z, r);
+
+    // if ( ay > ax )
+    //   r = static_cast<float>(M_PI/2) - r;
+    __m256 tmp_r = _mm256_sub_ps(pi_2, r);
+    __m256 mask1 = _mm256_cmp_ps(ay, ax,_CMP_GT_OS);
+    r = _mm256_andnot_ps(mask1, r);
+    tmp_r = _mm256_and_ps(mask1, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    // if(a > static_cast<float>(M_PI/2) )
+    //   r -= static_cast<float>(M_PI);
+    mask1 = _mm256_cmp_ps(r, pi_2, _CMP_GT_OS);
+    tmp_r = _mm256_and_ps(mask1, pi_2);
+    r = _mm256_sub_ps(r, tmp_r);
+
+    // if( (x < 0) !=  (y < 0) )
+    //   r = -r;
+    mask1 = _mm256_cmp_ps(*x_p, zeros, _CMP_LT_OS);
+    __m256 mask2 = _mm256_cmp_ps(*y_p, zeros, _CMP_LT_OS);
+    mask1 = _mm256_xor_ps(mask1, mask2);
+    tmp_r = _mm256_xor_ps(nzeros, r); // negate
+    r = _mm256_andnot_ps(mask1, r);
+    tmp_r = _mm256_and_ps(mask1, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    *res_p = r;
+  }
+
+#endif
+
+}
+#endif
+
+// Implemented using the approximated arctan function of eq. (7) in:
+// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
+// "Efficient Approximations for the Arctangent Function"
+// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
+// Non vectorized version, i
+static inline float approxAtan2( const float &x, const float &y )
+{
+  float ax = std::abs(x), ay = std::abs(y);
+  float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+  float r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+
+  // More clean implementation
+//  if ( ay > ax )
+//  {
+//    if( x >= 0 )
+//      r = static_cast<float>(M_PI/2) - r;
+//    else
+//      r = static_cast<float>(M_PI/2) + r;
+//  }
+//  else if( x < 0 )
+//  {
+//    r = static_cast<float>(M_PI) - r;
+//  }
+//  if( y < 0 )
+//    r = -r;
+
+  // Easily vectorizable implementation
+  if ( ay > ax && x >= 0 )
+    r = static_cast<float>(M_PI/2) -   r;
+  if ( ay > ax && x < 0 )
+    r = static_cast<float>(M_PI/2) + r;
+  if ( ay <= ax && x < 0 )
+    r = static_cast<float>(M_PI) - r;
+  if( y < 0 )
+    r = -r;
+
+  return r;
+}
+
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+// Implemented using the approximated arctan function of eq. (7) in:
+// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
+// "Efficient Approximations for the Arctangent Function"
+// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
+// Vectorized version, inspired by OpenCv struct v_atan (see approxAtan above)
+static inline void approxAtan2(int len, const float *dx, const float *dy, float *res )
+{
+
+#if defined( CV_EXT_USE_SSE )
+
+  const __m128 zeros = _mm_set1_ps(0.f),
+      nzeros = _mm_set1_ps(-0.0f),
+      ones = _mm_set1_ps(1.f),
+      pi_4 = _mm_set1_ps(M_PI / 4),
+      pi_2 = _mm_set1_ps(M_PI / 2),
+      pi = _mm_set1_ps(M_PI),
+      alpha = _mm_set1_ps(0.273f),
+      eps = _mm_set1_ps(FLT_EPSILON);
+
+  const __m128 *x_p = (const __m128 *) dx, *y_p = (const __m128 *) dy;
+  __m128 *res_p = (__m128 *) res;
+  for (int i = 0; i < len; i += 4, x_p++, y_p++, res_p++)
+  {
+    // float ax = std::abs(x), ay = std::abs(y), a;
+    __m128 ax = _mm_andnot_ps(nzeros, *x_p);
+    __m128 ay = _mm_andnot_ps(nzeros, *y_p);
+
+
+    // float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+    __m128 min_d = _mm_min_ps(ax, ay);
+    __m128 max_d = _mm_max_ps(ax, ay);
+    max_d = _mm_add_ps(max_d, eps);
+    __m128 z = _mm_div_ps(min_d, max_d);
+
+    // r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+    __m128 r = _mm_sub_ps(ones, z);
+    r = _mm_mul_ps(alpha, r);
+    r = _mm_add_ps(pi_4, r);
+    r = _mm_mul_ps(z, r);
+
+    // x < 0 mask
+    __m128 x_lt_mask = _mm_cmplt_ps(*x_p, zeros);
+    // x >= 0 mask
+    __m128 x_ge_mask = _mm_cmpge_ps(*x_p, zeros);
+    // ay > ax mask
+    __m128 ay_gt_mask = _mm_cmpgt_ps(ay, ax);
+    // ay <= ax
+    __m128 ay_le_mask = _mm_cmple_ps(ay, ax);
+    // y < 0 mask
+    __m128 y_lt_mask = _mm_cmplt_ps(*y_p, zeros);
+
+    // if ( ay > ax && x >= 0 )
+    //  r = static_cast<float>(M_PI/2) - r;
+    __m128 mask = _mm_and_ps(ay_gt_mask, x_ge_mask);
+    __m128 tmp_r = _mm_sub_ps(pi_2, r);
+    r = _mm_andnot_ps(mask, r);
+    tmp_r = _mm_and_ps(mask, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    // if ( ay > ax && x < 0 )
+    //   r = static_cast<float>(M_PI/2) + r;
+    mask = _mm_and_ps(ay_gt_mask, x_lt_mask);
+    tmp_r = _mm_add_ps(pi_2, r);
+    r = _mm_andnot_ps(mask, r);
+    tmp_r = _mm_and_ps(mask, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    // if ( ay <= ax && x < 0 )
+    //   r = static_cast<float>(M_PI) - r;
+    mask = _mm_and_ps(ay_le_mask, x_lt_mask);
+    tmp_r = _mm_sub_ps(pi, r);
+    r = _mm_andnot_ps(mask, r);
+    tmp_r = _mm_and_ps(mask, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    // if( y < 0 )
+    //   r = -r;
+    tmp_r = _mm_xor_ps(nzeros, r); // negate
+    r = _mm_andnot_ps(y_lt_mask, r);
+    tmp_r = _mm_and_ps(y_lt_mask, tmp_r);
+    r = _mm_or_ps(r, tmp_r);
+
+    *res_p = r;
+  }
+
+#elif defined( CV_EXT_USE_AVX )
+
+  const __m256 zeros = _mm256_set1_ps(0.f),
+      nzeros = _mm256_set1_ps(-0.0f),
+      ones = _mm256_set1_ps(1.f),
+      pi_4 = _mm256_set1_ps(M_PI / 4),
+      pi_2 = _mm256_set1_ps(M_PI / 2),
+      pi = _mm256_set1_ps(M_PI),
+      alpha = _mm256_set1_ps(0.273f),
+      eps = _mm256_set1_ps(FLT_EPSILON);
+
+  const __m256 *x_p = (const __m256 *) dx, *y_p = (const __m256 *) dy;
+  __m256 *res_p = (__m256 *) res;
+  for (int i = 0; i < len; i += 8, x_p++, y_p++, res_p++)
+  {
+    // float ax = std::abs(x), ay = std::abs(y), a;
+    __m256 ax = _mm256_andnot_ps(nzeros, *x_p);
+    __m256 ay = _mm256_andnot_ps(nzeros, *y_p);
+
+
+    // float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+    __m256 min_d = _mm256_min_ps(ax, ay);
+    __m256 max_d = _mm256_max_ps(ax, ay);
+    max_d = _mm256_add_ps(max_d, eps);
+    __m256 z = _mm256_div_ps(min_d, max_d);
+
+    // r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+    __m256 r = _mm256_sub_ps(ones, z);
+    r = _mm256_mul_ps(alpha, r);
+    r = _mm256_add_ps(pi_4, r);
+    r = _mm256_mul_ps(z, r);
+
+    // x < 0 mask
+    __m256 x_lt_mask = _mm256_cmp_ps(*x_p, zeros, _CMP_LT_OS);
+    // x >= 0 mask
+    __m256 x_ge_mask = _mm256_cmp_ps(*x_p, zeros, _CMP_GE_OS);
+    // ay > ax mask
+    __m256 ay_gt_mask = _mm256_cmp_ps(ay, ax, _CMP_GT_OS);
+    // ay <= ax
+    __m256 ay_le_mask = _mm256_cmp_ps(ay, ax, _CMP_LE_OS);
+    // y < 0 mask
+    __m256 y_lt_mask = _mm256_cmp_ps(*y_p, zeros, _CMP_LT_OS);
+
+    // if ( ay > ax && x >= 0 )
+    //  r = static_cast<float>(M_PI/2) - r;
+    __m256 mask = _mm256_and_ps(ay_gt_mask, x_ge_mask);
+    __m256 tmp_r = _mm256_sub_ps(pi_2, r);
+    r = _mm256_andnot_ps(mask, r);
+    tmp_r = _mm256_and_ps(mask, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    // if ( ay > ax && x < 0 )
+    //   r = static_cast<float>(M_PI/2) + r;
+    mask = _mm256_and_ps(ay_gt_mask, x_lt_mask);
+    tmp_r = _mm256_add_ps(pi_2, r);
+    r = _mm256_andnot_ps(mask, r);
+    tmp_r = _mm256_and_ps(mask, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    // if ( ay <= ax && x < 0 )
+    //   r = static_cast<float>(M_PI) - r;
+    mask = _mm256_and_ps(ay_le_mask, x_lt_mask);
+    tmp_r = _mm256_sub_ps(pi, r);
+    r = _mm256_andnot_ps(mask, r);
+    tmp_r = _mm256_and_ps(mask, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    // if( y < 0 )
+    //   r = -r;
+    tmp_r = _mm256_xor_ps(nzeros, r); // negate
+    r = _mm256_andnot_ps(y_lt_mask, r);
+    tmp_r = _mm256_and_ps(y_lt_mask, tmp_r);
+    r = _mm256_or_ps(r, tmp_r);
+
+    *res_p = r;
+  }
+
+#endif
+
+}
+#endif
 
 template class cv_ext::ImageGradientBase<MEM_ALIGN_NONE>;
 template class cv_ext::ImageGradientBase<MEM_ALIGN_16>;
@@ -17,46 +393,38 @@ template class cv_ext::ImageGradientBase<MEM_ALIGN_256>;
 template class cv_ext::ImageGradientBase<MEM_ALIGN_512>;
 
 template < MemoryAlignment _align >
-  ImageGradientBase<_align > :: ImageGradientBase(const cv::Mat &img, unsigned int pyr_levels,
-                                                  double pyr_scale_factor, bool use_scharr_operator,
-                                                  bool fast_magnitude, bool deep_copy, bool bgr_color_order )
-{
-  create( img, pyr_levels, pyr_scale_factor, use_scharr_operator, fast_magnitude, deep_copy, bgr_color_order );
-}
-
-template < MemoryAlignment _align >
   ImageGradientBase<_align > :: ImageGradientBase (ImageGradientBase &&other ) :
     pyr_num_levels_(std::move(other.pyr_num_levels_)),
     pyr_scale_factor_(std::move(other.pyr_scale_factor_)),
+    use_eigenvecs_dir_(std::move(other.use_eigenvecs_dir_)),
     use_scharr_operator_(std::move(other.use_scharr_operator_)),
     fast_magnitude_(std::move(other.fast_magnitude_)),
-    bgr_color_order_(std::move(other.bgr_color_order_)),
-
     gl_pyr_(std::move(other.gl_pyr_)),
     dx_imgs_(std::move(other.dx_imgs_)),
     dy_imgs_(std::move(other.dy_imgs_)),
     gradient_dir_imgs_(std::move(other.gradient_dir_imgs_)),
+    gradient_ori_imgs_(std::move(other.gradient_ori_imgs_)),
     gradient_mag_imgs_(std::move(other.gradient_mag_imgs_))
 {}
 
 template < MemoryAlignment _align >
-  void ImageGradientBase<_align > :: create(const cv::Mat &img, unsigned int pyr_levels,
-                                            double pyr_scale_factor, bool use_scharr_operator,
-                                            bool fast_magnitude, bool deep_copy, bool bgr_color_order )
+ImageGradientBase<_align > :: ImageGradientBase( const cv::Mat &img, unsigned int pyr_levels, double pyr_scale_factor,
+                                                 bool deep_copy, bool bgr_color_order )
 {
-  if( !img.rows || !img.cols || ( img.channels() != 3 && img.channels() != 1 ) )
-    throw std::invalid_argument( "ImageGradientBase:: Unsopported image:"
-                                 "supported only images with 1 (i.e., grey levels)"
-                                 "or 3 channels (i.e., BGR or RGB)" );
+  create( img, pyr_levels, pyr_scale_factor, deep_copy, bgr_color_order );
+}
+
+template < MemoryAlignment _align >
+  void ImageGradientBase<_align > :: create( const cv::Mat &img, unsigned int pyr_levels,
+                                             double pyr_scale_factor, bool deep_copy, bool bgr_color_order )
+{
+  cv_ext_assert( img.rows && img.cols );
+  cv_ext_assert( img.channels() == 3 || img.channels() == 1 );
 
   pyr_num_levels_ = pyr_levels;
   if(pyr_num_levels_ < 1 ) pyr_num_levels_ = 1;
   pyr_scale_factor_ = pyr_scale_factor;
   if( pyr_scale_factor_ < 1.0 || pyr_scale_factor_ > 2.0 ) pyr_scale_factor_ = 2.0;
-
-  use_scharr_operator_ = use_scharr_operator;
-  fast_magnitude_ = fast_magnitude;
-  bgr_color_order_ = bgr_color_order;
 
   dx_imgs_.clear();
   dy_imgs_.clear();
@@ -69,18 +437,18 @@ template < MemoryAlignment _align >
   gradient_ori_imgs_.resize( pyr_num_levels_ );
   gradient_mag_imgs_.resize( pyr_num_levels_ );
 
-  setImage( img, deep_copy );
+  setImage( img, deep_copy, bgr_color_order );
 }
 
 template < MemoryAlignment _align >
-  void ImageGradientBase<_align > :: setImage(const cv::Mat& img, bool deep_copy )
+  void ImageGradientBase<_align > :: setImage(const cv::Mat& img, bool deep_copy, bool bgr_color_order )
 {
   if( pyr_scale_factor_ == 2.0 )
   {
     if( img.channels() == 3 )
     {
       cv_ext::AlignedMatBase <_align > gl_img(img.size(), cv::DataType<float>::type );
-      cv::cvtColor( img, gl_img, bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
+      cv::cvtColor( img, gl_img, bgr_color_order?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
       gl_pyr_.create( gl_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false );
     }
     else
@@ -94,7 +462,7 @@ template < MemoryAlignment _align >
     if( img.channels() == 3 )
     {
       cv_ext::AlignedMatBase <_align > gl_img(img.size(), cv::DataType<float>::type );
-      cv::cvtColor( img, gl_img, bgr_color_order_?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
+      cv::cvtColor( img, gl_img, bgr_color_order?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
       gl_pyr_.createCustom( gl_img, pyr_num_levels_, pyr_scale_factor_,
                             cv::DataType<float>::type, INTERP_BILINEAR, false );
     }
@@ -129,21 +497,47 @@ template < MemoryAlignment _align >
     computeGradientImages( scale_index );
 
   gradient_dir_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
-
   int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
 
-  for( int y = 0; y < height; y++)
+  if( use_eigenvecs_dir_ )
   {
-    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-                *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
-    for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+    // TODO
+    std::cerr<<"Implement me!"<<std::endl;
+    exit(EXIT_FAILURE);
+  }
+  else
+  {
+
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+    for( int y = 0; y < height; y++)
     {
-      if( *dx_p || *dy_p )
-        *dir_p = atan(*dy_p / *dx_p);
+      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+      float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
+      if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
+      {
+        approxAtan(width, dx_p, dy_p, dir_p);
+      }
       else
-        *dir_p = 0.0f;
+      {
+        for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+          *dir_p = approxAtan(*dx_p, *dy_p);
+      }
     }
+
+#else
+
+    for( int y = 0; y < height; y++)
+    {
+      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+      float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
+      for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+        *dir_p = approxAtan(*dx_p, *dy_p);
+    }
+
+#endif
   }
 }
 
@@ -154,21 +548,46 @@ void ImageGradientBase<_align > ::computeGradientOrientations(int scale_index )
     computeGradientImages( scale_index );
 
   gradient_ori_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
-
   int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
 
-  for( int y = 0; y < height; y++)
+  if( use_eigenvecs_dir_ )
   {
-    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-        *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
-    for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
+    // TODO
+    std::cerr<<"Implement me!"<<std::endl;
+    exit(EXIT_FAILURE);
+  }
+  else
+  {
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+    for( int y = 0; y < height; y++)
     {
-      if( *dx_p || *dy_p )
-        *ori_p = atan2(*dy_p, *dx_p);
+      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+          *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+      float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
+      if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
+      {
+        approxAtan2(width, dx_p, dy_p, ori_p );
+      }
       else
-        *ori_p = 0.0f;
+      {
+        for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
+          *ori_p = approxAtan2(*dx_p, *dy_p);
+      }
     }
+
+#else
+
+    for( int y = 0; y < height; y++)
+    {
+      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+      float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
+      for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
+        *ori_p = approxAtan2(*dx_p, *dy_p);
+    }
+
+#endif
   }
 }
 
@@ -347,7 +766,7 @@ template < MemoryAlignment _align >
   for( int i = 0; i < v_size; i++ )
   {
     const cv::Point2f &coord = coords.at(i);
-    const int x = cvRound(coord.x), y = cvRound(coord.y);
+    const int x = roundPositive(coord.x), y = roundPositive(coord.y);
     if( x >= 0 && y >= 0 && x < res_img.cols && y < res_img.rows )
       res_vec[i] = static_cast<float>(res_img.template at<T> (y, x ) );
     else

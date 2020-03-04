@@ -32,8 +32,8 @@
  * Changes in MINOR version add functionality in a backwards compatible manner
  * Changes in PATCH version make backwards compatible bug fixes */
 
-#define CV_EXT_MAJOR_VERSION 2
-#define CV_EXT_MINOR_VERSION 0
+#define CV_EXT_MAJOR_VERSION 0
+#define CV_EXT_MINOR_VERSION 1
 #define CV_EXT_PATCH_VERSION 0
 
 #ifdef NDEBUG

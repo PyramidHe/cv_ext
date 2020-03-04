@@ -58,9 +58,9 @@ inline bool isMemoryAligned( const cv::Mat &m, MemoryAlignment alignment )
 
 }
 
-#if ( defined(CV_EXT_USE_SSE)  || defined(D2CO_USE_NEON) )
+#if ( defined(CV_EXT_USE_SSE)  || defined(CV_EXT_USE_NEON) )
 #define CV_EXT_DEFAULT_ALIGNMENT (cv_ext::MEM_ALIGN_16)
-#elif defined(D2CO_USE_AVX)
+#elif defined(CV_EXT_USE_AVX)
 #define CV_EXT_DEFAULT_ALIGNMENT (cv_ext::MEM_ALIGN_32)
 #else
 #define CV_EXT_DEFAULT_ALIGNMENT (cv_ext::MEM_ALIGN_NONE)
