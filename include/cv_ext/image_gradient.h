@@ -337,6 +337,7 @@ private:
   void computeGradientDirections( int scale_index );
   void computeGradientOrientations( int scale_index );
   void computeGradientMagnitude( int scale_index );
+  void computeEiegenVector( int scale_index, cv::Mat &vx, cv::Mat &vy ) const;
 
   template <typename T> std::vector<float>
     getResultFromCordsNN( const cv_ext::AlignedMatBase <_align > &res_img,
@@ -347,7 +348,7 @@ private:
   template <typename T> std::vector<float>
     getResultFromCordsBC( const cv_ext::AlignedMatBase <_align > &res_img,
                           const std::vector<cv::Point2f> &coords ) const;
-
+  
   std::recursive_mutex mutex_;
 
   int pyr_num_levels_ = 0;

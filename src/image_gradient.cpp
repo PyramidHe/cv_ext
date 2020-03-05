@@ -15,7 +15,7 @@ using namespace cv_ext;
 
 #if defined(CV_EXT_USE_SSE) || defined(CV_EXT_USE_AVX)
 #include <immintrin.h>
-
+#include "opencv2/core/hal/intrin.hpp"
 #elif defined(CV_EXT_USE_NEON)
 #include <arm_neon.h>
 #endif
@@ -47,6 +47,102 @@ static inline float approxAtan( const float &x, const float &y )
   return r;
 }
 
+// Implemented using the approximated arctan function of eq. (7) in:
+// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
+// "Efficient Approximations for the Arctangent Function"
+// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
+// Non vectorized version, i
+static inline float approxAtan2( const float &x, const float &y )
+{
+  float ax = std::abs(x), ay = std::abs(y);
+  float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
+  float r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
+
+  // More clean implementation
+//  if ( ay > ax )
+//  {
+//    if( x >= 0 )
+//      r = static_cast<float>(M_PI/2) - r;
+//    else
+//      r = static_cast<float>(M_PI/2) + r;
+//  }
+//  else if( x < 0 )
+//  {
+//    r = static_cast<float>(M_PI) - r;
+//  }
+//  if( y < 0 )
+//    r = -r;
+
+  // Easily vectorizable implementation
+  if ( ay > ax && x >= 0 )
+    r = static_cast<float>(M_PI/2) -   r;
+  if ( ay > ax && x < 0 )
+    r = static_cast<float>(M_PI/2) + r;
+  if ( ay <= ax && x < 0 )
+    r = static_cast<float>(M_PI) - r;
+  if( y < 0 )
+    r = -r;
+
+  return r;
+}
+
+// Modified from OpenCV
+static void eigen2x2( const float* cov, float* dst, int n )
+{
+  for( int j = 0; j < n; j++ )
+  {
+    double a = cov[j*3];
+    double b = cov[j*3+1];
+    double c = cov[j*3+2];
+
+    double u = (a + c)*0.5;
+    double v = std::sqrt((a - c)*(a - c)*0.25 + b*b);
+    double l1 = u + v;
+    double l2 = u - v;
+
+    double x = b;
+    double y = l1 - a;
+    double e = fabs(x);
+
+    if( e + fabs(y) < 1e-4 )
+    {
+      y = b;
+      x = l1 - c;
+      e = fabs(x);
+      if( e + fabs(y) < 1e-4 )
+      {
+        e = 1./(e + fabs(y) + FLT_EPSILON);
+        x *= e, y *= e;
+      }
+    }
+
+    double d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
+    dst[6*j] = (float)l1;
+    dst[6*j + 2] = (float)(x*d);
+    dst[6*j + 3] = (float)(y*d);
+
+    x = b;
+    y = l2 - a;
+    e = fabs(x);
+
+    if( e + fabs(y) < 1e-4 )
+    {
+      y = b;
+      x = l2 - c;
+      e = fabs(x);
+      if( e + fabs(y) < 1e-4 )
+      {
+        e = 1./(e + fabs(y) + FLT_EPSILON);
+        x *= e, y *= e;
+      }
+    }
+
+    d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
+    dst[6*j + 1] = (float)l2;
+    dst[6*j + 4] = (float)(x*d);
+    dst[6*j + 5] = (float)(y*d);
+  }
+}
 
 #if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
@@ -55,7 +151,7 @@ static inline float approxAtan( const float &x, const float &y )
 // "Efficient Approximations for the Arctangent Function"
 // http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
 // Vectorized version, inspired by OpenCv struct v_atan (see approxAtan above)
-static inline void approxAtan(int len, const float *dx, const float *dy, float *res )
+static inline void approxAtanLine(int len, const float *dx, const float *dy, float *res )
 {
 #if defined( CV_EXT_USE_SSE )
 
@@ -162,55 +258,13 @@ static inline void approxAtan(int len, const float *dx, const float *dy, float *
 #endif
 
 }
-#endif
-
-// Implemented using the approximated arctan function of eq. (7) in:
-// Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
-// "Efficient Approximations for the Arctangent Function"
-// http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
-// Non vectorized version, i
-static inline float approxAtan2( const float &x, const float &y )
-{
-  float ax = std::abs(x), ay = std::abs(y);
-  float z = std::min( ax, ay )/(std::max( ax, ay ) + FLT_EPSILON);
-  float r = static_cast<float>(M_PI/4)*z + 0.273f*z*(1.f - z);
-
-  // More clean implementation
-//  if ( ay > ax )
-//  {
-//    if( x >= 0 )
-//      r = static_cast<float>(M_PI/2) - r;
-//    else
-//      r = static_cast<float>(M_PI/2) + r;
-//  }
-//  else if( x < 0 )
-//  {
-//    r = static_cast<float>(M_PI) - r;
-//  }
-//  if( y < 0 )
-//    r = -r;
-
-  // Easily vectorizable implementation
-  if ( ay > ax && x >= 0 )
-    r = static_cast<float>(M_PI/2) -   r;
-  if ( ay > ax && x < 0 )
-    r = static_cast<float>(M_PI/2) + r;
-  if ( ay <= ax && x < 0 )
-    r = static_cast<float>(M_PI) - r;
-  if( y < 0 )
-    r = -r;
-
-  return r;
-}
-
-#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
 // Implemented using the approximated arctan function of eq. (7) in:
 // Sreeraman Rajan, Sichun Wang, Robert Inkol, and Alain Joyal
 // "Efficient Approximations for the Arctangent Function"
 // http://www-labs.iro.umontreal.ca/~mignotte/IFT2425/Documents/EfficientApproximationArctgFunction.pdf
 // Vectorized version, inspired by OpenCv struct v_atan (see approxAtan above)
-static inline void approxAtan2(int len, const float *dx, const float *dy, float *res )
+static inline void approxAtan2Line(int len, const float *dx, const float *dy, float *res )
 {
 
 #if defined( CV_EXT_USE_SSE )
@@ -350,6 +404,91 @@ static inline void approxAtan2(int len, const float *dx, const float *dy, float 
 #endif
 
 }
+
+#if defined( CV_EXT_USE_AVX )
+
+// Separate high and low 128 bit and cast to __m128i (taken from OpenCV)
+static void v_separate_lo_hi(const __m256& src, __m128i& lo, __m128i& hi)
+{
+  lo = _mm_castps_si128(_mm256_castps256_ps128(src));
+  hi = _mm_castps_si128(_mm256_extractf128_ps(src, 1));
+}
+
+// Realign four 3-packed vector to three 4-packed vector (taken from OpenCV)
+static void v_pack4x3to3x4(const __m128i& s0, const __m128i& s1, const __m128i& s2, const __m128i& s3, __m128i& d0, __m128i& d1, __m128i& d2)
+{
+  d0 = _mm_or_si128(s0, _mm_slli_si128(s1, 12));
+  d1 = _mm_or_si128(_mm_srli_si128(s1, 4), _mm_slli_si128(s2, 8));
+  d2 = _mm_or_si128(_mm_srli_si128(s2, 8), _mm_slli_si128(s3, 4));
+}
+
+// Interleave three float vector and store (taken from OpenCV)
+static void store_interleave(float* ptr, const __m256& a, const __m256& b, const __m256& c)
+{
+  __m128i a0, a1, b0, b1, c0, c1;
+  v_separate_lo_hi(a, a0, a1);
+  v_separate_lo_hi(b, b0, b1);
+  v_separate_lo_hi(c, c0, c1);
+
+  cv::v_uint32x4 z = cv::v_setzero_u32();
+  cv::v_uint32x4 u0, u1, u2, u3;
+  cv::v_transpose4x4(cv::v_uint32x4(a0), cv::v_uint32x4(b0), cv::v_uint32x4(c0), z, u0, u1, u2, u3);
+  v_pack4x3to3x4(u0.val, u1.val, u2.val, u3.val, a0, b0, c0);
+  cv::v_transpose4x4(cv::v_uint32x4(a1), cv::v_uint32x4(b1), cv::v_uint32x4(c1), z, u0, u1, u2, u3);
+  v_pack4x3to3x4(u0.val, u1.val, u2.val, u3.val, a1, b1, c1);
+
+#if !defined(__GNUC__) || defined(__INTEL_COMPILER)
+  _mm256_storeu_ps(ptr, _mm256_setr_m128(_mm_castsi128_ps(a0), _mm_castsi128_ps(b0)));
+    _mm256_storeu_ps(ptr + 8, _mm256_setr_m128(_mm_castsi128_ps(c0), _mm_castsi128_ps(a1)));
+    _mm256_storeu_ps(ptr + 16,  _mm256_setr_m128(_mm_castsi128_ps(b1), _mm_castsi128_ps(c1)));
+#else
+  // GCC: workaround for missing AVX intrinsic: "_mm256_setr_m128()"
+  _mm256_storeu_ps(ptr, _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_castsi128_ps(a0)), _mm_castsi128_ps(b0), 1));
+  _mm256_storeu_ps(ptr + 8, _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_castsi128_ps(c0)), _mm_castsi128_ps(a1), 1));
+  _mm256_storeu_ps(ptr + 16,  _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_castsi128_ps(b1)), _mm_castsi128_ps(c1), 1));
+#endif
+}
+
+#endif
+
+static void computeCovMats(const float* dxdata, const float* dydata, float* cov_data, int width)
+{
+#if defined (CV_EXT_USE_SSE)
+
+  for (int j = 0; j <= width; j += 4)
+  {
+    // TODO Optimize here!
+    cv::v_float32x4 v_dx = cv::v_load(dxdata + j);
+    cv::v_float32x4 v_dy = cv::v_load(dydata + j);
+
+    cv::v_float32x4 v_dst0, v_dst1, v_dst2;
+    v_dst0 = v_dx * v_dx;
+    v_dst1 = v_dx * v_dy;
+    v_dst2 = v_dy * v_dy;
+
+    cv::v_store_interleave(cov_data + j * 3, v_dst0, v_dst1, v_dst2);
+  }
+
+#else
+
+  for (int j = 0; j < width; j += 8)
+  {
+    // TODO Optimize here!
+    __m256 v_dx = _mm256_loadu_ps(dxdata + j);
+    __m256 v_dy = _mm256_loadu_ps(dydata + j);
+
+    __m256 v_dst0, v_dst1, v_dst2;
+    v_dst0 = _mm256_mul_ps(v_dx, v_dx);
+    v_dst1 = _mm256_mul_ps(v_dx, v_dy);
+    v_dst2 = _mm256_mul_ps(v_dy, v_dy);
+
+    store_interleave(cov_data + j * 3, v_dst0, v_dst1, v_dst2);
+  }
+
+#endif
+}
+
+
 #endif
 
 template class cv_ext::ImageGradientBase<MEM_ALIGN_NONE>;
@@ -467,46 +606,47 @@ template < MemoryAlignment _align >
   gradient_dir_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
   int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
 
+  cv_ext::AlignedMatBase<_align> vx, vy;
   if( use_eigenvecs_dir_ )
   {
-    // TODO
-    std::cerr<<"Implement me!"<<std::endl;
-    exit(EXIT_FAILURE);
+    computeEiegenVector( scale_index, vx, vy );
   }
   else
   {
+    vx = dx_imgs_[scale_index];
+    vy = dy_imgs_[scale_index];
+  }
 
 #if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
-    for( int y = 0; y < height; y++)
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = vx.template ptr<float>(y),
+                *dy_p = vy.template ptr<float>(y);
+    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
+    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
     {
-      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-      float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
-      if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
-      {
-        approxAtan(width, dx_p, dy_p, dir_p);
-      }
-      else
-      {
-        for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
-          *dir_p = approxAtan(*dx_p, *dy_p);
-      }
+      approxAtanLine(width, dx_p, dy_p, dir_p);
     }
-
-#else
-
-    for( int y = 0; y < height; y++)
+    else
     {
-      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-      float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
       for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
         *dir_p = approxAtan(*dx_p, *dy_p);
     }
+  }
+
+#else
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = vx.template ptr<float>(y),
+                *dy_p = vy.template ptr<float>(y);
+    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
+    for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
+      *dir_p = approxAtan(*dx_p, *dy_p);
+  }
 
 #endif
-  }
 }
 
 template < MemoryAlignment _align >
@@ -518,45 +658,47 @@ void ImageGradientBase<_align > ::computeGradientOrientations(int scale_index )
   gradient_ori_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
   int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
 
+  cv_ext::AlignedMatBase<_align> vx, vy;
   if( use_eigenvecs_dir_ )
   {
-    // TODO
-    std::cerr<<"Implement me!"<<std::endl;
-    exit(EXIT_FAILURE);
+    computeEiegenVector( scale_index, vx, vy );
   }
   else
   {
+    vx = dx_imgs_[scale_index];
+    vy = dy_imgs_[scale_index];
+  }
+
 #if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
-    for( int y = 0; y < height; y++)
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+        *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
+    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
     {
-      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-          *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-      float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
-      if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
-      {
-        approxAtan2(width, dx_p, dy_p, ori_p );
-      }
-      else
-      {
-        for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
-          *ori_p = approxAtan2(*dx_p, *dy_p);
-      }
+      approxAtan2Line(width, dx_p, dy_p, ori_p );
     }
-
-#else
-
-    for( int y = 0; y < height; y++)
+    else
     {
-      const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-                  *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-      float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
       for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
         *ori_p = approxAtan2(*dx_p, *dy_p);
     }
+  }
+
+#else
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
+                *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
+    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
+    for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
+      *ori_p = approxAtan2(*dx_p, *dy_p);
+  }
 
 #endif
-  }
 }
 
 template < MemoryAlignment _align >
@@ -584,6 +726,93 @@ template < MemoryAlignment _align >
   }
 
   cv::normalize(gradient_mag_img, gradient_mag_imgs_[scale_index], 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
+}
+
+template < MemoryAlignment _align >
+  void ImageGradientBase<_align > :: computeEiegenVector( int scale_index, cv::Mat &vx, cv::Mat &vy ) const
+{
+  cv::Size size = gl_pyr_[scale_index].size();
+  vx.create(size, cv::DataType<float>::type );
+  vy.create(size, cv::DataType<float>::type );
+  cv_ext::AlignedMatBase <_align > cov( size, CV_32FC3 );
+  const cv::Mat &dx_mat = dx_imgs_[scale_index], &dy_mat = dy_imgs_[scale_index];
+
+  cv::Mat dbg_dst( size, CV_32FC(6) );
+
+  // TODO debug code
+#if 0//defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+
+  for( int y = 0; y < size.height; y++)
+  {
+    float* cov_p = cov.template ptr<float>(y);
+    const float* dx_p = dx_mat.ptr<float>(y);
+    const float* dy_p = dy_mat.ptr<float>(y);
+
+    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
+    {
+      computeCovMats(dx_p, dy_p, cov_p, size.width );
+    }
+    else
+    {
+      for( int x = 0; x < size.width; x++)
+      {
+        float dx = dx_p[x];
+        float dy = dy_p[x];
+
+        cov_p[x*3] = dx*dx;
+        cov_p[x*3+1] = dx*dy;
+        cov_p[x*3+2] = dy*dy;
+      }
+    }
+  }
+
+#else
+
+
+  for( int y = 0; y < size.height; y++)
+  {
+    float* cov_p = cov.template ptr<float>(y);
+    const float* dx_p = dx_mat.ptr<float>(y);
+    const float* dy_p = dy_mat.ptr<float>(y);
+
+    for( int x = 0; x < size.width; x++)
+    {
+      float dx = dx_p[x];
+      float dy = dy_p[x];
+
+      cov_p[x*3] = dx*dx;
+      cov_p[x*3+1] = dx*dy;
+      cov_p[x*3+2] = dy*dy;
+    }
+  }
+
+#endif
+
+  // TODO Optimize here
+  const int block_size = 5;
+  cv::boxFilter( cov, cov, cov.depth(), cv::Size(block_size, block_size),
+                 cv::Point(-1,-1), false, cv::BORDER_DEFAULT );
+
+  for( int y = 0; y < size.height; y++ )
+  {
+    const float* cov_p = cov.template ptr<float>(y);
+    float* dst_p = dbg_dst.ptr<float>(y);
+
+    eigen2x2(cov_p, dst_p, size.width);
+  }
+  for( int y = 0; y < size.height; y++)
+  {
+    const cv::Vec6f *eigen_p = dbg_dst.ptr<cv::Vec6f>(y);
+    float *vx_p = vx.ptr<float>(y);
+    float *vy_p = vy.ptr<float>(y);
+
+    for( int x = 0; x < size.width; x++, eigen_p++, vx_p++, vy_p++)
+    {
+      *vx_p = (*eigen_p)[2];
+      *vy_p = (*eigen_p)[3];
+    }
+  }
 }
 
 template < MemoryAlignment _align >
