@@ -49,7 +49,7 @@ namespace cv_ext
  *
  * @note The operators (e.g., the gradient magnitede) has computed "on demand" when the corresponding getX() method
  *       is called.
- * @warning GetX() method are thread safe, while other methods are not
+ * @warning All GetX() methods are thread safe, while other methods are not
  */
 template < MemoryAlignment _align > class ImageGradientBase
 {

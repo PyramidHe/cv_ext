@@ -556,12 +556,12 @@ template < MemoryAlignment _align >
     {
       cv_ext::AlignedMatBase <_align > gl_img(img.size(), cv::DataType<float>::type );
       cv::cvtColor( img, gl_img, bgr_color_order?cv::COLOR_BGR2GRAY:cv::COLOR_RGB2GRAY );
-      gl_pyr_.create( gl_img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, false );
+      gl_pyr_.create( gl_img, pyr_num_levels_, cv::DataType<float>::type, false );
     }
     else
     {
       // GL input -> initialize only the GL pyramids
-      gl_pyr_.create( img, pyr_num_levels_, cv::DataType<cv::Vec3f>::type, deep_copy );
+      gl_pyr_.create( img, pyr_num_levels_, cv::DataType<float>::type, deep_copy );
     }
   }
   else
