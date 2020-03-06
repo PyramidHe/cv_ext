@@ -448,16 +448,15 @@ static void computeCovMats(const float* dxdata, const float* dydata, float* cov_
 
 #else
 
-  for (int j = 0; j < width; j += 8)
-  {
-    // TODO Optimize here!
-    __m256 v_dx = _mm256_loadu_ps(dxdata + j);
-    __m256 v_dy = _mm256_loadu_ps(dydata + j);
+  const __m256 *dx_p = (const __m256 *) dxdata,
+               *dy_p = (const __m256 *) dydata;
 
+  for (int j = 0; j < width; j += 8, dx_p++, dy_p++ )
+  {
     __m256 v_dst0, v_dst1, v_dst2;
-    v_dst0 = _mm256_mul_ps(v_dx, v_dx);
-    v_dst1 = _mm256_mul_ps(v_dx, v_dy);
-    v_dst2 = _mm256_mul_ps(v_dy, v_dy);
+    v_dst0 = _mm256_mul_ps(*dx_p, *dx_p);
+    v_dst1 = _mm256_mul_ps(*dx_p, *dy_p);
+    v_dst2 = _mm256_mul_ps(*dy_p, *dy_p);
 
     store_interleave(cov_data + j * 3, v_dst0, v_dst1, v_dst2);
   }
@@ -714,8 +713,8 @@ template < MemoryAlignment _align >
   cv_ext::AlignedMatBase <_align > cov( size, CV_32FC3 );
   const cv::Mat &dx_mat = dx_imgs_[scale_index], &dy_mat = dy_imgs_[scale_index];
 
-  // TODO debug code
-#if 0//defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
 
   for( int y = 0; y < size.height; y++)
