@@ -86,8 +86,8 @@ static inline float approxAtan2( const float &x, const float &y )
   return r;
 }
 
-// Modified from OpenCV
-static void eigen2x2( const float* cov, float* dst, int n )
+// Code extracted from the eigen2x2() OpenCV function
+static void extractFirstEigenvec( const float* cov, float* evx, float* evy, int n )
 {
   for( int j = 0; j < n; j++ )
   {
@@ -98,7 +98,6 @@ static void eigen2x2( const float* cov, float* dst, int n )
     double u = (a + c)*0.5;
     double v = std::sqrt((a - c)*(a - c)*0.25 + b*b);
     double l1 = u + v;
-    double l2 = u - v;
 
     double x = b;
     double y = l1 - a;
@@ -117,30 +116,8 @@ static void eigen2x2( const float* cov, float* dst, int n )
     }
 
     double d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
-    dst[6*j] = (float)l1;
-    dst[6*j + 2] = (float)(x*d);
-    dst[6*j + 3] = (float)(y*d);
-
-    x = b;
-    y = l2 - a;
-    e = fabs(x);
-
-    if( e + fabs(y) < 1e-4 )
-    {
-      y = b;
-      x = l2 - c;
-      e = fabs(x);
-      if( e + fabs(y) < 1e-4 )
-      {
-        e = 1./(e + fabs(y) + FLT_EPSILON);
-        x *= e, y *= e;
-      }
-    }
-
-    d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
-    dst[6*j + 1] = (float)l2;
-    dst[6*j + 4] = (float)(x*d);
-    dst[6*j + 5] = (float)(y*d);
+    evx[j] = (float)(x*d);
+    evy[j] = (float)(y*d);
   }
 }
 
@@ -737,8 +714,6 @@ template < MemoryAlignment _align >
   cv_ext::AlignedMatBase <_align > cov( size, CV_32FC3 );
   const cv::Mat &dx_mat = dx_imgs_[scale_index], &dy_mat = dy_imgs_[scale_index];
 
-  cv::Mat dbg_dst( size, CV_32FC(6) );
-
   // TODO debug code
 #if 0//defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
 
@@ -789,7 +764,6 @@ template < MemoryAlignment _align >
 
 #endif
 
-  // TODO Optimize here
   const int block_size = 5;
   cv::boxFilter( cov, cov, cov.depth(), cv::Size(block_size, block_size),
                  cv::Point(-1,-1), false, cv::BORDER_DEFAULT );
@@ -797,21 +771,10 @@ template < MemoryAlignment _align >
   for( int y = 0; y < size.height; y++ )
   {
     const float* cov_p = cov.template ptr<float>(y);
-    float* dst_p = dbg_dst.ptr<float>(y);
-
-    eigen2x2(cov_p, dst_p, size.width);
-  }
-  for( int y = 0; y < size.height; y++)
-  {
-    const cv::Vec6f *eigen_p = dbg_dst.ptr<cv::Vec6f>(y);
     float *vx_p = vx.ptr<float>(y);
     float *vy_p = vy.ptr<float>(y);
 
-    for( int x = 0; x < size.width; x++, eigen_p++, vx_p++, vy_p++)
-    {
-      *vx_p = (*eigen_p)[2];
-      *vy_p = (*eigen_p)[3];
-    }
+    extractFirstEigenvec(cov_p, vx_p, vy_p, size.width);
   }
 }
 
