@@ -32,11 +32,7 @@
 #include <mutex>
 #include "cv_ext/image_pyramid.h"
 #include <Eigen/Dense>
-/* TODO
- *
- * Add docs
- *
- */
+
 namespace cv_ext
 {
 /**
@@ -115,12 +111,6 @@ public:
   double pyrScaleFactor() const { return pyr_scale_factor_; };
 
   /**
-   * @brief If enabled, the gradient direction and orientation images are computed by considering the greater
-   *        eigenvectors of the harris matrix.
-   */
-  void enableEigenvecotrsDirection( bool enable ){ use_eigenvecs_dir_ = enable; };
-
-  /**
    * @brief If enabled, 3x3 Scharr kernels are used to calculate the derivatives in place of the Sobel kernels.
    */
   void enableScharrOperator( bool enable ){ use_scharr_operator_ = enable; };
@@ -129,12 +119,6 @@ public:
    * @brief If enabled, the magnitude image is computed in a quickest way, i.e., by using the L1 in place of the L2 norm
    */
   void enableFastMagnitude ( bool enable ){ fast_magnitude_ = enable; };
-
-  /**
-   * @brief Return true if the gradient direction and orientation images are computed by considering the greater
-   *        eigenvectors of the harris matrix.
-   */
-  bool usingEigenvecotrsDirection(){ return use_eigenvecs_dir_; };
 
   /**
    * @brief Return true if 3x3  Scharr kernels are used to calculate the derivatives in place of the Sobel kernels.
@@ -192,30 +176,56 @@ public:
   const cv::Mat &getGradientY( int scale_index = 0 );
 
   /**
-   * @brief Provides a reference to the gradient direction image (in radians), at a desired pyramid level
+   * @brief Provides a reference to the gradient direction image, at a desired pyramid level
    *
    * @param[in] pyr_level Desired pyramid level
    *
-   * The gradient direction is an angle in the range [-pi/2,pi/2] computed using an approximated atan() function
-   * applied to each X,Y derivative component (default), or the components of the greater eigenvectors of the harris
-   * matrix (see the enableEigenvecotrsDirection() method). When both X and Y components are 0, the direction is set to 0.
-   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
-   * by the template parameter _align.
+   * The gradient direction is an angle (in radians) in the range [-pi/2,pi/2] computed using an approximated atan()
+   * function applied to each X,Y image derivative component. When both X and Y components are 0,
+   * the direction is set to 0. The output image is single channel, single precision floating-point cv::Mat, with
+   * memory aligned as specified by the template parameter _align.
    */
   const cv::Mat &getGradientDirections( int scale_index = 0 );
 
   /**
-   * @brief Provides a reference to the gradient orientation image (in radians), at a desired pyramid level
+   * @brief Provides a reference to the gradient orientation image, at a desired pyramid level
    *
    * @param[in] pyr_level Desired pyramid level
    *
-   * The gradient orientation is an angle in the range [-pi,pi] computed using an approximated atan2() function applied
-   * to each X,Y derivative component (default), or the components of the greater eigenvectors of the harris matrix
-   * (see the enableEigenvecotrsDirection() method). When both X and Y components are 0, the orientation is set to 0.
+   * The gradient orientation is an angle (in radians) in the range [-pi,pi] computed using an approximated atan2()
+   * function applied to each X,Y image derivative component. When both X and Y components are 0, the orientation
+   * is set to 0. The output image is single channel, single precision floating-point cv::Mat, with memory aligned
+   * as specified by the template parameter _align.
+   */
+  const cv::Mat &getGradientOrientations( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to a matrix with the directions of the greater eigenvectors of the Harris matrices
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * The eigen direction is an angle (in radians) in the range [-pi/2,pi/2] computed using an approximated atan()
+   * function applied to the greater eigenvectors of the Harris matrices extracted from the image derivative. The Harris
+   * matrix is the 2x2 covariance matrix of the distribution of the derivatives dx,dy computed over a KxK block.
+   * Here K is fixed to 5. When both the eigenvetor components are 0, the direction is set to 0.
    * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
    * by the template parameter _align.
    */
-  const cv::Mat &getGradientOrientations( int scale_index = 0 );
+  const cv::Mat &getEigenDirections( int scale_index = 0 );
+
+  /**
+   * @brief Provides a reference to a matrix with the orientation of the greater eigenvectors of the Harris matrices
+   *
+   * @param[in] pyr_level Desired pyramid level
+   *
+   * The eigen orientation is an angle (in radians) in the range [-pi,pi] computed using an approximated atan2()
+   * function applied to the greater eigenvectors of the Harris matrices extracted from the image derivative. The Harris
+   * matrix is the 2x2 covariance matrix of the distribution of the derivatives dx,dy computed over a KxK block.
+   * Here K is fixed to 5. When both the eigenvetor components are 0, the orientation is set to 0.
+   * The output image is single channel, single precision floating-point cv::Mat, with memory aligned as specified
+   * by the template parameter _align.
+   */
+  const cv::Mat &getEigenOrientations( int scale_index = 0 );
 
   /**
    * @brief Provides a reference to the gradient magnitude image, at a desired pyramid level
@@ -259,7 +269,7 @@ public:
    * (see the enableScharrOperator() method).
    */
   std::vector<float> getGradientX( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                    InterpolationType type = INTERP_NEAREST_NEIGHBOR );
+                                   InterpolationType type = INTERP_NEAREST_NEIGHBOR );
 
   /**
    * @brief Provides a vector of values extracted from the derivative of the the input image along the Y direction,
@@ -275,11 +285,11 @@ public:
    * (see the enableScharrOperator() method).
    */
   std::vector<float> getGradientY( const std::vector<cv::Point2f> &coords, int scale_index = 0,
-                                    InterpolationType type = INTERP_NEAREST_NEIGHBOR );
+                                   InterpolationType type = INTERP_NEAREST_NEIGHBOR );
 
   /**
-   * @brief Provides a vector of values extracted from the gradient direction image (in radians),
-   *        extracted at desired locations and a desired pyramid level.
+   * @brief Provides a vector of values extracted from the gradient direction image, extracted at desired locations
+   *        and a desired pyramid level.
    *
    * @param[in] coords Desired pixel locations
    * @param[in] pyr_level Desired pyramid level
@@ -287,17 +297,16 @@ public:
    *
    * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
    * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
-   * The gradient direction is an angle in the range [-pi/2,pi/2] computed using an approximated atan() function
-   * applied to each X,Y derivative component (default), or the components of the greater eigenvectors of the harris
-   * matrix (see the enableEigenvecotrsDirection() method).
-   * When both X and Y components are 0, the direction is set to 0.
+   * The gradient direction is an angle (in radians) in the range [-pi/2,pi/2] computed using an approximated atan()
+   * function applied to each X,Y image derivative component. When both X and Y components are 0,
+   * the direction is set to 0.
    */
   std::vector<float> getGradientDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                             InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
 
   /**
-   * @brief Provides a vector of values extracted from the gradient orientation image (in radians),
-   *        extracted at desired locations and a desired pyramid level.
+   * @brief Provides a vector of values extracted from the gradient orientation image, extracted at desired locations
+   *        and a desired pyramid level.
    *
    * @param[in] coords Desired pixel locations
    * @param[in] pyr_level Desired pyramid level
@@ -305,12 +314,48 @@ public:
    *
    * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
    * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
-   * The gradient orientation is an angle in the range [-pi, pi] computed using an approximated atan2() function applied
-   * to each X,Y derivative component (default), or the components of the greater eigenvectors of the harris matrix
-   * (see the enableEigenvecotrsDirection() method). When both X and Y components are 0, the orientation is set to 0.
+   * The gradient orientation is an angle (in radians) in the range [-pi, pi] computed using an approximated atan2()
+   * function applied to each X,Y image derivative component (default). When both X and Y components are 0,
+   * the orientation is set to 0.
    */
   std::vector<float> getGradientOrientations( const std::vector<cv::Point2f> &coords, int scale_index = 0,
                                               InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
+
+  /**
+   * @brief Provides a vector of values extracted from a matrix with the directions of the greater eigenvectors of
+   * the Harris matrices, extracted at desired locations and a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
+   * The eigen direction is an angle (in radians) in the range [-pi/2,pi/2] computed using an approximated atan()
+   * function applied to the greater eigenvectors of the Harris matrices extracted from the image derivative. The Harris
+   * matrix is the 2x2 covariance matrix of the distribution of the derivatives dx,dy computed over a KxK block.
+   * Here K is fixed to 5. When both the eigenvetor components are 0, the direction is set to 0.
+   */
+  std::vector<float> getEigenDirections( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                         InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
+
+  /**
+   * @brief Provides a vector of values extracted from a matrix with the orientations of the greater eigenvectors of
+   * the Harris matrices, extracted at desired locations and a desired pyramid level.
+   *
+   * @param[in] coords Desired pixel locations
+   * @param[in] pyr_level Desired pyramid level
+   * @param[in] type Interpolation type used to look-up the values
+   *
+   * If it is not possible to look-up a value (e.g., a coordinate is outside the image) the corresponding value
+   * is set to OUT_OF_IMG_VAL (i.e., to std::numeric_limits<float>::max(), defined in the standard header <limits>).
+   * The eigen orientation is an angle (in radians) in the range [-pi,pi] computed using an approximated atan2()
+   * function applied to the greater eigenvectors of the Harris matrices extracted from the image derivative. The Harris
+   * matrix is the 2x2 covariance matrix of the distribution of the derivatives dx,dy computed over a KxK block.
+   * Here K is fixed to 5. When both the eigenvetor components are 0, the orientation is set to 0.
+   */
+  std::vector<float> getEigenOrientations( const std::vector<cv::Point2f> &coords, int scale_index = 0,
+                                           InterpolationType type = INTERP_NEAREST_NEIGHBOR  );
 
   /**
    * @brief Provides a vector of values extracted from the gradient magnitude image, extracted at desired locations and
@@ -336,8 +381,14 @@ private:
   void computeGradientImages( int scale_index );
   void computeGradientDirections( int scale_index );
   void computeGradientOrientations( int scale_index );
+  void computeEigenDirections( int scale_index );
+  void computeEigenOrientations( int scale_index );
   void computeGradientMagnitude( int scale_index );
-  void computeEiegenVector( int scale_index, cv::Mat &vx, cv::Mat &vy ) const;
+
+  void computeDirections( const cv::Mat &vx, const cv::Mat &vy, cv::Mat &dst );
+  void computeOrientations( const cv::Mat &vx, const cv::Mat &vy, cv::Mat &dst );
+  void computeEigenVector(int scale_index, cv::Mat &vx, cv::Mat &vy );
+
 
   template <typename T> std::vector<float>
     getResultFromCordsNN( const cv_ext::AlignedMatBase <_align > &res_img,
@@ -353,7 +404,6 @@ private:
 
   int pyr_num_levels_ = 0;
   double pyr_scale_factor_ = 0.0;
-  bool use_eigenvecs_dir_ = false;
   bool use_scharr_operator_ = true;
   bool fast_magnitude_ = true;
 
@@ -362,7 +412,10 @@ private:
   std::vector< cv_ext::AlignedMatBase <_align > > dx_imgs_, dy_imgs_;
   std::vector< cv_ext::AlignedMatBase <_align > > gradient_dir_imgs_;
   std::vector< cv_ext::AlignedMatBase <_align > > gradient_ori_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > eigen_dir_imgs_;
+  std::vector< cv_ext::AlignedMatBase <_align > > eigen_ori_imgs_;
   std::vector< cv_ext::AlignedMatBase <_align > > gradient_mag_imgs_;
+
 };
 
 typedef ImageGradientBase<CV_EXT_DEFAULT_ALIGNMENT> ImageGradient;

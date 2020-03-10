@@ -87,9 +87,9 @@ static inline float approxAtan2( const float &x, const float &y )
 }
 
 // Code extracted from the eigen2x2() OpenCV function
-static void extractFirstEigenvec( const float* cov, float* evx, float* evy, int n )
+static void extractFirstEigenvecLine(int len, const float *cov, float *evx, float *evy)
 {
-  for( int j = 0; j < n; j++ )
+  for(int j = 0; j < len; j++ )
   {
     double a = cov[j*3];
     double b = cov[j*3+1];
@@ -479,7 +479,6 @@ template < MemoryAlignment _align >
   ImageGradientBase<_align > :: ImageGradientBase (ImageGradientBase &&other ) :
     pyr_num_levels_(std::move(other.pyr_num_levels_)),
     pyr_scale_factor_(std::move(other.pyr_scale_factor_)),
-    use_eigenvecs_dir_(std::move(other.use_eigenvecs_dir_)),
     use_scharr_operator_(std::move(other.use_scharr_operator_)),
     fast_magnitude_(std::move(other.fast_magnitude_)),
     gl_pyr_(std::move(other.gl_pyr_)),
@@ -487,6 +486,8 @@ template < MemoryAlignment _align >
     dy_imgs_(std::move(other.dy_imgs_)),
     gradient_dir_imgs_(std::move(other.gradient_dir_imgs_)),
     gradient_ori_imgs_(std::move(other.gradient_ori_imgs_)),
+    eigen_dir_imgs_(std::move(other.eigen_dir_imgs_)),
+    eigen_ori_imgs_(std::move(other.eigen_ori_imgs_)),
     gradient_mag_imgs_(std::move(other.gradient_mag_imgs_))
 {}
 
@@ -518,6 +519,8 @@ template < MemoryAlignment _align >
   dy_imgs_.resize( pyr_num_levels_ );
   gradient_dir_imgs_.resize( pyr_num_levels_ );
   gradient_ori_imgs_.resize( pyr_num_levels_ );
+  eigen_dir_imgs_.resize( pyr_num_levels_ );
+  eigen_ori_imgs_.resize( pyr_num_levels_ );
   gradient_mag_imgs_.resize( pyr_num_levels_ );
 
   setImage( img, deep_copy, bgr_color_order );
@@ -580,49 +583,7 @@ template < MemoryAlignment _align >
     computeGradientImages( scale_index );
 
   gradient_dir_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
-  int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
-
-  cv_ext::AlignedMatBase<_align> vx, vy;
-  if( use_eigenvecs_dir_ )
-  {
-    computeEiegenVector( scale_index, vx, vy );
-  }
-  else
-  {
-    vx = dx_imgs_[scale_index];
-    vy = dy_imgs_[scale_index];
-  }
-
-#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
-
-  for( int y = 0; y < height; y++)
-  {
-    const float *dx_p = vx.template ptr<float>(y),
-                *dy_p = vy.template ptr<float>(y);
-    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
-    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
-    {
-      approxAtanLine(width, dx_p, dy_p, dir_p);
-    }
-    else
-    {
-      for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
-        *dir_p = approxAtan(*dx_p, *dy_p);
-    }
-  }
-
-#else
-
-  for( int y = 0; y < height; y++)
-  {
-    const float *dx_p = vx.template ptr<float>(y),
-                *dy_p = vy.template ptr<float>(y);
-    float *dir_p = gradient_dir_imgs_[scale_index].template ptr<float>(y);
-    for( int x = 0; x < width; x++, dx_p++, dy_p++, dir_p++)
-      *dir_p = approxAtan(*dx_p, *dy_p);
-  }
-
-#endif
+  computeDirections( dx_imgs_[scale_index], dy_imgs_[scale_index], gradient_dir_imgs_[scale_index] );
 }
 
 template < MemoryAlignment _align >
@@ -632,49 +593,27 @@ void ImageGradientBase<_align > ::computeGradientOrientations(int scale_index )
     computeGradientImages( scale_index );
 
   gradient_ori_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
-  int width = dx_imgs_[scale_index].cols, height = dx_imgs_[scale_index].rows;
+  computeOrientations( dx_imgs_[scale_index], dy_imgs_[scale_index], gradient_ori_imgs_[scale_index] );
+}
 
+template < MemoryAlignment _align >
+void ImageGradientBase<_align > :: computeEigenDirections(int scale_index )
+{
   cv_ext::AlignedMatBase<_align> vx, vy;
-  if( use_eigenvecs_dir_ )
-  {
-    computeEiegenVector( scale_index, vx, vy );
-  }
-  else
-  {
-    vx = dx_imgs_[scale_index];
-    vy = dy_imgs_[scale_index];
-  }
+  computeEigenVector(scale_index, vx, vy);
 
-#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+  eigen_dir_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
+  computeDirections( vx, vy, eigen_dir_imgs_[scale_index] );
+}
 
-  for( int y = 0; y < height; y++)
-  {
-    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-        *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
-    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
-    {
-      approxAtan2Line(width, dx_p, dy_p, ori_p );
-    }
-    else
-    {
-      for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
-        *ori_p = approxAtan2(*dx_p, *dy_p);
-    }
-  }
+template < MemoryAlignment _align >
+void ImageGradientBase<_align > ::computeEigenOrientations(int scale_index)
+{
+  cv_ext::AlignedMatBase<_align> vx, vy;
+  computeEigenVector(scale_index, vx, vy);
 
-#else
-
-  for( int y = 0; y < height; y++)
-  {
-    const float *dx_p = dx_imgs_[scale_index].template ptr<float>(y),
-                *dy_p = dy_imgs_[scale_index].template ptr<float>(y);
-    float *ori_p = gradient_ori_imgs_[scale_index].template ptr<float>(y);
-    for( int x = 0; x < width; x++, dx_p++, dy_p++, ori_p++)
-      *ori_p = approxAtan2(*dx_p, *dy_p);
-  }
-
-#endif
+  eigen_ori_imgs_[scale_index].create( dx_imgs_[scale_index].size(), cv::DataType<float>::type );
+  computeOrientations( vx, vy, eigen_ori_imgs_[scale_index] );
 }
 
 template < MemoryAlignment _align >
@@ -705,17 +644,86 @@ template < MemoryAlignment _align >
 }
 
 template < MemoryAlignment _align >
-  void ImageGradientBase<_align > :: computeEiegenVector( int scale_index, cv::Mat &vx, cv::Mat &vy ) const
+void ImageGradientBase<_align > ::computeDirections( const cv::Mat &vx, const cv::Mat &vy, cv::Mat &dst )
 {
+  int width = vx.cols, height = vy.rows;
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *vx_p = vx.ptr<float>(y), *vy_p = vy.ptr<float>(y);
+    float *dst_p = dst.ptr<float>(y);
+    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
+    {
+      approxAtanLine(width, vx_p, vy_p, dst_p);
+    }
+    else
+    {
+      for( int x = 0; x < width; x++, vx_p++, vy_p++, dst_p++)
+        *dst_p = approxAtan(*vx_p, *vy_p);
+    }
+  }
+
+#else
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *vx_p = vx.ptr<float>(y), *vy_p = vy.ptr<float>(y);
+    float *dst_p = dst.ptr<float>(y);
+    for( int x = 0; x < width; x++, vx_p++, vy_p++, dst_p++)
+      *dst_p = approxAtan(*vx_p, *vy_p);
+  }
+
+#endif
+}
+
+template < MemoryAlignment _align >
+void ImageGradientBase<_align > ::computeOrientations( const cv::Mat &vx, const cv::Mat &vy, cv::Mat &dst )
+{
+  int width = vx.cols, height = vx.rows;
+#if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *vx_p = vx.ptr<float>(y), *vy_p = vy.ptr<float>(y);
+    float *dst_p = dst.ptr<float>(y);
+    if( _align >= CV_EXT_DEFAULT_ALIGNMENT )
+    {
+      approxAtan2Line(width, vx_p, vy_p, dst_p );
+    }
+    else
+    {
+      for( int x = 0; x < width; x++, vx_p++, vy_p++, dst_p++)
+        *dst_p = approxAtan2(*vx_p, *vy_p);
+    }
+  }
+
+#else
+
+  for( int y = 0; y < height; y++)
+  {
+    const float *vx_p = vx.ptr<float>(y), *vy_p = vy.ptr<float>(y);
+    float *dst_p = dst.ptr<float>(y);
+    for( int x = 0; x < width; x++, vx_p++, vy_p++, dst_p++)
+      *dst_p = approxAtan2(*vx_p, *vy_p);
+  }
+
+#endif
+}
+
+template < MemoryAlignment _align >
+  void ImageGradientBase<_align > :: computeEigenVector(int scale_index, cv::Mat &vx, cv::Mat &vy )
+{
+  if( dx_imgs_[scale_index].empty() || dy_imgs_[scale_index].empty() )
+    computeGradientImages( scale_index );
+
   cv::Size size = gl_pyr_[scale_index].size();
   vx.create(size, cv::DataType<float>::type );
   vy.create(size, cv::DataType<float>::type );
   cv_ext::AlignedMatBase <_align > cov( size, CV_32FC3 );
   const cv::Mat &dx_mat = dx_imgs_[scale_index], &dy_mat = dy_imgs_[scale_index];
 
-
 #if defined( CV_EXT_USE_SSE ) || defined( CV_EXT_USE_AVX )
-
 
   for( int y = 0; y < size.height; y++)
   {
@@ -742,7 +750,6 @@ template < MemoryAlignment _align >
   }
 
 #else
-
 
   for( int y = 0; y < size.height; y++)
   {
@@ -773,7 +780,7 @@ template < MemoryAlignment _align >
     float *vx_p = vx.ptr<float>(y);
     float *vy_p = vy.ptr<float>(y);
 
-    extractFirstEigenvec(cov_p, vx_p, vy_p, size.width);
+    extractFirstEigenvecLine(size.width, cov_p, vx_p, vy_p);
   }
 }
 
@@ -819,6 +826,24 @@ const cv::Mat & ImageGradientBase<_align > :: getGradientOrientations(int scale_
   if( gradient_ori_imgs_[scale_index].empty() )
     computeGradientOrientations( scale_index );
   return gradient_ori_imgs_[scale_index];
+}
+
+template < MemoryAlignment _align >
+const cv::Mat & ImageGradientBase<_align > :: getEigenDirections(int scale_index )
+{
+  std::lock_guard<std::recursive_mutex> lock(mutex_);
+  if( eigen_dir_imgs_[scale_index].empty() )
+    computeEigenDirections( scale_index );
+  return eigen_dir_imgs_[scale_index];
+}
+
+template < MemoryAlignment _align >
+const cv::Mat & ImageGradientBase<_align > :: getEigenOrientations(int scale_index )
+{
+  std::lock_guard<std::recursive_mutex> lock(mutex_);
+  if( eigen_ori_imgs_[scale_index].empty() )
+    computeEigenOrientations( scale_index );
+  return eigen_ori_imgs_[scale_index];
 }
 
 template < MemoryAlignment _align >
@@ -898,6 +923,34 @@ std::vector<float> ImageGradientBase<_align > :: getGradientOrientations(const s
     return getResultFromCordsBC<float>( getGradientOrientations( scale_index ), coords );
   else
     throw std::invalid_argument("ImageGradientBase::getGradientOrientations : Unknown interpolation type");
+}
+
+template < MemoryAlignment _align >
+std::vector<float> ImageGradientBase<_align > :: getEigenDirections( const std::vector<cv::Point2f> &coords,
+                                                                     int scale_index, InterpolationType type )
+{
+  if( type == INTERP_NEAREST_NEIGHBOR )
+    return getResultFromCordsNN<float>( getEigenDirections( scale_index ), coords );
+  else if( type == INTERP_BILINEAR )
+    return getResultFromCordsBL<float>( getEigenDirections( scale_index ), coords );
+  else if( type == INTERP_BICUBIC )
+    return getResultFromCordsBC<float>( getEigenDirections( scale_index ), coords );
+  else
+    throw std::invalid_argument("ImageGradientBase::getEigenDirections : Unknown interpolation type");
+}
+
+template < MemoryAlignment _align >
+std::vector<float> ImageGradientBase<_align > :: getEigenOrientations( const std::vector<cv::Point2f> &coords,
+                                                                                 int scale_index, InterpolationType type )
+{
+  if( type == INTERP_NEAREST_NEIGHBOR )
+    return getResultFromCordsNN<float>( getEigenOrientations( scale_index ), coords );
+  else if( type == INTERP_BILINEAR )
+    return getResultFromCordsBL<float>( getEigenOrientations( scale_index ), coords );
+  else if( type == INTERP_BICUBIC )
+    return getResultFromCordsBC<float>( getEigenOrientations( scale_index ), coords );
+  else
+    throw std::invalid_argument("ImageGradientBase::getEigenOrientations : Unknown interpolation type");
 }
 
 template < MemoryAlignment _align >

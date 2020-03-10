@@ -14,6 +14,83 @@
 
 using namespace cv_ext;
 
+// From OpenCV corner.cpp source
+static void eigen2x2( const float* cov, float* dst, int n )
+{
+  for( int j = 0; j < n; j++ )
+  {
+    double a = cov[j*3];
+    double b = cov[j*3+1];
+    double c = cov[j*3+2];
+
+    double u = (a + c)*0.5;
+    double v = std::sqrt((a - c)*(a - c)*0.25 + b*b);
+    double l1 = u + v;
+    double l2 = u - v;
+
+    double x = b;
+    double y = l1 - a;
+    double e = fabs(x);
+
+    if( e + fabs(y) < 1e-4 )
+    {
+      y = b;
+      x = l1 - c;
+      e = fabs(x);
+      if( e + fabs(y) < 1e-4 )
+      {
+        e = 1./(e + fabs(y) + FLT_EPSILON);
+        x *= e, y *= e;
+      }
+    }
+
+    double d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
+    dst[6*j] = (float)l1;
+    dst[6*j + 2] = (float)(x*d);
+    dst[6*j + 3] = (float)(y*d);
+
+    x = b;
+    y = l2 - a;
+    e = fabs(x);
+
+    if( e + fabs(y) < 1e-4 )
+    {
+      y = b;
+      x = l2 - c;
+      e = fabs(x);
+      if( e + fabs(y) < 1e-4 )
+      {
+        e = 1./(e + fabs(y) + FLT_EPSILON);
+        x *= e, y *= e;
+      }
+    }
+
+    d = 1./std::sqrt(x*x + y*y + DBL_EPSILON);
+    dst[6*j + 1] = (float)l2;
+    dst[6*j + 4] = (float)(x*d);
+    dst[6*j + 5] = (float)(y*d);
+  }
+}
+
+// From OpenCV corner.cpp source
+static void calcEigenValsVecs( const cv::Mat& _cov, cv::Mat& _dst )
+{
+  cv::Size size = _cov.size();
+  if( _cov.isContinuous() && _dst.isContinuous() )
+  {
+    size.width *= size.height;
+    size.height = 1;
+  }
+
+  for( int i = 0; i < size.height; i++ )
+  {
+    const float* cov = _cov.ptr<float>(i);
+    float* dst = _dst.ptr<float>(i);
+
+    eigen2x2(cov, dst, size.width);
+  }
+}
+
 template < MemoryAlignment _align > static void testAlignment()
 {
   const int num_levels = 5, vec_size = 3;
@@ -90,14 +167,14 @@ template < MemoryAlignment _align > static void testAlignment()
 
 template < typename _T > static void testOperators()
 {
-  const cv::Size im_size(1024,7680);
+  const cv::Size im_size(3840, 2160);
   cv::Mat input_m(im_size, cv::DataType<_T>::type);
   fillRandom<_T>(input_m);
   ImageGradient ig;
   ig.create( input_m );
   ig.enableScharrOperator(false);
   ig.enableFastMagnitude(true);
-  cv::Mat_<float> m, dx,dy, grad_o, grad_d, grad_m;
+  cv::Mat_<float> m, dx,dy;
   input_m.convertTo(m, CV_32F );
   cv::Sobel(m,dx,CV_32F,1,0);
   cv::Sobel(m,dy,CV_32F,0,1);
@@ -114,17 +191,18 @@ template < typename _T > static void testOperators()
   ASSERT_TRUE(identicalMats(ig.getGradientX(),dx));
   ASSERT_TRUE(identicalMats(ig.getGradientY(),dy));
 
+  cv::Mat_<float> grad_o, grad_d;
   grad_o.create( im_size );
   for( int r = 0; r < im_size.height; r++ )
   {
-    const float *dx_ptr =  dx.ptr<const float>(r), *dy_ptr =  dy.ptr<const float>(r);
-    float *grad_o_ptr =  grad_o.ptr<float>(r);
-    for( int c = 0; c < im_size.width; c++, dx_ptr++, dy_ptr++, grad_o_ptr++ )
+    const float *dx_p =  dx.ptr<const float>(r), *dy_p =  dy.ptr<const float>(r);
+    float *grad_o_p =  grad_o.ptr<float>(r);
+    for( int c = 0; c < im_size.width; c++, dx_p++, dy_p++, grad_o_p++ )
     {
-      if( *dx_ptr || *dy_ptr )
-        *grad_o_ptr = atan2( *dy_ptr, *dx_ptr );
+      if( *dx_p || *dy_p )
+        *grad_o_p = atan2(*dy_p, *dx_p );
       else
-        *grad_o_ptr = 0;
+        *grad_o_p = 0;
     }
   }
 
@@ -138,18 +216,18 @@ template < typename _T > static void testOperators()
   grad_d.create( im_size );
   for( int r = 0; r < im_size.height; r++ )
   {
-    const float *dx_ptr =  dx.ptr<const float>(r), *dy_ptr =  dy.ptr<const float>(r);
-    float *grad_d_ptr = grad_d.ptr<float>(r);
-    for( int c = 0; c < im_size.width; c++, dx_ptr++, dy_ptr++, grad_d_ptr++ )
+    const float *dx_p =  dx.ptr<const float>(r), *dy_p =  dy.ptr<const float>(r);
+    float *grad_d_p = grad_d.ptr<float>(r);
+    for( int c = 0; c < im_size.width; c++, dx_p++, dy_p++, grad_d_p++ )
     {
-      if( *dx_ptr )
-        *grad_d_ptr = atan( *dy_ptr / *dx_ptr );
-      else if( *dy_ptr > 0 )
-        *grad_d_ptr = M_PI/2;
-      else if( *dy_ptr < 0 )
-        *grad_d_ptr = -M_PI/2;
+      if( *dx_p )
+        *grad_d_p = atan( *dy_p / *dx_p );
+      else if( *dy_p > 0 )
+        *grad_d_p = M_PI/2;
+      else if( *dy_p < 0 )
+        *grad_d_p = -M_PI/2;
       else
-        *grad_d_ptr = 0;
+        *grad_d_p = 0;
     }
   }
 
@@ -159,6 +237,71 @@ template < typename _T > static void testOperators()
 
   ASSERT_TRUE(quasiIdenticalMats(ig_grad_d,grad_d, 5e-3 ));
 
+  cv::Mat cov( im_size, CV_32FC3 ), eigenv( im_size, CV_32FC(6) );
+  for( int r = 0; r < im_size.height; r++ )
+  {
+    const float *dx_p =  dx.ptr<const float>(r), *dy_p =  dy.ptr<const float>(r);
+    float* cov_data = cov.ptr<float>(r);
+
+    for(int c = 0; c < im_size.width; c++, dx_p++, dy_p++ )
+    {
+      cov_data[c*3] = (*dx_p) * (*dx_p);
+      cov_data[c*3+1] = (*dx_p) * (*dy_p);
+      cov_data[c*3+2] = (*dy_p) * (*dy_p);
+    }
+  }
+
+  cv::boxFilter( cov, cov, cov.depth(), cv::Size(5, 5),
+                 cv::Point(-1,-1), false, cv::BORDER_DEFAULT );
+
+  calcEigenValsVecs( cov, eigenv );
+
+  cv::Mat_<float> eig_o, eig_d;
+  eig_o.create( im_size );
+  for( int r = 0; r < im_size.height; r++ )
+  {
+    const cv::Vec6f *eigenv_p =  eigenv.ptr<const cv::Vec6f>(r);
+    float *eig_o_p =  eig_o.ptr<float>(r);
+    for( int c = 0; c < im_size.width; c++, eigenv_p++, eig_o_p++ )
+    {
+      if( (*eigenv_p)[2] || (*eigenv_p)[3] )
+        *eig_o_p = atan2((*eigenv_p)[3], (*eigenv_p)[2] );
+      else
+        *eig_o_p = 0;
+    }
+  }
+
+  timer.reset();
+  const cv::Mat &ig_eig_o = ig.getEigenOrientations();
+  GTEST_COUT<< "Elapsed time getEigenOrientations() : " << timer.elapsedTimeMs()<< " ms" << std::endl;
+
+  ASSERT_TRUE(quasiIdenticalMats(ig_eig_o,eig_o, 5e-3 ));
+
+  eig_d.create( im_size );
+  for( int r = 0; r < im_size.height; r++ )
+  {
+    const cv::Vec6f *eigenv_p =  eigenv.ptr<const cv::Vec6f>(r);
+    float *eig_d_p = eig_d.ptr<float>(r);
+    for( int c = 0; c < im_size.width; c++, eigenv_p++, eig_d_p++ )
+    {
+      if( (*eigenv_p)[2] )
+        *eig_d_p = atan((*eigenv_p)[3] / (*eigenv_p)[2] );
+      else if( (*eigenv_p)[3] > 0 )
+        *eig_d_p = M_PI/2;
+      else if( (*eigenv_p)[3] < 0 )
+        *eig_d_p = -M_PI/2;
+      else
+        *eig_d_p = 0;
+    }
+  }
+
+  timer.reset();
+  const cv::Mat &ig_eig_d = ig.getEigenDirections();
+  GTEST_COUT<< "Elapsed time getEigenDirections() : " << timer.elapsedTimeMs()<< " ms" << std::endl;
+
+  ASSERT_TRUE(quasiIdenticalMats(ig_eig_d,eig_d, 5e-3 ));
+
+  cv::Mat_<float> grad_m;
   grad_m = cv::abs(dx) + cv::abs(dy);
   cv::normalize(grad_m, grad_m, 0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type);
 
