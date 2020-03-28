@@ -1,6 +1,6 @@
 project( cv_ext LANGUAGES CXX CUDA )
 
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.9)
 
 message("** Project ${PROJECT_NAME} **")
 
@@ -93,7 +93,7 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}
 # The previous line should be replaced in the future with:
 # target_link_options(${PROJECT_NAME} PUBLIC  ${OpenMP_EXE_LINKER_FLAGS})
 
-# Finally, set the compilers otppions
+# Finally, set the compilers optpions
 target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:${CXX_CUSTOM_FLAGS}>)
 target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CUDA>:${CUDA_CUSTOM_FLAGS}>)
 
