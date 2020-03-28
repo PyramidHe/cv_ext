@@ -1,4 +1,4 @@
-project( cv_ext )
+project( cv_ext LANGUAGES CXX CUDA )
 
 cmake_minimum_required(VERSION 3.0)
 
@@ -19,10 +19,8 @@ SET(CXX "g++")
 aux_source_directory( src CV_EXT_SRC )
 add_library(${PROJECT_NAME} STATIC ${CV_EXT_SRC})
 
-target_compile_options(${PROJECT_NAME} PUBLIC -std=c++11 -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC)
-# The following option enable  the standard link-time optimizer: small performance improvements
-# at a cost of a much larger compilation time
-# target_compile_options(${PROJECT_NAME} PUBLIC -flto -Wl,-flto)
+list( APPEND CXX_CUSTOM_FLAGS -std=c++11 -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC )
+list( APPEND CUDA_CUSTOM_FLAGS -std=c++11 --use_fast_math --relocatable-device-code=true )
 
 if(NOT CMAKE_BUILD_TYPE)
     message("Build type automatically set to 'Release'")
@@ -34,45 +32,50 @@ else(NOT CMAKE_BUILD_TYPE)
     endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif(NOT CMAKE_BUILD_TYPE)
 
-option(BUILD_EXAMPLES "Build examples" OFF)
 option(BUILD_TESTS "Build tests" ON)
+option(BUILD_EXAMPLES "Build examples" OFF)
 option(GENERATE_DOCS "Generate documentation" OFF)
 
-option(USE_SSE "Build with SSE4 support" ON)
+option(USE_SSE "Build with SSE4+ support" ON)
 option(USE_AVX "Build with AVX/AVX2 support" OFF)
 option(USE_NEON "Build with NEON support" OFF)
-
+option(USE_CUDA "Build with CUDA support" OFF)
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
     message("Compiling for x86 / x86_64 architectures")
 
-    target_compile_options(${PROJECT_NAME} PUBLIC -march=nocona)
+    list(APPEND CXX_CUSTOM_FLAGS -march=nocona)
 
     if(USE_AVX)
         message("AVX/AVX2 support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_AVX)
-        target_compile_options(${PROJECT_NAME} PUBLIC -mavx2 -mfma -march=core-avx2)
+        list(APPEND CXX_CUSTOM_FLAGS -mavx2 -mfma -march=core-avx2)
     elseif(USE_SSE)
-        message("SSE3+ support enabled")
+        message("SSE4+ support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_SSE)
-        target_compile_options(${PROJECT_NAME} PUBLIC -msse4.1)
+        list(APPEND CXX_CUSTOM_FLAGS -msse4.1)
+    endif()
+    
+    if(USE_CUDA)
+        enable_language(CUDA)
+        target_compile_definitions(${PROJECT_NAME} PUBLIC DUMMY_PROJECT_USE_CUDA)
     endif()
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(armv7)")
     message("Compiling for ARM v7 architectures")
 
-    target_compile_options(${PROJECT_NAME} PUBLIC -mcpu=cortex-a53 -mfloat-abi=hard)
+    list(APPEND CXX_CUSTOM_FLAGS -mcpu=cortex-a53 -mfloat-abi=hard)
 
     if(USE_NEON)
         message("NEON support enabled")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_NEON)
-        target_compile_options(${PROJECT_NAME} PUBLIC -mfpu=neon-fp-armv8 -mneon-for-64bits)
+        list(APPEND CXX_CUSTOM_FLAGS -mfpu=neon-fp-armv8 -mneon-for-64bits)
     endif(USE_NEON)
 
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "(aarch64)")
     message("Compiling for aarch64 architectures")
 
-    target_compile_options(${PROJECT_NAME} PUBLIC -march=armv8-a+crypto -mcpu=cortex-a57+crypto)
+    list(APPEND CXX_CUSTOM_FLAGS -march=armv8-a+crypto -mcpu=cortex-a57+crypto)
 
     if(USE_NEON)
         message("NEON support enabled")
@@ -85,10 +88,14 @@ endif ()
 
 
 find_package(OpenMP REQUIRED)
-target_compile_options(${PROJECT_NAME} PUBLIC  ${OpenMP_CXX_FLAGS})
+list(APPEND CXX_CUSTOM_FLAGS ${OpenMP_CXX_FLAGS})
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}")
 # The previous line should be replaced in the future with:
 # target_link_options(${PROJECT_NAME} PUBLIC  ${OpenMP_EXE_LINKER_FLAGS})
+
+# Finally, set the compilers otppions
+target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:${CXX_CUSTOM_FLAGS}>)
+target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CUDA>:${CUDA_CUSTOM_FLAGS}>)
 
 find_package( OpenCV 3.2 REQUIRED )
 # This is to be complinat with OpenCV >= 3.3.1
@@ -96,9 +103,19 @@ target_compile_definitions(${PROJECT_NAME} PUBLIC OPENCV_TRAITS_ENABLE_DEPRECATE
 
 find_package( Eigen3 REQUIRED )
 
-find_package( PCL 1.6 REQUIRED )
+find_package( PCL 1.7 REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
-list(REMOVE_ITEM PCL_LIBRARIES "vtkproj4")
+
+# Workaround to avoit a QT5 bug: https://gitlab.kitware.com/cmake/cmake/issues/16915
+if(NOT "${PCL_LIBRARIES}" STREQUAL "")
+  list(REMOVE_ITEM PCL_LIBRARIES
+    "vtkGUISupportQt"
+    "vtkGUISupportQtOpenGL"
+    "vtkGUISupportQtSQL"
+    "vtkGUISupportQtWebkit"
+    "vtkViewsQt"
+    "vtkRenderingQt")
+endif()
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
 find_package( Ceres REQUIRED)
