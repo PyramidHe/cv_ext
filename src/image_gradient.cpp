@@ -434,7 +434,6 @@ static void computeCovMats(const float* dxdata, const float* dydata, float* cov_
 
   for (int j = 0; j <= width; j += 4)
   {
-    // TODO Optimize here!
     cv::v_float32x4 v_dx = cv::v_load(dxdata + j);
     cv::v_float32x4 v_dy = cv::v_load(dydata + j);
 
