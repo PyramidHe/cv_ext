@@ -1,4 +1,4 @@
-project( cv_ext LANGUAGES CXX CUDA )
+project( cv_ext )
 
 cmake_minimum_required(VERSION 3.9)
 
