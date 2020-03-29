@@ -18,7 +18,7 @@ TEST (PinholeCameraModelTest, PersistenceTest)
   for( int i = 0; i < 8; i++, val += 0.11 )
     dist_ceoff(i,0) = val;
 
-  cv_ext::PinholeCameraModel cm1(k,640,470,dist_ceoff), cm2;
+  cv_ext::PinholeCameraModel cm1(k,640,480,dist_ceoff), cm2;
 
   cm1.writeToFile( "test.yml" );
   cm2.readFromFile( "test.yml" );
