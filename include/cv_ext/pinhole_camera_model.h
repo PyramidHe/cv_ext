@@ -111,6 +111,26 @@ public:
   friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
   /**
+ * @brief Read all the PinholeCameraModel object members from a OpenCV cv::FileStorage
+ *
+ * @param[in] fs The OpenCV cv::FileStorage
+ *
+ * The scale factor, the region of interest and the accuracy used in the termination criteria
+ * are set to their default values (see reset()).
+ */
+  void read( const cv::FileStorage &fs );
+
+  /**
+   * @brief Write all the PinholeCameraModel object members to a OpenCV cv::FileStorage
+   *
+   * @param[in] fs The OpenCV cv::FileStorage
+   *
+   * \note The current scale factor, the current region of interest and the accuracy used
+   *       in the termination criteria (see set setTerminationEpsilon()) are not saved
+   */
+  void write( cv::FileStorage &fs ) const;
+
+  /**
    * @brief Read all the PinholeCameraModel object members from a YAML file
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",

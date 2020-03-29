@@ -55,11 +55,8 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   reset();
 }
 
-void PinholeCameraModel::readFromFile ( const string &filename )
+void PinholeCameraModel::read(const cv::FileStorage &fs)
 {
-  string yml_filename = generateYAMLFilename(filename);
-  FileStorage fs(yml_filename, FileStorage::READ);
-
   fs["img_width"]>>orig_img_width_;
   fs["img_height"]>>orig_img_height_;
 
@@ -67,12 +64,12 @@ void PinholeCameraModel::readFromFile ( const string &filename )
   fs["fy"]>>orig_fy_;
   fs["cx"]>>orig_cx_;
   fs["cy"]>>orig_cy_;
-  
+
   int has_dist_coeff;
   fs["has_dist_coeff"]>>has_dist_coeff;
   has_dist_coeff_ = (has_dist_coeff != 0);
   dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
-  
+
   if(has_dist_coeff_)
   {
     fs["dist_px"]>>dist_px_;
@@ -84,17 +81,10 @@ void PinholeCameraModel::readFromFile ( const string &filename )
     fs["dist_k4"]>>dist_k4_;
     fs["dist_k5"]>>dist_k5_;
   }
-
-  fs.release();
-  
-  reset();
 }
 
-void PinholeCameraModel::writeToFile ( const string &filename ) const
+void PinholeCameraModel::write( cv::FileStorage &fs) const
 {
-  string yml_filename = generateYAMLFilename(filename);
-  FileStorage fs(yml_filename, FileStorage::WRITE);
-
   fs<<"img_width"<<orig_img_width_;
   fs<<"img_height"<<orig_img_height_;
 
@@ -116,9 +106,30 @@ void PinholeCameraModel::writeToFile ( const string &filename ) const
     fs<<"dist_k4"<<dist_k4_;
     fs<<"dist_k5"<<dist_k5_;
   }
+}
+
+void PinholeCameraModel::readFromFile ( const string &filename )
+{
+  string yml_filename = generateYAMLFilename(filename);
+  FileStorage fs(yml_filename, FileStorage::READ);
+
+  read( fs );
+
+  fs.release();
+  
+  reset();
+}
+
+void PinholeCameraModel::writeToFile ( const string &filename ) const
+{
+  string yml_filename = generateYAMLFilename(filename);
+  FileStorage fs(yml_filename, FileStorage::WRITE);
+
+  write( fs );
 
   fs.release();
 }
+
 
 void PinholeCameraModel::setSizeScaleFactor ( double scale_factor ) 
 { 
