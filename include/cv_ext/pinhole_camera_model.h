@@ -119,7 +119,7 @@ public:
    * The scale factor, the region of interest and the accuracy used in the termination criteria 
    * are set to their default values (see reset()).
    */
-  void readFromFile( std::string filename );
+  void readFromFile( const std::string &filename );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a YAML file
@@ -130,7 +130,7 @@ public:
    * \note The current scale factor, the current region of interest and the accuracy used
    *       in the termination criteria (see set setTerminationEpsilon()) are not saved   
    */
-  void writeToFile( std::string filename );
+  void writeToFile( const std::string &filename ) const;
 
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };

@@ -55,7 +55,7 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   reset();
 }
 
-void PinholeCameraModel::readFromFile ( string filename )
+void PinholeCameraModel::readFromFile ( const string &filename )
 {
   string yml_filename = generateYAMLFilename(filename);
   FileStorage fs(yml_filename, FileStorage::READ);
@@ -90,7 +90,7 @@ void PinholeCameraModel::readFromFile ( string filename )
   reset();
 }
 
-void PinholeCameraModel::writeToFile ( string filename )
+void PinholeCameraModel::writeToFile ( const string &filename ) const
 {
   string yml_filename = generateYAMLFilename(filename);
   FileStorage fs(yml_filename, FileStorage::WRITE);
