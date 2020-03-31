@@ -103,7 +103,7 @@ YAML::Emitter& operator << (YAML::Emitter& out, const cv::Mat& v)
   return out;
 }
 
-YAML::Emitter& operator << (YAML::Emitter& out, const std::pair<cv::Mat, cv::Mat> m)
+YAML::Emitter& operator << (YAML::Emitter& out, const std::pair<cv::Mat, cv::Mat>& m)
 {
   out << YAML::BeginMap;
   out << YAML::Key << "rotation";

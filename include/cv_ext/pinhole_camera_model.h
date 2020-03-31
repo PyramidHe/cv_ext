@@ -33,6 +33,7 @@
 #include <opencv2/opencv.hpp>
 #include <ceres/rotation.h>
 #include <Eigen/Geometry>
+#include "yaml-cpp/yaml.h"
 
 #include "cv_ext/conversions.h"
 
@@ -111,24 +112,24 @@ public:
   friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
   /**
- * @brief Read all the PinholeCameraModel object members from a OpenCV cv::FileStorage
+ * @brief Read all the PinholeCameraModel object members from a yaml-cpp YAML::Node
  *
- * @param[in] fs The OpenCV cv::FileStorage
+ * @param[in] in The yaml-cpp YAML::Node
  *
  * The scale factor, the region of interest and the accuracy used in the termination criteria
  * are set to their default values (see reset()).
  */
-  void read( const cv::FileStorage &fs );
+  void read(const YAML::Node &input);
 
   /**
-   * @brief Write all the PinholeCameraModel object members to a OpenCV cv::FileStorage
+   * @brief Write all the PinholeCameraModel object members to a yaml-cpp YAML::Emitter
    *
-   * @param[in] fs The OpenCV cv::FileStorage
+   * @param[in] out The yaml-cpp YAML::Emitter
    *
    * \note The current scale factor, the current region of interest and the accuracy used
    *       in the termination criteria (see set setTerminationEpsilon()) are not saved
    */
-  void write( cv::FileStorage &fs ) const;
+  void write( YAML::Emitter &out ) const;
 
   /**
    * @brief Read all the PinholeCameraModel object members from a YAML file
