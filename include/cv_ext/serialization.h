@@ -30,6 +30,7 @@
 
 #include <string>
 #include <opencv2/opencv.hpp>
+#include "yaml-cpp/yaml.h"
 
 namespace cv_ext
 {

@@ -55,7 +55,7 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
         target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_SSE)
         list(APPEND CXX_CUSTOM_FLAGS -msse4.1)
     endif()
-    
+
     if(USE_CUDA)
         enable_language(CUDA)
         target_compile_definitions(${PROJECT_NAME} PUBLIC DUMMY_PROJECT_USE_CUDA)
@@ -108,39 +108,44 @@ add_definitions(${PCL_DEFINITIONS})
 
 # Workaround to avoit a QT5 bug: https://gitlab.kitware.com/cmake/cmake/issues/16915
 if(NOT "${PCL_LIBRARIES}" STREQUAL "")
-  list(REMOVE_ITEM PCL_LIBRARIES
-    "vtkGUISupportQt"
-    "vtkGUISupportQtOpenGL"
-    "vtkGUISupportQtSQL"
-    "vtkGUISupportQtWebkit"
-    "vtkViewsQt"
-    "vtkRenderingQt")
+    list(REMOVE_ITEM PCL_LIBRARIES
+            "vtkGUISupportQt"
+            "vtkGUISupportQtOpenGL"
+            "vtkGUISupportQtSQL"
+            "vtkGUISupportQtWebkit"
+            "vtkViewsQt"
+            "vtkRenderingQt")
 endif()
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
 find_package( Ceres REQUIRED)
 find_library( LIBUUID_LIBRARIES uuid)
 
+# Lib yaml-cpp
+find_package(yaml-cpp REQUIRED)
+
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/bin)
 
 target_link_libraries( ${PROJECT_NAME} PUBLIC
-                       ${OpenMP_CXX_LIBRARIES}
-                       ${Boost_LIBRARIES}
-                       ${OpenCV_LIBS}
-                       ${PCL_LIBRARIES}
-                       ${CERES_LIBRARIES}
-                       ${LIBUUID_LIBRARIES})
-                       
-target_include_directories( ${PROJECT_NAME} PUBLIC 
-        $<INSTALL_INTERFACE:include>    
+        ${OpenMP_CXX_LIBRARIES}
+        ${Boost_LIBRARIES}
+        ${OpenCV_LIBS}
+        ${PCL_LIBRARIES}
+        ${CERES_LIBRARIES}
+        ${LIBUUID_LIBRARIES}
+        ${YAML_CPP_LIBRARIES})
+
+target_include_directories( ${PROJECT_NAME} PUBLIC
+        $<INSTALL_INTERFACE:include>
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
         ${PCL_INCLUDE_DIRS}
         ${CERES_INCLUDE_DIRS}
         ${OpenCV_INCLUDE_DIRS}
         ${Boost_INCLUDE_DIRS}
-        ${EIGEN3_INCLUDE_DIR})
+        ${EIGEN3_INCLUDE_DIR}
+        ${YAML_CPP_INCLUDE_DIR})
 set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
 
 if( BUILD_TESTS )
@@ -148,7 +153,7 @@ if( BUILD_TESTS )
 endif( BUILD_TESTS )
 
 if( BUILD_EXAMPLES )
-add_subdirectory(examples)
+    add_subdirectory(examples)
 endif( BUILD_EXAMPLES )
 
 if( GENERATE_DOCS )
