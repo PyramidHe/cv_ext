@@ -16,17 +16,12 @@ string cv_ext::generateYAMLFilename ( const string& filename )
   if( ext_str1.compare(".yml") && ext_str2.compare(".yaml") &&
       ext_str1.compare(".YML") && ext_str2.compare(".YAML") )
     return filename + ".yml";
-  else 
+  else
     return filename;
 }
 
-void cv_ext::read3DTransf( string filename, Mat &rotation,
-                           Mat &translation, RotationFormat rf )
+void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &translation, RotationFormat rf)
 {
-  string yml_filename = generateYAMLFilename(filename);
-
-  YAML::Node in_node = YAML::LoadFile(filename);
-
   int r_rows = in_node["rotation"]["rows"].as<int>();
   int r_cols = in_node["rotation"]["cols"].as<int>();
   int t_rows = in_node["translation"]["rows"].as<int>();
@@ -84,39 +79,14 @@ void cv_ext::read3DTransf( string filename, Mat &rotation,
     throw runtime_error("read3DTransf() : invalid file format");
 }
 
-YAML::Emitter& operator << (YAML::Emitter& out, const cv::Mat& v)
+void cv_ext::read3DTransf( string filename, Mat &rotation,
+                           Mat &translation, RotationFormat rf )
 {
-  out << YAML::Key << "rows";
-  out << YAML::Value << v.rows;
-  out << YAML::Key << "cols";
-  out << YAML::Value << v.cols;
-  out << YAML::Key << "dt";
-  out << YAML::Value << 'd';
-  out << YAML::Key << "data";
-  out << YAML::Value;
-  out << YAML::Flow;
-  out << YAML::BeginSeq;
-  for (int r=0; r<v.rows; ++r)
-    for (int c=0; c<v.cols; ++c)
-       out << v.at<double>(r,c);
-  out << YAML::EndSeq;
-  return out;
-}
+  string yml_filename = generateYAMLFilename(filename);
 
-YAML::Emitter& operator << (YAML::Emitter& out, const std::pair<cv::Mat, cv::Mat>& m)
-{
-  out << YAML::BeginMap;
-  out << YAML::Key << "rotation";
-  out << YAML::Value;
-  out << YAML::BeginMap;
-  out << m.first;
-  out << YAML::EndMap;
-  out << YAML::Key << "translation";
-  out << YAML::Value;
-  out << YAML::BeginMap;
-  out << m.second;
-  out << YAML::EndMap;
-  out << YAML::EndMap;
+  YAML::Node in_node = YAML::LoadFile(filename);
+
+  read3DTransf(in_node, rotation, translation);
 }
 
 void cv_ext::write3DTransf( string filename, const Mat &rotation,
@@ -133,10 +103,40 @@ void cv_ext::write3DTransf( string filename, const Mat &rotation,
 
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Emitter out_node;
-  out_node << std::pair<cv::Mat, cv::Mat>(rotation, translation);
+  YAML::Node out_node_root;
+  write3DTransf(out_node_root, rotation, translation);
 
   std::ofstream out(yml_filename);
-  out << out_node.c_str();
+  out << out_node_root;
   out.close();
+}
+
+void cv_ext::write3DTransf(YAML::Node &out_node, const cv::Mat &rotation,
+                           const cv::Mat &translation)
+{
+  if( !( rotation.rows == 3 && rotation.cols == 3 ) &&
+      !( rotation.rows == 3 && rotation.cols == 1 ) &&
+      !( rotation.rows == 1 && rotation.cols == 3 ) )
+    throw invalid_argument("write3DTransf() : invalid file format");
+
+  if( !( translation.rows == 3 && translation.cols == 1 ) &&
+      !( translation.rows == 1 && translation.cols == 3 ) )
+    throw invalid_argument("write3DTransf() : invalid file format");
+
+  YAML::Node r_node, t_node;
+  r_node["rows"] = rotation.rows;
+  r_node["cols"] = rotation.cols;
+  r_node["dt"] = "d";
+  for (int i=0; i<rotation.rows; ++i)
+    for (int j=0; j<rotation.cols; ++j)
+      r_node["data"].push_back(rotation.at<double>(i, j));
+  t_node["rows"] = translation.rows;
+  t_node["cols"] = translation.cols;
+  t_node["dt"] = "d";
+  for (int i=0; i<translation.rows; ++i)
+    for (int j=0; j<translation.cols; ++j)
+      t_node["data"].push_back(translation.at<double>(i, j));
+
+  out_node["rotation"] = r_node;
+  out_node["translation"] = t_node;
 }

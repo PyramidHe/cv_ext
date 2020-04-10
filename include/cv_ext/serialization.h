@@ -30,7 +30,7 @@
 
 #include <string>
 #include <opencv2/opencv.hpp>
-#include "yaml-cpp/yaml.h"
+#include <yaml-cpp/yaml.h>
 
 namespace cv_ext
 {
@@ -59,11 +59,33 @@ std::string generateYAMLFilename( const std::string &filename );
 void read3DTransf( std::string filename, cv::Mat &rotation, cv::Mat &translation, 
                    RotationFormat rf = ROT_FORMAT_AXIS_ANGLE );
 
+/** @brief Read from a YAML::Node a 3D rigid body transformation, i.e. a rotation and a translation
+ *
+ * @param[in] in_node A YAML::Node containing the 3D transform data
+ * @param[out] rotation A 3x1 rotation vector or a 3x3 rotation matrix, depending on the rf parameter
+ * @param[out] translation A 3x1 translation vector
+ * @param[in] rf Rotation format
+ *
+ * If rf is set to ROT_FORMAT_AXIS_ANGLE (default), the rotation will returned by means a 3x1 rotation
+ * vector (in Axis-Angle representation), while if rf is set to ROT_FORMAT_MATRIX the rotation will
+ * returned by means a 3x3 rotation matrix
+ */
+void read3DTransf( const YAML::Node in_node, cv::Mat &rotation, cv::Mat &translation,
+                   RotationFormat rf = ROT_FORMAT_AXIS_ANGLE );
+
 /** @brief Write to file a 3D rigid body transformation, i.e. a rotation and a translation
  * 
  * @param[in] rotation A 3x1 or a 1x3 rotation vector, or a 3x3 rotation matrix
  * @param[in] translation A 3x1 or a 1x3 translation vector 
  */
 void write3DTransf( std::string filename, const cv::Mat &rotation, const cv::Mat &translation );
+
+/** @brief Write to YAML::Node a 3D rigid body transformation, i.e. a rotation and a translation
+ *
+ * @param[out] out_node A YAML::Node output of the read operation
+ * @param[in] rotation A 3x1 or a 1x3 rotation vector, or a 3x3 rotation matrix
+ * @param[in] translation A 3x1 or a 1x3 translation vector
+ */
+void write3DTransf( YAML::Node& out_node, const cv::Mat &rotation, const cv::Mat &translation );
 
 }
