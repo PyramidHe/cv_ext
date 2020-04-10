@@ -92,43 +92,40 @@ void PinholeCameraModel::readFromFile ( const string &filename )
   reset();
 }
 
-void PinholeCameraModel::write( YAML::Emitter &out ) const
+void PinholeCameraModel::write( YAML::Node &out ) const
 {
-  out << YAML::BeginMap;
+  out["img_width"] = orig_img_width_;
+  out["img_height"] = orig_img_height_;
 
-  out << YAML::Key << "img_width" << YAML::Value << orig_img_width_;
-  out << YAML::Key << "img_height" << YAML::Value << orig_img_height_;
+  out["fx"] = orig_fx_;
+  out["fy"] = orig_fy_;
+  out["cx"] = orig_cx_;
+  out["cy"] = orig_cy_;
 
-  out << YAML::Key << "fx" << YAML::Value << orig_fx_;
-  out << YAML::Key << "fy" << YAML::Value << orig_fy_;
-  out << YAML::Key << "cx" << YAML::Value << orig_cx_;
-  out << YAML::Key << "cy" << YAML::Value << orig_cy_;
-
-  out << YAML::Key << "has_dist_coeff" << YAML::Value << ((has_dist_coeff_)?1:0);
+  out["has_dist_coeff"] = ((has_dist_coeff_)?1:0);
 
   if(has_dist_coeff_)
   {
-    out << YAML::Key << "dist_px" << YAML::Value << dist_px_;
-    out << YAML::Key << "dist_py" << YAML::Value << dist_py_;
-    out << YAML::Key << "dist_k0" << YAML::Value << dist_k0_;
-    out << YAML::Key << "dist_k1" << YAML::Value << dist_k1_;
-    out << YAML::Key << "dist_k2" << YAML::Value << dist_k2_;
-    out << YAML::Key << "dist_k3" << YAML::Value << dist_k3_;
-    out << YAML::Key << "dist_k4" << YAML::Value << dist_k4_;
-    out << YAML::Key << "dist_k5" << YAML::Value << dist_k5_;
+    out["dist_px"] = dist_px_;
+    out["dist_py"] = dist_py_;
+    out["dist_k0"] = dist_k0_;
+    out["dist_k1"] = dist_k1_;
+    out["dist_k2"] = dist_k2_;
+    out["dist_k3"] = dist_k3_;
+    out["dist_k4"] = dist_k4_;
+    out["dist_k5"] = dist_k5_;
   }
-  out << YAML::EndMap;
 }
 
 void PinholeCameraModel::writeToFile ( const string &filename ) const
 {
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Emitter out_node;
+  YAML::Node out_node;
   write(out_node);
 
   std::ofstream out(yml_filename);
-  out << out_node.c_str();
+  out << out_node;
   out.close();
 }
 

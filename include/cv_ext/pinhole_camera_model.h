@@ -122,14 +122,14 @@ public:
   void read(const YAML::Node &input);
 
   /**
-   * @brief Write all the PinholeCameraModel object members to a yaml-cpp YAML::Emitter
+   * @brief Write all the PinholeCameraModel object members to a yaml-cpp YAML::Node
    *
-   * @param[in] out The yaml-cpp YAML::Emitter
+   * @param[in] out The yaml-cpp YAML::Node
    *
    * \note The current scale factor, the current region of interest and the accuracy used
    *       in the termination criteria (see set setTerminationEpsilon()) are not saved
    */
-  void write( YAML::Emitter &out ) const;
+  void write( YAML::Node &out ) const;
 
   /**
    * @brief Read all the PinholeCameraModel object members from a YAML file
