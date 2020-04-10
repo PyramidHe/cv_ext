@@ -33,11 +33,11 @@ void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &
   // fill r
   for (int i=0; i<r_rows; ++i)
     for (int j=0; j<r_cols; ++j)
-      r.at<double>(i,j) = r_data[j * (i + 1)].as<double>();
+      r.at<double>(i,j) = r_data[r_cols*i + j].as<double>();
   // fill t
   for (int i=0; i<t_rows; ++i)
     for (int j=0; j<t_cols; ++j)
-      t.at<double>(i,j) = t_data[j * (i + 1)].as<double>();
+      t.at<double>(i,j) = t_data[t_cols*i + j].as<double>();
 
   switch( rf )
   {

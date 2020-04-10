@@ -4,13 +4,15 @@
 
 TEST (SerializationTest, WriteRead3DTransfToFileTest)
 {
-  cv::Mat_<double> in_r_vec0(3,1), in_r_vec1(3,1);
+  cv::Mat_<double> in_r_vec0(3,3), in_r_vec1(3,3);
   cv::Mat_<double> in_t_vec0(3,1), in_t_vec1(3,1);
   cv::Mat_<double> out_r_vec0, out_r_vec1;
   cv::Mat_<double> out_t_vec0, out_t_vec1;
 
   in_r_vec0.setTo(0.3);  in_t_vec0.setTo(0.4);
   in_r_vec1.setTo(0.5);  in_t_vec1.setTo(0.6);
+
+  in_r_vec0.at<double>(0,1) = 0.0;
 
   YAML::Node root, tf0, tf1;
 
@@ -26,8 +28,8 @@ TEST (SerializationTest, WriteRead3DTransfToFileTest)
 
   YAML::Node new_root = YAML::LoadFile("test_3D_transf.yml");
 
-  cv_ext::read3DTransf(new_root["transform0"], out_r_vec0, out_t_vec0);
-  cv_ext::read3DTransf(new_root["transform1"], out_r_vec1, out_t_vec1);
+  cv_ext::read3DTransf(new_root["transform0"], out_r_vec0, out_t_vec0, cv_ext::ROT_FORMAT_MATRIX);
+  cv_ext::read3DTransf(new_root["transform1"], out_r_vec1, out_t_vec1, cv_ext::ROT_FORMAT_MATRIX);
 
   cv::Mat diff_r0 = in_r_vec0 != out_r_vec0;
   cv::Mat diff_t0 = in_t_vec0 != out_t_vec0;
