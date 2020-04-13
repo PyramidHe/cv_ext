@@ -53,21 +53,47 @@ public:
    * @brief Default (empty) constructor: canonical camera model, focal len = 1, center = (0,0), no distortion
    */
    PinholeCameraModel(){};
-  
+
   /**
    * @brief Constructor: just checks and stores inputs
-   * 
+   *
    * @param[in] camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
-   * @param[in] img_width Width in pixel of the original (unscaled) image 
+   * @param[in] img_width Width in pixel of the original (unscaled) image
    * @param[in] img_height Height in pixel of the original (unscaled) image
-   * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters 
+   * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters
    *                       of the camera: it could be a 4 to 8 by 1 matrix
-   * 
-   * The scale factor, the region of interest and the accuracy used in the termination criteria 
+   *
+   * The scale factor, the region of interest and the accuracy used in the termination criteria
    * are set to their default values (see reset()).
    */
    PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
                        const cv::Mat &dist_coeff = cv::Mat() );
+
+  /**
+   * @brief Constructor: just checks and stores inputs
+   *
+   * @param[in] fx Focal lenght in pixels in the x direction
+   * @param[in] fy Focal lenght in pixels in the x direction
+   * @param[in] cx X coordinate of the camera principal point in pixel
+   * @param[in] cy Y coordinate of the camera principal point in pixel
+   * @param[in] img_width Width in pixel of the original (unscaled) image
+   * @param[in] img_height Height in pixel of the original (unscaled) image
+   *
+   * @param[in] dist_k0 Radial distortion first polynomial coefficient
+   * @param[in] dist_k1 Radial distortion second polynomial coefficient
+   * @param[in] dist_px Tangential distortion X coefficient
+   * @param[in] dist_py Tangential distortion Y coefficient
+   * @param[in] dist_k2 Radial distortion third polynomial coefficient
+   * @param[in] dist_k3 Radial distortion fouth polynomial coefficient
+   * @param[in] dist_k4 Radial distortion fifth polynomial coefficient
+   * @param[in] dist_k5 Radial distortion sixth polynomial coefficient
+   *
+   * The scale factor, the region of interest and the accuracy used in the termination criteria
+   * are set to their default values (see reset()).
+   */
+  PinholeCameraModel( double fx, double fy, double cx, double cy, int img_width, int img_height,
+                      double dist_k0, double dist_k1, double dist_px, double dist_py,
+                      double dist_k2 = 0, double dist_k3 = 0, double dist_k4 = 0, double dist_k5 = 0 );
 
   /**
    * @brief Equality operator

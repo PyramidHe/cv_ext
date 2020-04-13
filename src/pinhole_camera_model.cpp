@@ -55,6 +55,32 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   reset();
 }
 
+PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double cy, int img_width, int img_height,
+                                        double dist_k0, double dist_k1, double dist_px, double dist_py,
+                                        double dist_k2 , double dist_k3, double dist_k4, double dist_k5 ) :
+  orig_img_width_(img_width),
+  orig_img_height_(img_height),
+  orig_fx_(fx),
+  orig_fy_(fy),
+  orig_cx_(cx),
+  orig_cy_(cy),
+  dist_px_(dist_px),
+  dist_py_(dist_py),
+  dist_k0_(dist_k0),
+  dist_k1_(dist_k1),
+  dist_k2_(dist_k2),
+  dist_k3_(dist_k3),
+  dist_k4_(dist_k4),
+  dist_k5_(dist_k5)
+{
+  if (img_width <= 0 || img_height <= 0)
+    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() img_width and img_height must be > 0");
+
+  has_dist_coeff_ = dist_k0_ || dist_k1_ || dist_k2_ || dist_k3_ || dist_k4_ || dist_k5_ || dist_px_ || dist_py_;
+
+  reset();
+}
+
 void PinholeCameraModel::read(const YAML::Node &input)
 {
   orig_img_width_ = input["img_width"].as<int>();

@@ -1,4 +1,5 @@
 #include "cv_ext/stereo_camera.h"
+#include "cv_ext/macros.h"
 
 #include <stdexcept>
 
@@ -6,11 +7,12 @@ using namespace cv;
 using namespace std;
 using namespace cv_ext;
 
-void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_models[2], 
+void StereoRectification::setCameraParameters ( const std::vector < PinholeCameraModel > &cam_models,
                                                 const Mat& r_mat, const Mat& t_vec )
 {
-  if ( cam_models[0].imgSize() != cam_models[1].imgSize() )
-    throw std::invalid_argument("The two cameras models should have the same image size");
+  cv_ext_assert( cam_models.size() == 2 );
+  cv_ext_assert( cam_models[0].imgSize() == cam_models[1].imgSize() );
+  cv_ext_assert( r_mat.rows == 3 && r_mat.cols == 3 && t_vec.rows == 3 && t_vec.cols == 1 );
 
   for ( int k = 0; k < 2; k++ )
   {
@@ -21,10 +23,7 @@ void StereoRectification::setCameraParameters ( const PinholeCameraModel cam_mod
     return;
 
   image_size_ = cam_models[0].imgSize();
-  
-  if( r_mat.rows != 3 || r_mat.cols != 3 || t_vec.rows != 3 || t_vec.cols != 1 )
-    throw std::invalid_argument("Stereo extrinsics parameters should be provided by means of a 3x3 rotation matrix and a 3X1 translation vector");
-    
+
   r_mat_ = r_mat;
   t_vec_ = t_vec;
 }
@@ -49,7 +48,6 @@ void StereoRectification::update()
                           round(scale*image_size_.height));
   
   Mat r_vec, g_mat, inv_g_mat, inv_r_vec, inv_r_mat, inv_t_vec;
-  cout<<r_mat_<<endl;
   rotMat2Exp<double>(r_mat_, r_vec);
   exp2TransfMat<double>(r_vec, t_vec_, g_mat);
   cv::invert(g_mat, inv_g_mat);
@@ -73,14 +71,18 @@ void StereoRectification::update()
                            rect_map_[1][0], rect_map_[1][1]);
 }
 
-void StereoRectification::getRegionsOfInterest ( Rect roi[2] )
+std::vector <cv::Rect> StereoRectification::getRegionsOfInterest ()
 {
+  std::vector <cv::Rect> roi(2);
   for ( int k = 0; k < 2; k++ )
     roi[k] = rect_roi_[k];
+  return roi;
 }
 
-void StereoRectification::rectifyImagePair ( const Mat imgs[2], Mat rect_imgs[2] )
+void StereoRectification::rectifyImagePair ( const std::vector< cv::Mat > &imgs, std::vector< cv::Mat > &rect_imgs )
 {
+  cv_ext_assert( imgs.size() == 2 );
+  rect_imgs.resize(2);
   if( rect_map_[0][0].empty() || rect_map_[0][1].empty() || 
       rect_map_[1][0].empty() || rect_map_[1][1].empty() )
   {
@@ -92,8 +94,9 @@ void StereoRectification::rectifyImagePair ( const Mat imgs[2], Mat rect_imgs[2]
     cv::remap(imgs[k], rect_imgs[k], rect_map_[k][0], rect_map_[k][1], INTER_LINEAR);
 }
 
-void StereoRectification::getCamModels( PinholeCameraModel cam_models[2] )
+std::vector< PinholeCameraModel > StereoRectification::getCamModels()
 {
+  std::vector< PinholeCameraModel > cam_models(2);
   if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
   {
     for ( int k = 0; k < 2; k++ )
@@ -105,11 +108,12 @@ void StereoRectification::getCamModels( PinholeCameraModel cam_models[2] )
     for ( int k = 0; k < 2; k++ )
       cam_models[k] = PinholeCameraModel();
   }
+  return cam_models;
 }
 
-void StereoRectification::getCamDisplacement ( Point2f &cam_shift )
+Point2f StereoRectification::getCamDisplacement()
 {
-  cam_shift = Point2f(0,0);
+  Point2f cam_shift = Point2f(0,0);
   if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
   {
     if( proj_mat_[1].at<double>(0,3) )
@@ -117,4 +121,5 @@ void StereoRectification::getCamDisplacement ( Point2f &cam_shift )
     if( proj_mat_[1].at<double>(1,3) )
       cam_shift.y = proj_mat_[1].at<double>(1,3)/proj_mat_[1].at<double>(0,0);      
   }
+  return cam_shift;
 }

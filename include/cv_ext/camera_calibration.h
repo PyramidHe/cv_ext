@@ -53,79 +53,49 @@ public:
    * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
    * If this directory exits, the constructor deletes all the images previously saved
    */
-  CameraCalibrationBase( int cache_max_size, std::string cache_folder );
+  CameraCalibrationBase( int cache_max_size, const std::string &cache_folder );
   
   /** @brief Object destructor
    * 
    * The destructor deletes all the images temporarily cached (see the constructor)
    */
-  virtual ~CameraCalibrationBase();
+  virtual ~CameraCalibrationBase() = 0;
   
-  /** @brief Set the size of the board, i.e. the number of internal corners by width and height */
-  void setBoardSize( cv::Size s ){ board_size_ = s; };
+  /** @brief Set the size of the board, i.e. the number of internal corners by width and height
+   *
+   * @warning Horizontal and vertical size must differ
+   * */
+  void setBoardSize( const cv::Size &s );
   
   /** @brief Provide the size of the board, i.e. the number of internal corners by width and height */
   cv::Size boardSize(){ return board_size_; };
   
-  /** @brief Set the size of a chesserboard square in the defined unit (points, millimeters, etc) */
+  /** @brief Set the size of a checkerboard square in the defined unit (points, millimeters, etc) */
   void setSquareSize( float s ){ square_size_ = s; };
   
-  /** @brief Provide the size of a chesserboard square in the defined unit (points, millimeters, etc) */
+  /** @brief Provide the size of a checkerboard square in the defined unit (points, millimeters, etc) */
   float squareSize(){ return square_size_; };
   
-  /** @brief If the chesserboard has a white circle in the black square corresponding to the origin 
+  /** @brief If the checkerboard has a white circle in the black square corresponding to the origin 
    *         of the reference frame, call this method with the enable parameter as true
    * 
    * Set to false by default
-   * 
-   * @note The use of a chesserboard with a white circle in the black square corresponding to the origin 
+   *
+   * @note The use of a checkerboard with a white circle in the black square corresponding to the origin 
    *       of the reference frame is generally recommended
    */
-  void setUseChessboardWhiteCircle( bool enable ){ pattern_has_white_circle_ = enable; };
-  
-  /** @brief Return true if the chesserboard has a white circle in the black square corresponding to the origin 
+  void setUseCheckerboardWhiteCircle( bool enable ){ pattern_has_white_circle_ = enable; };
+
+  /** @brief Return true if the checkerboard has a white circle in the black square corresponding to the origin
    *         of the reference frame
    */
-  bool useChessboardWhiteCircle(){ return pattern_has_white_circle_; };
-  
-  /** @brief If enabled, the calibration uses a provided camera model as initial guess
-   * 
-   * Set to false by default
-   */
-  void setUseIntrinsicGuess( bool enable ){ use_intrinsic_guess_ = enable; };
-  
-  /** @brief Return true if the calibration uses a provided camera model as initial guess 
-   */
-  bool useIntrinsicGuess(){ return use_intrinsic_guess_; };
-  
-  /** @brief If enabled, consider in the calibration only fy as a free parameter, with fx/fy = 1
-   * 
-   * Set to false by default
-   */
-  void setFixAspectRatio( bool enable ){ fix_aspect_ratio_ = enable; };
-  
-  /** @brief Return true if the calibration considers only fy as a free parameter, with fx/fy = 1
-   */
-  bool fixAspectRatio(){ return fix_aspect_ratio_; };
-  
-  /** @brief If enabled, the principal point is not changed during the global optimization
-   * 
-   * Set to false by default
-   */
-  void setFixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
-  
-  /** @brief Return true if the principal point is not changed during the global optimization
-   */
-  void fixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
-  
-  /** @brief If enabled, the calibration assumes zero tangential distortion
-   * 
-   * Set to false by default
-   */
-  void setZeroTanDist( bool enable ){ zero_tan_dist_ = enable; };
-    
-  /** @brief Return true if the calibration assumes zero tangential distortion  */
-  bool zeroTanDist(){ return zero_tan_dist_; };
+  bool useCheckerboardWhiteCircle(){ return pattern_has_white_circle_; };
+
+  /** @brief Set the the maximum number of iterations of the calibration algorithm */
+  void setMaxNumIter( int num ){ max_iter_ = num; };
+
+  /** @brief Provide the the maximum number of iterations of the calibration algorithm */
+  int maxNumIter(){ return max_iter_; };
   
   /** @brief Set the number of levels of the gaussian image pyramid used to extract corners
    * 
@@ -171,19 +141,14 @@ public:
 protected:
   
   void clearDiskCache();
-  void cachePutImage( int i, cv::Mat &img );
+  void cachePutImage( int i, const cv::Mat &img );
   cv::Mat cacheGetImage( int i );
   std::string getCacheFilename( int i );
-  
-  int cache_max_size_;
-  std::string cache_folder_;
+
   cv::Size board_size_ = cv::Size(-1,-1);
   float square_size_ = 0.0f;
-  bool pattern_has_white_circle_ = false,
-       use_intrinsic_guess_ = false,
-       fix_aspect_ratio_ = false, 
-       zero_tan_dist_ = false,
-       fix_principal_point_ = false;
+  bool pattern_has_white_circle_ = false;
+  int max_iter_ = 30;
   int pyr_num_levels_ = 1;
   
   cv::Size image_size_ = cv::Size(-1,-1);
@@ -192,10 +157,17 @@ protected:
 private:
   /** List used to implement a very simple, linear-time access cache */
   std::list< std::pair<int, cv::Mat> > images_cache_;
+
+  int cache_max_size_;
+  std::string cache_folder_;
 };
 
 
-/** @brief CameraCalibration is a class to be used to estimate the intrisic parameters of a single camera */
+
+/** @brief Calibrate a single camera
+ *
+ *  CameraCalibration estimates the intrinsic parameters (both K and distortion parameters) of a cameras.
+ **/
 class CameraCalibration : public CameraCalibrationBase
 {
 public:
@@ -208,14 +180,53 @@ public:
    * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
    * If this directory exits, the constructor deletes all the images previously saved
    */
-  CameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp" );
+  explicit CameraCalibration( int cache_max_size = 100, const std::string &cache_folder = "/tmp" );
   
   /** @brief Object destructor
    * 
    * The destructor deletes all the images temporarily cached (see the constructor)
    */
-  virtual ~CameraCalibration(){};
-  
+  virtual ~CameraCalibration() = default;
+
+  /** @brief If enabled, the calibration assumes zero tangential distortion
+   *
+   * Set to false by default
+   */
+  void setZeroTanDist( bool enable ){ zero_tan_dist_ = enable; };
+
+  /** @brief Return true if the calibration assumes zero tangential distortion  */
+  bool zeroTanDist(){ return zero_tan_dist_; };
+
+  /** @brief If enabled, the calibration uses a provided camera model as initial guess
+ *
+ * Set to false by default
+ */
+  void setUseIntrinsicGuess( bool enable ){ use_intrinsic_guess_ = enable; };
+
+  /** @brief Return true if the calibration uses a provided camera model as initial guess
+   */
+  bool useIntrinsicGuess(){ return use_intrinsic_guess_; };
+
+  /** @brief If enabled, consider in the calibration only fy as a free parameter, with fx/fy = 1
+   *
+   * Set to false by default
+   */
+  void setFixAspectRatio( bool enable ){ fix_aspect_ratio_ = enable; };
+
+  /** @brief Return true if the calibration considers only fy as a free parameter, with fx/fy = 1
+   */
+  bool fixAspectRatio(){ return fix_aspect_ratio_; };
+
+  /** @brief If enabled, the principal point is not changed during the global optimization
+   *
+   * Set to false by default
+   */
+  void setFixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
+
+  /** @brief Return true if the principal point is not changed during the global optimization
+   */
+  void fixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
+
   /** @brief Set a previously computed camera model
    * 
    * @param[in] cam_model Input camera model
@@ -225,32 +236,40 @@ public:
   void setCamModel( const PinholeCameraModel &model );
   
   /** @brief Provide the resulting camera model 
-   * 
-   * @param[out] cam_model Output camera model
-   * 
+   *
+   * @return The estimated model
+   *
    * @note If no calibration has been performed, or no models have been set with setCamModel(),
    *       this method provides a default PinholeCameraModel object
    */
-  void getCamModel( PinholeCameraModel &cam_model );
+  PinholeCameraModel getCamModel();
   
-  /** Add an image to be used for calibration
+  /** Add an image of a checkerboard.
    * 
    * @param[in] img A reference to a one or three channels image
-   * 
-   * @return True if the image is valid and the chessboard has been
+   *
+   * @return True if the image is valid and the checkerboard has been
    *         succesfully extracted, false otherwise
    */
-  bool addImage( cv::Mat &img );
+  bool addImage( const cv::Mat &img );
 
-  /** @brief Load and add an image to be used for calibration
+  /** Add an image of a checkerboard and the pre-extracted corners.
+   *
+   * @param[in] img A reference to a one or three channels image
+   * @param[in] corner_pts A vector of corner points extracted from the image
+   *
+   */
+  void addImage( const cv::Mat &img, const std::vector<cv::Point2f> &corners_pts );
+
+  /** @brief Load and add an image of a checkerboard.
    * 
    * @param[in] filename Path of image file to be loaded.
    * 
-   * @return True if the image is valid and the chessboard has been 
+   * @return True if the image is valid and the checkerboard has been 
    *         succesfully extracted, false otherwise
    */  
-  bool addImageFile ( std::string &filename );
-  
+  bool addImageFile ( const std::string &filename );
+
   /** @brief Provide the number of images succesfully added with the addImage() or addImageFile()
    *         methods so far */
   int numImages(){ return num_images_; };
@@ -276,13 +295,13 @@ public:
   
   /** @brief Perform the calibration.
    * 
-   * @return The root mean squared reprojection error, computed only on the images marked as active
+   * @return The root mean squared re-projection error, computed only on the images marked as active
    * 
    * The calibration is performed using only the images marked as active (see setImageActive())
    * If no images have been added (see addImage() and addImageFile()), or all images have been marked 
    * as not active, this method will return an infinite value
    */
-  virtual double calibrate();
+  double calibrate() override;
 
   /** @brief Provide a root mean squared reprojection error for the i-th image 
    * 
@@ -292,8 +311,16 @@ public:
    * this method will return an infinite value
    */
   double getReprojectionError( int i ){ return per_view_errors_[i]; };
-  
-  /** @brief Provide a possibly scaled image with drawn the detected chessboard corners
+
+  /** @brief Provides the extracted corners for the ith image
+   *
+   * @param[in] i Index of the image, from 0 to numImages() - 1
+   *
+   * @return Vector with the extracted corners
+   */
+  std::vector<cv::Point2f> getCorners( int i );
+
+  /** @brief Provide a possibly scaled image with drawn the detected checkerboard corners
    * 
    * @param[in] i Index of the image, from 0 to numImages() - 1
    * @param[out] corners_img Output image with represented the extracted corners
@@ -302,7 +329,7 @@ public:
   void getCornersImage( int i, cv::Mat &corners_img, float scale_factor = 1.0f );
 
   /** @brief Provide a possibly scaled image that depicts a qualitative representation of the 
-   *  non-normalized density of the chesserboard corners
+   *  non-normalized density of the checkerboard corners
    * 
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density 
    *                         estimation
@@ -332,7 +359,12 @@ public:
   // TODO Move this method away??
 
 private:
-  
+
+  bool use_intrinsic_guess_ = false,
+       fix_aspect_ratio_ = false,
+       zero_tan_dist_ = false,
+       fix_principal_point_ = false;
+
   int num_images_ = 0, num_active_images_ = 0;
   cv::Mat camera_matrix_, dist_coeffs_;
   
@@ -341,6 +373,11 @@ private:
   std::vector<double> per_view_errors_;
 };
 
+/** @brief Calibrate a stereo pair
+ *
+ *  StereoCameraCalibration can estimates the extrinsics and (if required) also the intrinsic parameters of
+ *  the two cameras (both K and distortion parameters).
+ **/
 class StereoCameraCalibration : public CameraCalibrationBase
 { 
 public:
@@ -352,14 +389,53 @@ public:
    * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
    * If this directory exits, the constructor deletes all the images previously saved
    */
-  StereoCameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp" );
+  explicit StereoCameraCalibration( int cache_max_size = 100, const std::string &cache_folder = "/tmp" );
   
   /** @brief Object destructor
    * 
    * The destructor deletes all the images temporarily cached (see the constructor)
    */
-  virtual ~StereoCameraCalibration(){};
-  
+  virtual ~StereoCameraCalibration() = default;
+
+  /** @brief If enabled, the calibration assumes zero tangential distortion
+   *
+   * Set to false by default
+   */
+  void setZeroTanDist( bool enable ){ zero_tan_dist_ = enable; };
+
+  /** @brief Return true if the calibration assumes zero tangential distortion  */
+  bool zeroTanDist(){ return zero_tan_dist_; };
+
+  /** @brief If enabled, the calibration uses a provided camera model as initial guess
+ *
+ * Set to false by default
+ */
+  void setUseIntrinsicGuess( bool enable ){ use_intrinsic_guess_ = enable; };
+
+  /** @brief Return true if the calibration uses a provided camera model as initial guess
+   */
+  bool useIntrinsicGuess(){ return use_intrinsic_guess_; };
+
+  /** @brief If enabled, consider in the calibration only fy as a free parameter, with fx/fy = 1
+   *
+   * Set to false by default
+   */
+  void setFixAspectRatio( bool enable ){ fix_aspect_ratio_ = enable; };
+
+  /** @brief Return true if the calibration considers only fy as a free parameter, with fx/fy = 1
+   */
+  bool fixAspectRatio(){ return fix_aspect_ratio_; };
+
+  /** @brief If enabled, the principal point is not changed during the global optimization
+   *
+   * Set to false by default
+   */
+  void setFixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
+
+  /** @brief Return true if the principal point is not changed during the global optimization
+   */
+  void fixPrincipalPoint( bool enable ){ fix_principal_point_ = enable; };
+
   /** @brief If enabled, enforce the focal lenghts to be the same for both camera
    *
    * This method has effect if no camera model has been provided in input (see setCamModels()) or
@@ -374,7 +450,7 @@ public:
   
   /** @brief Set previously computed camera models
    * 
-   * @param[in] cam_models Input camera models
+   * @param[in] cam_models Input vector of two camera models
    * 
    * Before calibrate a stereo camera, it is recommended to calibrate the cameras 
    * individually using CameraCalibration an to provide the resulting camera parameters to 
@@ -383,16 +459,16 @@ public:
    * the calibration, otherwise these parameters will be keep fixed and the calibration will 
    * estimate only the extrinsics parameters between the cameras.
    */  
-  void setCamModels( const PinholeCameraModel cam_models[2] );   
+  void setCamModels( const std::vector < PinholeCameraModel > &cam_models );
  
   /** @brief Provide the resulting camera models
-   * 
-   * @param[out] cam_models Output camera models
+   *
+   * @return A vector with the estimated camera models
    * 
    * @note If no calibration has been performed, or no models have been set with setCamModels(),
    *       this method provides two default PinholeCameraModel objects.
    */
-  void getCamModels( PinholeCameraModel cam_models[2] );
+  std::vector < PinholeCameraModel > getCamModels();
   
   /** @brief Provide the resulting extrinsic parameters
    * 
@@ -403,24 +479,37 @@ public:
    */
   void getExtrinsicsParameters( cv::Mat &r_mat, cv::Mat &t_vec );
   
-  /** Add a stereo pair of images to be used for calibration
+  /** Add a pair of images of a checkerboard acquired at the same time by the stereo pair
    * 
-   * @param[in] img An array of two one or three channels images
+   * @param[in] imgs A vector of two one or three channels images.
    * 
-   * @return True if the images are valid and the chessboard has been 
-   *         succesfully extracted in both images, false otherwise
+   * @return True if the images are valid and the checkerboard has been 
+   *         succesfully extracted in both images, false otherwise.
+   *
+   * Both camera should frame the checkerboard.
    */  
-  bool addImagePair( cv::Mat imgs[2] );
-  
-  /** @brief Load and add a stereo pair of images to be used for calibration
+  bool addImagePair( const std::vector< cv::Mat > &imgs );
+
+
+  /** Add a pair of images of a checkerboard acquired at the same time by the stereo pair, and the pre-extracted corners.
+   *
+   * @param[in] imgs A vector of two one or three channels images.
+   * @param[in] corner_pts A vector of two vectors of corner points extracted from the image pair
+   *
+   */
+  void addImagePair( const std::vector< cv::Mat > &imgs, const std::vector< std::vector<cv::Point2f> > &corners_pts );
+
+  /** @brief Load and add a pair of images of a checkerboard acquired at the same time by the stereo pair
    * 
-   * @param[in] filenames An array of two paths of image file to be loaded.
+   * @param[in] filenames A vector with the paths of the two image files to be loaded.
    * 
-   * @return True if the images are valid and the chessboard has been 
+   * @return True if the images are valid and the checkerboard has been 
    *         succesfully extracted in both images, false otherwise
+   *
+   * Both camera should frame the checkerboard.
    */   
-  bool addImagePairFiles ( std::string filenames[2] );
-  
+  bool addImagePairFiles ( const std::vector< std::string > &filenames );
+
   /** @brief Provide the number of image pairs succesfully added with the addImagePair() or
    *         addImagePairFiles() methods so far */  
   int numImagePairs(){ return num_pairs_; };
@@ -452,7 +541,7 @@ public:
    * If no image pairs have been added (see addImagePair() and addImagePairFiles()), or all images have been marked 
    * as not active, this method will return an infinite value
    */  
-  virtual double calibrate();
+  double calibrate() override;
 
   /** @brief Provide the average epipolar error for the i-th image pair
    * 
@@ -463,16 +552,24 @@ public:
    */
   double getEpipolarError( int i ){ return per_view_errors_[i]; };
 
-  /** @brief Provide a pair possibly scaled images with drawn the detected chessboard corners
+  /** @brief Provides the extracted corners for the ith image pair
+   *
+   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
+   *
+   * @return Vectors of vector with the extracted corners
+   */
+  std::vector< std::vector< cv::Point2f > > getCornersPair( int i );
+
+  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
    * 
    * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output image pair with represented the extracted corners
    * @param[in] scale_factor The output image scale factor, it should be >= 1 
    */  
-  void getCornersImagePair( int i, cv::Mat corners_imgs[2], float scale_factor = 1.0f );
+  void getCornersImagePair( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
   
   /** @brief Provide a pair possibly scaled images that depicts a qualitative representation of the 
-   *  non-normalized density of the chesserboard corners
+   *  non-normalized density of the checkerboard corners
    * 
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density 
    *                         estimation
@@ -485,7 +582,7 @@ public:
    * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1) 
    * with standard deviation kernel_stdev
    */  
-  void getCornersDistribution( float kernel_stdev, cv::Mat corner_dists[2], float scale_factor = 1.0f );
+  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, float scale_factor = 1.0f );
   
   /** @brief Provide a pair possibly scaled rectified images
    * 
@@ -496,7 +593,7 @@ public:
    * This method internally uses the StereoRectification() object, can can be called only after calibrate(),
    * otherwise two empty images will be returned.
    */  
-  void rectifyImagePair( int i, cv::Mat rect_imgs[2], float scale_factor = 1.0f );
+  void rectifyImagePair( int i, std::vector< cv::Mat > &rect_imgs, float scale_factor = 1.0f );
 
   /** @brief Clear all the loaded images and the chache **/
   void clear();
@@ -504,7 +601,13 @@ public:
 private:
   
   int num_pairs_ = 0, num_active_pairs_ = 0;
-  bool force_same_focal_lenght_ = false;
+
+  bool use_intrinsic_guess_ = false,
+       fix_aspect_ratio_ = false,
+       zero_tan_dist_ = false,
+       fix_principal_point_ = false,
+       force_same_focal_lenght_ = false;
+
   cv::Mat camera_matrices_[2], dist_coeffs_[2];
   cv::Mat r_mat_, t_vec_;
   
@@ -513,9 +616,166 @@ private:
   std::vector<double> per_view_errors_;
   
   cv_ext::StereoRectification stereo_rect_;
-}; 
+};
 
-void readExtrinsicsFromFile( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec );
-void writeExtrinsicsToFile( std::string filename, const cv::Mat &r_vec, const cv::Mat &t_vec );
+/** @brief Calibrate a multi-stereo system (i.e., a N-cameras rig)
+ *
+ *  MultiStereoCameraCalibration only estimates the extrinsics parameters of the cameras (i.e., the rigid body
+ *  transformations between the first camera and each other camera in the rig).
+ */
+class MultiStereoCameraCalibration : public CameraCalibrationBase
+{
+ public:
+
+  /** @brief Object constructor
+   *
+   * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
+   * @param[in] cache_folder Path of the directory used to cache the calibration images
+   *
+   * The constructor creates the directory cache_folder used to temporarily cache the calibration images.
+   * If this directory exits, the constructor deletes all the images previously saved
+   */
+  explicit MultiStereoCameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp" );
+
+  /** @brief Object destructor
+   *
+   * The destructor deletes all the images temporarily cached (see the constructor)
+   */
+  virtual ~MultiStereoCameraCalibration() = default;
+
+  /** @brief Set the previously computed camera models, on for each camera of the rig
+   *
+   * @param[in] cam_models Input vector of camera models
+   *
+   * MultiStereoCameraCalibration only estimates the extrinsics parameters between the cameras.
+   * The intrinsic parameters of each camera (both K and distortion parameters) should be estimated
+   * in advance, e.g. by using the CameraCalibration object.
+   */
+  void setCamModels( const std::vector< PinholeCameraModel > &cam_models );
+
+  /** @brief Provide the resulting extrinsic parameters
+   *
+   * @param[out] r_mats Vector of the rotation matrices between the first and the other cameras
+   * @param[out] t_vecs Vector of the translation vectors between the first and the other cameras
+   *
+   * The extinisc parameters of a N-cameras rig are represented by the N-1 rigid body transformations between the
+   * first camera and the other N-1 cameras in the rig.
+   * @note If no calibration has been performed, this method provides empty vectors.
+   */
+  void getExtrinsicsParameters( std::vector< cv::Mat > &r_mats, std::vector< cv::Mat > &t_vecs );
+
+  /** Add a tuple of images of a checkerboard acquired at the same time by the N-cameras rig.
+   *
+   * @param[in] imgs A vector of one or three channels images
+   *
+   * @return True if the images are valid and the checkerboard has been
+   *         succesfully extracted in at least two images, false otherwise
+   *
+   * At least two cameras should frame the checkerboard.
+   */
+  bool addImageTuples( const std::vector< std::string > &imgs );
+
+  /** @brief Load and add a tuple of images of a checkerboard acquired at the same time by the N-cameras rig.
+   *
+   * @param[in] filenames A vector with the paths of image files to be loaded.
+   *
+   * @return True if the images are valid and the checkerboard has been
+   *         succesfully extracted in at least two images, false otherwise.
+   *
+   * At least two cameras should frame the checkerboard.
+   */
+  bool addImageTupleFiles ( const std::vector< std::string > &filenames );
+
+
+
+
+//
+//
+//
+//  /** @brief Provide the number of image pairs succesfully added with the addImagePair() or
+//   *         addImagePairFiles() methods so far */
+//  int numImagePairs(){ return num_pairs_; };
+//
+//
+//
+//
+//  /** @brief Provide the number of active image pairs, i.e. the pairs actually used for
+//   *         calibration (see setImagePairActive() and calibrate()) */
+//  int numActiveImagePairs(){ return num_active_pairs_; };
+//
+//  /** @brief Set whether an added image pair will be used in the calibration process
+//   *
+//   * @param[in] i Index of the pair, from 0 to numImagePairs() - 1
+//   * @param[in] active If false, the image pair with index i will not be used for calibration
+//   *
+//   * By default, all added image pairs are used for calibration.
+//   */
+//  void setImagePairActive( int i, bool active );
+//
+//  /** Return true if an added image pair will be used in the calibration process
+//   *
+//   * @param[in] i Index of the image, from 0 to numImagePairs() - 1
+//   */
+//  bool isImagePairActive( int i ){ return pairs_masks_[i]; };
+
+  /** @brief Perform the calibration.
+   *
+   * @return The average epipolar error, computed only on the image tuples marked as active
+   *
+   * The calibration is performed using only the image tuples marked as active (TODO see setImagePairActive())
+   * If no image tuples have been added (see addImageTuples() and addImageTupleFiles()), or all tuples have been marked
+   * as not active, this method will return an infinite value
+   */
+  double calibrate() override;
+
+//  /** @brief Provide the average epipolar error for the i-th image pair
+//   *
+//   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
+//   *
+//   * If the last calibration has not been performed using the required image pair,
+//   * this method will return an infinite value
+//   */
+//  double getEpipolarError( int i ){ return per_view_errors_[i]; };
+//
+//  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
+//   *
+//   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
+//   * @param[out] corners_img Output image pair with represented the extracted corners
+//   * @param[in] scale_factor The output image scale factor, it should be >= 1
+//   */
+//  void getCornersImagePair( int i, cv::Mat corners_imgs[2], float scale_factor = 1.0f );
+//
+//  /** @brief Provide a pair possibly scaled images that depicts a qualitative representation of the
+//   *  non-normalized density of the checkerboard corners
+//   *
+//   * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density
+//   *                         estimation
+//   * @param[out] corner_dists Output corner distribution images (one channel, depth CV_32F)
+//   * @param[in] scale_factor The output image scale factor, it should be >= 1
+//   *
+//   * getCornersDistribution() considers the corners extracted from each added image pair
+//   * (see addImagePair() and addImagePairFiles()) marked as active (see setImagePairActive()).
+//   * The density is obtained by means of kernel density estimation, i.e. a simplified version
+//   * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1)
+//   * with standard deviation kernel_stdev
+//   */
+//  void getCornersDistribution( float kernel_stdev, cv::Mat corner_dists[2], float scale_factor = 1.0f );
+//
+  /** @brief Clear all the loaded images and the chache **/
+  void clear();
+
+ private:
+
+  int num_pairs_ = 0, num_active_pairs_ = 0;
+  bool force_same_focal_lenght_ = false;
+  cv::Mat camera_matrices_[2], dist_coeffs_[2];
+  cv::Mat r_mat_, t_vec_;
+
+  std::vector< std::vector<cv::Point2f> > images_points_[2];
+  std::vector<bool> pairs_masks_;
+  std::vector<double> per_view_errors_;
+
+  cv_ext::StereoRectification stereo_rect_;
+};
 
 }
