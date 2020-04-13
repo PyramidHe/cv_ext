@@ -37,7 +37,7 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   calib_ideal.setBoardSize(board_size);
   calib_ideal.setSquareSize(s_len);
   calib_ideal.setUseCheckerboardWhiteCircle(true);
-  calib_ideal.setMaxNumIter(50);
+  calib_ideal.setMaxNumIter(100);
 
   calib.setBoardSize(board_size);
   calib.setSquareSize(s_len);
