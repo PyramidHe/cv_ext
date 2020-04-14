@@ -121,6 +121,7 @@ TEST (CameraCalibrationTest, StereoCameraTest)
   const int num_boards = 100;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
+  cam_models.reserve(2);
   for( int i = 0; i < 2; i++ )
     cam_models.emplace_back( img_size.width + cv_ext::sampleGaussian( 0, 10 ),
                              img_size.width + cv_ext::sampleGaussian( 0, 10 ),
@@ -242,22 +243,109 @@ TEST (CameraCalibrationTest, StereoCameraTest)
 
   std::cout<<r_dist<<" "<<t_dist<<std::endl;
 
+//  if(  r_dist >= 0.02 || t_dist >= 0.01  )
+//  {
+//    cv::Mat_<cv::Vec3b> stereo_display_imgs(cam_models[0].imgHeight(), 2*cam_models[0].imgWidth());
+//    std::vector< cv::Mat > display_imgs(2);
+//    display_imgs[0] = stereo_display_imgs.colRange(0,cam_models[0].imgWidth());
+//    display_imgs[1] = stereo_display_imgs.colRange(cam_models[0].imgWidth(), 2*cam_models[0].imgWidth());
+//
+//    for(int i = 0; i < calib_ideal.numImagePairs(); i++)
+//    {
+//      calib.getCornersImagePair(i, display_imgs);
+//      cv_ext::showImage(stereo_display_imgs);
+//    }
+//  }
+
   ASSERT_TRUE( r_dist < 0.02 );
   ASSERT_TRUE( t_dist < 0.01 );
-//  cv::Mat_<cv::Vec3b> stereo_display_imgs(cam_models[0].imgHeight(), 2*cam_models[0].imgWidth());
-//  std::vector< cv::Mat > display_imgs(2);
-//  display_imgs[0] = stereo_display_imgs.colRange(0,cam_models[0].imgWidth());
-//  display_imgs[1] = stereo_display_imgs.colRange(cam_models[0].imgWidth(), 2*cam_models[0].imgWidth());
-//
-//  for(int i = 0; i < calib_ideal.numImagePairs(); i++)
-//  {
-//    calib_ideal.getCornersImagePair(i, display_imgs);
-//    cv_ext::showImage(stereo_display_imgs);
-//  }
+
 }
 
 TEST (CameraCalibrationTest, MultiStereoCameraTest)
 {
-  GTEST_COUT<< "Not yet implemented"<<std::endl;
+  const cv::Size img_size(1024, 768);
+  const cv::Size board_size(9, 7);
+  const float s_len = 0.05;
+  const int num_boards = 100;
+  const int num_cameras = 8;
+
+  std::vector<cv_ext::PinholeCameraModel> cam_models;
+  cam_models.reserve(num_cameras);
+  for (int i = 0; i < num_cameras; i++)
+    cam_models.emplace_back(img_size.width + cv_ext::sampleGaussian(0, 10),
+                            img_size.width + cv_ext::sampleGaussian(0, 10),
+                            img_size.width / 2 + cv_ext::sampleGaussian(0, 10),
+                            img_size.height / 2 + cv_ext::sampleGaussian(0, 10),
+                            img_size.width, img_size.height,
+                            cv_ext::sampleGaussian(0, 0.2),
+                            cv_ext::sampleGaussian(0, 0.2),
+                            cv_ext::sampleGaussian(0, 0.001),
+                            cv_ext::sampleGaussian(0, 0.001),
+                            cv_ext::sampleGaussian(0, 0.001));
+
+//  for( int i = 0; i < num_cameras; i++ )
+//    cam_models.emplace_back( img_size.width,
+//                             img_size.width,
+//                             img_size.width/2,
+//                             img_size.height/2,
+//                             img_size.width, img_size.height,
+//                             0,0,0,0,0 );
+
+  cv::Mat_<double> ref_r_vec = (cv::Mat_<double>(3, 1) << 0, 0, 0),
+      ref_t_vec = (cv::Mat_<double>(3, 1) << 0, 0, 1.0),
+      r_vec(3, 1), t_vec(3, 1);
+
+  std::vector<cv::Mat_<double> > rig_r_vec(num_cameras), rig_r_mat(num_cameras), rig_t_vec(num_cameras);
+
+  for (int i = 0; i < num_cameras; i++)
+  {
+    rig_r_vec[i] = (cv::Mat_<double>(3, 1) << 0, i * M_PI / 4, 0);
+    rig_r_mat[i].create(3, 3);
+    ceres::AngleAxisToRotationMatrix((double *) rig_r_vec[i].data, (double *) rig_r_mat[i].data);
+    rig_t_vec[i] = -rig_r_mat[i] * ref_t_vec + ref_t_vec;
+  }
+
+  double t_std_dev = 0.2, r_std_dev = 0.2;
+
+  cv::Mat_<uchar> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
+//  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight(), 2*cam_models[0].imgWidth());
+  std::vector<cv::Mat> display_imgs(8);
+  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
+  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
+    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
+  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
+    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
+
+  ref_t_vec(0) -= s_len * (board_size.width - 1) / 2;
+  ref_t_vec(1) -= s_len * (board_size.height - 1) / 2;
+
+  for( int i = 0; i < num_boards; i++ )
+  {
+    r_vec(0) = ref_r_vec(0) + cv_ext::sampleGaussian(0, 0.2);
+    r_vec(1) = ref_r_vec(1) + cv_ext::sampleGaussian(0, 1e3);
+    r_vec(2) = ref_r_vec(2) + cv_ext::sampleGaussian(0, 0.2);
+
+    t_vec(0) = ref_t_vec(0) + cv_ext::sampleGaussian(0, 0.1);
+    t_vec(1) = ref_t_vec(1) + cv_ext::sampleGaussian(0, 0.1);
+    t_vec(2) = ref_t_vec(2) + cv_ext::sampleGaussian(0, 0.05);
+
+    cv::Mat_<double> r_mat(3, 3);
+    ceres::AngleAxisToRotationMatrix((double *) r_vec.data, (double *) r_mat.data);
+    cv::Mat cb_img;
+//  std::vector< std::vector< cv::Point2f > > corners(2);
+    cv::Mat_<double> cam_r_mat(3, 3), cam_r_vec(3, 1), cam_t_vec(3, 1);
+    for (int j = 0; j < num_cameras; j++)
+    {
+      cam_r_mat = rig_r_mat[j] * r_mat;
+      ceres::RotationMatrixToAngleAxis((double *) cam_r_mat.data, (double *) cam_r_vec.data);
+      cam_t_vec = rig_r_mat[j] * t_vec + rig_t_vec[j];
+      generateCheckerboardImage(cb_img, cam_models[j], board_size, s_len, cam_r_vec, cam_t_vec, true);
+
+      cv::resize(cb_img, display_imgs[j], display_imgs[j].size());
+    }
+    cv_ext::showImage(rig_display_imgs, "", false);
+  }
+
   ASSERT_TRUE(true);
 }
