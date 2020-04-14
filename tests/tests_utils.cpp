@@ -37,10 +37,10 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   actual_size.height += 2;
   int num_corners = actual_size.width*actual_size.height;
   std::vector<cv::Point3f> corners(num_corners);
-  float x, y = 0;
+  float x, y = -square_len;
   for( int r = 0; r < actual_size.height; r++, y += square_len )
   {
-    x = 0;
+    x = -square_len;
     for( int c = 0; c < actual_size.width; c++, x += square_len )
     {
       int idx = r*actual_size.width + c;
@@ -58,107 +58,42 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   scene_proj.setTransformation(r_vec, t_vec);
   scene_proj.projectPoints(corners, proj_corners);
 
+  cv::Mat_<double> r_mat(3,3);
+  cv::Mat_<double> z_vec = (cv::Mat_<double>(3,1) << 0,0,1.0);
+  ceres::AngleAxisToRotationMatrix((double *)r_vec.data, (double *)r_mat.data);
+  double dot_p = z_vec.dot(r_mat.col(2));
+
   for( int r = 0; r < actual_size.height - 1; r++ )
   {
     for( int c = 0; c < actual_size.width  - 1; c++ )
     {
-      cv::Scalar color = ((r+c)%2)?255:0;
+      cv::Scalar color = ( dot_p <= 0.1 || (r+c)%2 )?255:0;
       int idx[4] = { r*actual_size.width + c, r*actual_size.width + c+1,
                      (r+1)*actual_size.width + c+1, (r+1)*actual_size.width + c };
+      std::vector< cv::Point > poly_pts(4);
       for( int i = 0; i < 4; i++ )
-        cv::line(cb_img, proj_corners[idx[i]], proj_corners[idx[(i+1)%4]], color );
+        poly_pts[i] = cv::Point(cvRound(proj_corners[idx[i]].x), cvRound(proj_corners[idx[i]].y));
 
-
-      cv::Point center( (proj_corners[idx[0]].x + proj_corners[idx[2]].x)/2,
-                        (proj_corners[idx[0]].y + proj_corners[idx[2]].y)/2 );
-      if( center.x >= 0 && center.y >= 0 && center.x < cb_img.cols && center.y < cb_img.rows )
-      {
-        cv::floodFill(cb_img, center, color );
-      }
-      else
-      {
-        bool fill_square = false;
-        cv::Point pt;
-        for( int i = 0; i < 4; i++ )
-        {
-          pt = proj_corners[idx[i]];
-          if( pt.x >= 1 && pt.y >= 1 && pt.x <  cb_img.cols -1 && pt.y < cb_img.rows - 1 )
-          {
-            fill_square = true;
-            break;
-          }
-        }
-
-        if( fill_square )
-        {
-          std::vector<cv::Point> line_pts;
-          cv_ext::getLinePoints( center, pt, line_pts );
-          for( int j = 1; j < static_cast<int>(line_pts.size()) - 1; j++ )
-          {
-            if( line_pts[j].x >= 0  && line_pts[j].y >= 0 &&
-                line_pts[j].x < cb_img.cols && line_pts[j].y < cb_img.rows )
-            {
-              cv::floodFill(cb_img, line_pts[j], color );
-              break;
-            }
-          }
-        }
-      }
+      cv::fillConvexPoly(cb_img, poly_pts, color );
     }
   }
 
   if( has_white_circle )
   {
     corners.resize(4);
-    float orig = square_len + square_len/3;
+    float orig = square_len/3;
     corners[0].x = orig; corners[0].y = orig;
     corners[1].x = orig + square_len/3; corners[1].y = orig;
     corners[2].x = orig + square_len/3; corners[2].y = orig + square_len/3;
     corners[3].x = orig; corners[3].y = orig + square_len/3;
 
-
     scene_proj.projectPoints(corners, proj_corners);
 
-    cv::Scalar color(255);
-
+    std::vector< cv::Point > poly_pts(4);
     for( int i = 0; i < 4; i++ )
-      cv::line(cb_img, proj_corners[i], proj_corners[(i+1)%4], color );
+      poly_pts[i] = cv::Point(cvRound(proj_corners[i].x), cvRound(proj_corners[i].y));
 
-    cv::Point center( (proj_corners[0].x + proj_corners[2].x)/2,
-                      (proj_corners[0].y + proj_corners[2].y)/2 );
-    if( center.x >= 0 && center.y >= 0 && center.x < cb_img.cols && center.y < cb_img.rows )
-    {
-      cv::floodFill(cb_img, center, color );
-    }
-    else
-    {
-      bool fill_square = false;
-      cv::Point pt;
-      for( int i = 0; i < 4; i++ )
-      {
-        pt = proj_corners[i];
-        if( pt.x >= 1 && pt.y >= 1 && pt.x <  cb_img.cols -1 && pt.y < cb_img.rows - 1 )
-        {
-          fill_square = true;
-          break;
-        }
-      }
-
-      if( fill_square )
-      {
-        std::vector<cv::Point> line_pts;
-        cv_ext::getLinePoints( center, pt, line_pts );
-        for( int j = 1; j < static_cast<int>(line_pts.size()) - 1; j++ )
-        {
-          if( line_pts[j].x >= 0  && line_pts[j].y >= 0 &&
-              line_pts[j].x < cb_img.cols && line_pts[j].y < cb_img.rows )
-          {
-            cv::floodFill(cb_img, line_pts[j], color );
-            break;
-          }
-        }
-      }
-    }
+    cv::fillConvexPoly(cb_img, poly_pts, cv::Scalar(255) );
   }
 
   std::vector<cv::Point2f> proj_internal_corners;
