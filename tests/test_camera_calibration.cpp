@@ -14,13 +14,13 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   const cv::Size board_size(9,7);
   const float s_len = 0.05;
   const int num_boards = 50;
-  const cv_ext::PinholeCameraModel cam_model( img_size.width + cv_ext::sampleGaussian( 0, 10 ),
-                                              img_size.width + cv_ext::sampleGaussian( 0, 10 ),
-                                              img_size.width / 2 + cv_ext::sampleGaussian( 0, 10 ),
-                                              img_size.height / 2 + cv_ext::sampleGaussian( 0, 10 ),
+  const cv_ext::PinholeCameraModel cam_model( img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                              img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                              img_size.width / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                                              img_size.height / 2 + cv_ext::sampleGaussian( 0, 5 ),
                                               img_size.width, img_size.height,
-                                              cv_ext::sampleGaussian( 0, 0.2 ),
-                                              cv_ext::sampleGaussian( 0, 0.2 ),
+                                              cv_ext::sampleGaussian( 0, 0.1 ),
+                                              cv_ext::sampleGaussian( 0, 0.1 ),
                                               cv_ext::sampleGaussian( 0, 0.001 ),
                                               cv_ext::sampleGaussian( 0, 0.001 ),
                                               cv_ext::sampleGaussian( 0, 0.001 ) );
@@ -28,9 +28,6 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   cv::Mat_<double> ref_r_vec = (cv::Mat_<double>(3,1) << 0,0,0),
                    ref_t_vec = (cv::Mat_<double>(3,1) << 0,0,1.0),
                    r_vec(3,1), t_vec(3,1);
-
-  ref_t_vec(0) -= s_len*(board_size.width -1)/2;
-  ref_t_vec(1) -= s_len*(board_size.height -1)/2;
 
   cv_ext::CameraCalibration calib_ideal, calib;
 
@@ -123,13 +120,13 @@ TEST (CameraCalibrationTest, StereoCameraTest)
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(2);
   for( int i = 0; i < 2; i++ )
-    cam_models.emplace_back( img_size.width + cv_ext::sampleGaussian( 0, 10 ),
-                             img_size.width + cv_ext::sampleGaussian( 0, 10 ),
-                             img_size.width / 2 + cv_ext::sampleGaussian( 0, 10 ),
-                             img_size.height / 2 + cv_ext::sampleGaussian( 0, 10 ),
+    cam_models.emplace_back( img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.width / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.height / 2 + cv_ext::sampleGaussian( 0, 5 ),
                              img_size.width, img_size.height,
-                             cv_ext::sampleGaussian( 0, 0.2 ),
-                             cv_ext::sampleGaussian( 0, 0.2 ),
+                             cv_ext::sampleGaussian( 0, 0.1 ),
+                             cv_ext::sampleGaussian( 0, 0.1 ),
                              cv_ext::sampleGaussian( 0, 0.001 ),
                              cv_ext::sampleGaussian( 0, 0.001 ),
                              cv_ext::sampleGaussian( 0, 0.001 ) );
@@ -139,9 +136,6 @@ TEST (CameraCalibrationTest, StereoCameraTest)
                    stereo_r_vec = (cv::Mat_<double>(3,1) << 0,0,0),
                    stereo_t_vec = (cv::Mat_<double>(3,1) << -0.2,0,0),
                    r_vec(3,1), t_vec(3,1);
-
-  ref_t_vec(0) -= s_len*(board_size.width -1)/2;
-  ref_t_vec(1) -= s_len*(board_size.height -1)/2;
 
   stereo_r_vec(0) = stereo_r_vec(0) + cv_ext::sampleGaussian( 0, 0.005 );
   stereo_r_vec(1) = stereo_r_vec(1) + cv_ext::sampleGaussian( 0, 0.005 );
@@ -273,16 +267,16 @@ TEST (CameraCalibrationTest, MultiStereoCameraTest)
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(num_cameras);
   for (int i = 0; i < num_cameras; i++)
-    cam_models.emplace_back(img_size.width + cv_ext::sampleGaussian(0, 10),
-                            img_size.width + cv_ext::sampleGaussian(0, 10),
-                            img_size.width / 2 + cv_ext::sampleGaussian(0, 10),
-                            img_size.height / 2 + cv_ext::sampleGaussian(0, 10),
-                            img_size.width, img_size.height,
-                            cv_ext::sampleGaussian(0, 0.2),
-                            cv_ext::sampleGaussian(0, 0.2),
-                            cv_ext::sampleGaussian(0, 0.001),
-                            cv_ext::sampleGaussian(0, 0.001),
-                            cv_ext::sampleGaussian(0, 0.001));
+    cam_models.emplace_back( img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.width / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.height / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                             img_size.width, img_size.height,
+                             cv_ext::sampleGaussian( 0, 0.1 ),
+                             cv_ext::sampleGaussian( 0, 0.1 ),
+                             cv_ext::sampleGaussian( 0, 0.001 ),
+                             cv_ext::sampleGaussian( 0, 0.001 ),
+                             cv_ext::sampleGaussian( 0, 0.001 ) );
 
 //  for( int i = 0; i < num_cameras; i++ )
 //    cam_models.emplace_back( img_size.width,
@@ -316,9 +310,6 @@ TEST (CameraCalibrationTest, MultiStereoCameraTest)
     display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
   for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
     display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
-
-  ref_t_vec(0) -= s_len * (board_size.width - 1) / 2;
-  ref_t_vec(1) -= s_len * (board_size.height - 1) / 2;
 
   for( int i = 0; i < num_boards; i++ )
   {

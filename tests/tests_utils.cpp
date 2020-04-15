@@ -37,10 +37,10 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   actual_size.height += 2;
   int num_corners = actual_size.width*actual_size.height;
   std::vector<cv::Point3f> corners(num_corners);
-  float x, y = -square_len;
+  float x, y = -square_len*(actual_size.height - 1)/2;
   for( int r = 0; r < actual_size.height; r++, y += square_len )
   {
-    x = -square_len;
+    x = -square_len*(actual_size.width - 1)/2;
     for( int c = 0; c < actual_size.width; c++, x += square_len )
     {
       int idx = r*actual_size.width + c;
@@ -81,11 +81,12 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   if( has_white_circle )
   {
     corners.resize(4);
-    float orig = square_len/3;
-    corners[0].x = orig; corners[0].y = orig;
-    corners[1].x = orig + square_len/3; corners[1].y = orig;
-    corners[2].x = orig + square_len/3; corners[2].y = orig + square_len/3;
-    corners[3].x = orig; corners[3].y = orig + square_len/3;
+    float orig_x = -square_len*(actual_size.width - 1)/2 + 4*square_len/3,
+          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3;
+    corners[0].x = orig_x; corners[0].y = orig_y;
+    corners[1].x = orig_x + square_len/3; corners[1].y = orig_y;
+    corners[2].x = orig_x + square_len/3; corners[2].y = orig_y + square_len/3;
+    corners[3].x = orig_x; corners[3].y = orig_y + square_len/3;
 
     scene_proj.projectPoints(corners, proj_corners);
 
