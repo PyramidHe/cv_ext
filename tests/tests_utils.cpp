@@ -98,14 +98,37 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   }
 
   std::vector<cv::Point2f> proj_internal_corners;
-  proj_internal_corners.reserve(board_size.width*board_size.height);
-  for( int r = 1; r < actual_size.height - 1; r++ )
+  if ( dot_p > 0.1 )
   {
-    for (int c = 1; c < actual_size.width - 1; c++)
+    // Check that all the projected corners are inside the image
+    bool good_corners = true;
+    int idx[4] = { actual_size.width + 1, actual_size.width + actual_size.width - 2,
+                   (actual_size.height - 2) * actual_size.width + 1,
+                   (actual_size.height - 2) * actual_size.width + actual_size.width - 2 };
+
+    for( int i = 0; i < 4; i++)
     {
-      int idx = r * actual_size.width + c;
-      proj_internal_corners.push_back(proj_corners[idx]);
+      auto p = proj_corners[idx[i]];
+      if(p.x < 0 || p.y < 0 || p.x > cam_model.imgWidth() - 1 || p.y > cam_model.imgHeight() - 1)
+      {
+        good_corners = false;
+        break;
+      }
+    }
+
+    if( good_corners )
+    {
+      proj_internal_corners.reserve(board_size.width*board_size.height);
+      for( int r = 1; r < actual_size.height - 1; r++ )
+      {
+        for (int c = 1; c < actual_size.width - 1; c++)
+        {
+          int i = r * actual_size.width + c;
+          proj_internal_corners.push_back(proj_corners[i]);
+        }
+      }
     }
   }
+
   return proj_internal_corners;
 }

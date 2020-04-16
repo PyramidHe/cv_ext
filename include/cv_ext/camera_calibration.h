@@ -629,13 +629,14 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
 
   /** @brief Object constructor
    *
+   * @param[in] num_cameras Number of cameras included in the rig
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
    * @param[in] cache_folder Path of the directory used to cache the calibration images
    *
    * The constructor creates the directory cache_folder used to temporarily cache the calibration images.
    * If this directory exits, the constructor deletes all the images previously saved
    */
-  explicit MultiStereoCameraCalibration( int cache_max_size = 100, std::string cache_folder = "/tmp" );
+  explicit MultiStereoCameraCalibration( int num_cameras, int cache_max_size = 100, const std::string cache_folder = "/tmp" );
 
   /** @brief Object destructor
    *
@@ -673,7 +674,9 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    *
    * At least two cameras should frame the checkerboard.
    */
-  bool addImageTuples( const std::vector< std::string > &imgs );
+  bool addImageTuple(const std::vector<cv::Mat> &imgs );
+
+  void addImageTuple(const std::vector<cv::Mat > &imgs, const std::vector<std::vector<cv::Point2f> > &corners_pts );
 
   /** @brief Load and add a tuple of images of a checkerboard acquired at the same time by the N-cameras rig.
    *
@@ -686,23 +689,14 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    */
   bool addImageTupleFiles ( const std::vector< std::string > &filenames );
 
+  /** @brief Provide the number of image pairs succesfully added with the addImagePair() or
+   *         addImagePairFiles() methods so far */
+  int numImageTuples(){ return num_tuples_; };
 
+  /** @brief Provide the number of active image pairs, i.e. the pairs actually used for
+   *         calibration (see setImagePairActive() and calibrate()) */
+  int numActiveImageTuples(){ return num_active_tuples_; };
 
-
-//
-//
-//
-//  /** @brief Provide the number of image pairs succesfully added with the addImagePair() or
-//   *         addImagePairFiles() methods so far */
-//  int numImagePairs(){ return num_pairs_; };
-//
-//
-//
-//
-//  /** @brief Provide the number of active image pairs, i.e. the pairs actually used for
-//   *         calibration (see setImagePairActive() and calibrate()) */
-//  int numActiveImagePairs(){ return num_active_pairs_; };
-//
 //  /** @brief Set whether an added image pair will be used in the calibration process
 //   *
 //   * @param[in] i Index of the pair, from 0 to numImagePairs() - 1
@@ -723,7 +717,7 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    * @return The average epipolar error, computed only on the image tuples marked as active
    *
    * The calibration is performed using only the image tuples marked as active (TODO see setImagePairActive())
-   * If no image tuples have been added (see addImageTuples() and addImageTupleFiles()), or all tuples have been marked
+   * If no image tuples have been added (see addImageTuple() and addImageTupleFiles()), or all tuples have been marked
    * as not active, this method will return an infinite value
    */
   double calibrate() override;
@@ -737,14 +731,14 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
 //   */
 //  double getEpipolarError( int i ){ return per_view_errors_[i]; };
 //
-//  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
-//   *
-//   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
-//   * @param[out] corners_img Output image pair with represented the extracted corners
-//   * @param[in] scale_factor The output image scale factor, it should be >= 1
-//   */
-//  void getCornersImagePair( int i, cv::Mat corners_imgs[2], float scale_factor = 1.0f );
-//
+  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
+   *
+   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
+   * @param[out] corners_img Output image pair with represented the extracted corners
+   * @param[in] scale_factor The output image scale factor, it should be >= 1
+   */
+  void getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
+
 //  /** @brief Provide a pair possibly scaled images that depicts a qualitative representation of the
 //   *  non-normalized density of the checkerboard corners
 //   *
@@ -766,16 +760,15 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
 
  private:
 
-  int num_pairs_ = 0, num_active_pairs_ = 0;
-  bool force_same_focal_lenght_ = false;
-  cv::Mat camera_matrices_[2], dist_coeffs_[2];
-  cv::Mat r_mat_, t_vec_;
+  int num_cameras_;
+  int num_tuples_ = 0, num_active_tuples_ = 0;
+  std::vector< cv_ext::PinholeCameraModel > cam_models_;
 
-  std::vector< std::vector<cv::Point2f> > images_points_[2];
-  std::vector<bool> pairs_masks_;
+  std::vector< cv::Mat > r_mats_, t_vecs_;
+
+  std::vector< std::vector< std::vector<cv::Point2f> > > images_points_;
+  std::vector<bool> tuples_masks_;
   std::vector<double> per_view_errors_;
-
-  cv_ext::StereoRectification stereo_rect_;
 };
 
 }
