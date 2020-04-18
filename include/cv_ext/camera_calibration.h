@@ -697,20 +697,20 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    *         calibration (see setImagePairActive() and calibrate()) */
   int numActiveImageTuples(){ return num_active_tuples_; };
 
-//  /** @brief Set whether an added image pair will be used in the calibration process
-//   *
-//   * @param[in] i Index of the pair, from 0 to numImagePairs() - 1
-//   * @param[in] active If false, the image pair with index i will not be used for calibration
-//   *
-//   * By default, all added image pairs are used for calibration.
-//   */
-//  void setImagePairActive( int i, bool active );
-//
-//  /** Return true if an added image pair will be used in the calibration process
-//   *
-//   * @param[in] i Index of the image, from 0 to numImagePairs() - 1
-//   */
-//  bool isImagePairActive( int i ){ return pairs_masks_[i]; };
+  /** @brief Set whether an added image pair will be used in the calibration process
+   *
+   * @param[in] i Index of the pair, from 0 to numImagePairs() - 1
+   * @param[in] active If false, the image pair with index i will not be used for calibration
+   *
+   * By default, all added image pairs are used for calibration.
+   */
+  void setImageTupleActive( int i, bool active );
+
+  /** Return true if an added image pair will be used in the calibration process
+   *
+   * @param[in] i Index of the image, from 0 to numImagePairs() - 1
+   */
+  bool isImageTupleActive( int i ){ return tuples_masks_[i]; };
 
   /** @brief Perform the calibration.
    *

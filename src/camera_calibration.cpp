@@ -12,6 +12,8 @@
 #include <boost/algorithm/string.hpp>
 #include <uuid/uuid.h>
 
+#include <algorithm>
+
 using namespace cv;
 using namespace std;
 using namespace cv_ext;
@@ -20,13 +22,36 @@ using namespace boost::filesystem;
 static const std::string cache_folder_basename ( ".camera_calibration_cache_" );
 static const std::string cache_file_basename ( "camera_calibration_file_" );
 
-static void calcBoardCornerPositions ( vector<Point3f>& object_points, Size board_size, float square_size )
+static double getMedian( std::vector<double > vals )
 {
+  size_t size = vals.size();
+
+  if (size == 0)
+  {
+    return 0;
+  }
+  else
+  {
+    std::sort(vals.begin(), vals.end());
+    if (size % 2 == 0)
+      return (vals[size / 2 - 1] + vals[size / 2]) / 2;
+    else
+      return vals[size / 2];
+  }
+}
+
+static vector<Point3f> getBoardCornerPositions (Size board_size, float square_size )
+{
+  vector<Point3f> object_points;
+  object_points.reserve(board_size.width*board_size.height);
   for ( int i = 0; i < board_size.height; ++i )
+  {
     for ( int j = 0; j < board_size.width; ++j )
     {
       object_points.push_back ( Point3f ( float ( j*square_size ), float ( i*square_size ), 0 ) );
     }
+  }
+  return object_points;
 }
 
 static bool findCheckerboardCornersPyr ( Mat img, Size board_size, vector<Point2f> &img_pts,
@@ -112,6 +137,74 @@ static bool findCheckerboardCornersPyr ( Mat img, Size board_size, vector<Point2
     img_pts.clear();
 
   return corners_found;
+}
+
+static std::vector< std::vector <int > > bellmanFordShortestPath(const cv::Mat_<double> &adj_mat, int source_node)
+{
+  auto s = adj_mat.size();
+  int dim = std::min(s.width, s.height);
+
+  cv::Mat_<double> cost(dim,dim);
+  for( int i=0; i<dim; i++ )
+  {
+    for( int j=0; j<dim; j++ )
+    {
+      if( adj_mat(i,j) == 0 )
+        cost(i,j) = static_cast<double>(std::numeric_limits<int>::max());
+      else
+        cost(i,j) = adj_mat(i,j);
+    }
+  }
+
+  std::vector <double > dist(dim);
+  std::vector <int> prev(dim);
+  for( int i = 0; i < dim; i++ )
+  {
+    dist[i] = static_cast<double>(std::numeric_limits<int>::max());
+    prev[i] = -1;
+  }
+
+  dist[source_node] = 0;
+  double new_dist;
+  // After dim - 1 iteration, if no negative cycles exists, we are done
+  for( int iter = 0; iter < dim - 1; iter++ )
+  {
+    for( int i=0; i<dim; i++ )
+    {
+      for( int j=0; j<dim; j++ )
+      {
+        new_dist = dist[i] + cost(i,j);
+        if( new_dist < dist[j] )
+        {
+          dist[j] = new_dist;
+          prev[j] = i;
+        }
+      }
+    }
+  }
+
+//  std::cout<<"dist = [";
+//  for(int i=0; i < dim; i++) std::cout<<dist[i]<<", ";
+//  std::cout<<"]"<<std::endl;
+//  std::cout<<"prev = [";
+//  for(int i=0; i < dim; i++) std::cout<<prev[i]<<", ";
+//  std::cout<<"]"<<std::endl;
+
+  std::vector< std::vector <int> > paths(dim);
+  for(int i=0, j; i < dim; i++)
+  {
+    if( i!=source_node )
+    {
+      j=i;
+      paths[i].push_back(j);
+      do
+      {
+        j=prev[j];
+        paths[i].push_back(j);
+      }while(j != source_node);
+    }
+  }
+  return paths;
 }
 
 CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &cache_folder ) :
@@ -343,7 +436,7 @@ double CameraCalibration::calibrate()
   }
 
   vector<vector<Point3f> > object_points ( 1 );
-  calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
+  object_points[0] = getBoardCornerPositions(board_size_, square_size_);
   object_points.resize ( calib_images_points.size(), object_points[0] );
 
   int flags = 0;
@@ -414,7 +507,7 @@ void CameraCalibration::computeAverageExtrinsicParameters ( cv::Mat &r_vec, cv::
   vector<Point3f> object_points, corner_pos;
   vector<Point2f> image_points;
 
-  calcBoardCornerPositions ( corner_pos, board_size_, square_size_ );
+  corner_pos = getBoardCornerPositions(board_size_, square_size_);
   object_points.reserve ( corner_pos.size() *num_images_ );
   image_points.reserve ( corner_pos.size() *num_images_ );
   for ( int i = 0; i < num_images_; i++ )
@@ -698,7 +791,7 @@ double StereoCameraCalibration::calibrate()
     return std::numeric_limits<double>::infinity();
 
   vector<vector<Point3f> > object_points ( 1 );
-  calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
+  object_points[0] = getBoardCornerPositions(board_size_, square_size_);
   object_points.resize ( calib_images_points[0].size(), object_points[0] );
 
   int flags = 0;
@@ -1045,14 +1138,160 @@ bool MultiStereoCameraCalibration::addImageTupleFiles( const std::vector< std::s
   return addImageTuple(imgs);
 }
 
+void MultiStereoCameraCalibration::setImageTupleActive(int i, bool active)
+{
+  if ( tuples_masks_[i] != active )
+  {
+    tuples_masks_[i] = active;
+    num_active_tuples_ += active?1:-1;
+  }
+}
+
 double MultiStereoCameraCalibration::calibrate()
 {
-  // WARNING DEBUG CODE
-  for (int i = 0; i < num_cameras_; i++)
+  std::vector< std::vector< cv::Mat > > rel_ptn_r_vecs_(num_active_tuples_, std::vector< cv::Mat >(num_cameras_)),
+                                        rel_ptn_t_vecs_(num_active_tuples_, std::vector< cv::Mat >(num_cameras_));
+
+  std::vector<cv::Point3f> corners = getBoardCornerPositions(board_size_, square_size_);
+
+  for( int i = 0, j = 0; i < num_tuples_; i++ )
+  {
+    if( tuples_masks_[i] )
+    {
+      for( int k = 0; k < num_cameras_; k++ )
+      {
+        if( images_points_[k][i].size() )
+        {
+          cv::solvePnP( corners, images_points_[k][i], cam_models_[k].cameraMatrix(), cam_models_[k].distorsionCoeff(),
+                        rel_ptn_r_vecs_[j][k], rel_ptn_t_vecs_[j][k] );
+        }
+      }
+      j++;
+    }
+  }
+
+  // Rigid body transformations between couples of cameras.
+  // The [i][j] transformation transforms 3D points referred to the j-th camera reference frame into
+  // points referred to the i-th camera reference frame
+  std::vector< std::vector< cv::Mat > > rel_cam_r_vecs(num_cameras_, std::vector< cv::Mat >(num_cameras_)),
+                                        rel_cam_t_vecs(num_cameras_, std::vector< cv::Mat >(num_cameras_));
+
+  // Related adjacency mattrix
+  cv::Mat_<double > adj_mat(num_cameras_,num_cameras_);
+  adj_mat.setTo(0);
+
+  // Vector used to extract the medians
+  std::vector< std::vector< double > > rt_vals;
+  cv::Mat_<double> r_mat_i(3,3), r_mat_j(3,3), r_mat_ij(3,3), r_vec_ij(3,1), t_vec_ij(3,1);
+  for( int i = 0; i < num_cameras_; i++ )
+  {
+    for( int j = i + 1; j < num_cameras_; j++ )
+    {
+      rt_vals.clear();
+      rt_vals.resize(6);
+      for( int t = 0; t < num_active_tuples_; t++ )
+      {
+        // g_{i,j} : [ R_i * R'_j, -R_i * R'_j * t_j + t_i ]
+        if( !rel_ptn_r_vecs_[t][i].empty() && !rel_ptn_r_vecs_[t][j].empty() )
+        {
+          ceres::AngleAxisToRotationMatrix( (double *)rel_ptn_r_vecs_[t][i].data,
+                                            ceres::RowMajorAdapter3x3( (double *)r_mat_i.data )) ;
+          ceres::AngleAxisToRotationMatrix( (double *)rel_ptn_r_vecs_[t][j].data,
+                                            ceres::RowMajorAdapter3x3( (double *)r_mat_j.data) );
+          r_mat_ij = r_mat_i*r_mat_j.t();
+          t_vec_ij = -r_mat_ij*rel_ptn_t_vecs_[t][j] + rel_ptn_t_vecs_[t][i];
+
+          ceres::RotationMatrixToAngleAxis( ceres::RowMajorAdapter3x3( (const double *)r_mat_ij.data ),
+                                            (double *)r_vec_ij.data);
+
+          for( int h = 0; h < 3; h++ )
+          {
+            rt_vals[h].push_back(r_vec_ij(h));
+            rt_vals[3+h].push_back(t_vec_ij(h));
+          }
+        }
+      }
+
+      if( rt_vals[0].size() )
+      {
+        for( int h = 0; h < 3; h++ )
+        {
+          r_vec_ij(h)= getMedian( rt_vals[h] );
+          t_vec_ij(h)= getMedian( rt_vals[3+h] );
+        }
+
+        rel_cam_r_vecs[i][j] = r_vec_ij.clone();
+        rel_cam_t_vecs[i][j] = t_vec_ij.clone();
+        ceres::AngleAxisToRotationMatrix( (double *)r_vec_ij.data,
+                                          ceres::RowMajorAdapter3x3( (double *)r_mat_ij.data ) );
+        r_mat_ij = r_mat_ij.t();
+        ceres::RotationMatrixToAngleAxis( ceres::RowMajorAdapter3x3( (const double *)r_mat_ij.data),
+                                          (double *)r_vec_ij.data);
+        rel_cam_r_vecs[j][i] = r_vec_ij.clone();
+        rel_cam_t_vecs[j][i] = -r_mat_ij*t_vec_ij;
+
+        // An high value in the adjacency matrix means many covisible checkerboards -> more robust measurements
+        adj_mat(i,j) = adj_mat(j,i) = 1.0/rt_vals[0].size();
+      }
+    }
+  }
+
+  auto paths = bellmanFordShortestPath(adj_mat, 0);
+
+//  std::cout<<std::endl<<adj_mat<<std::endl;
+//  for( int i = 0; i < num_cameras_; i++ )
+//  {
+//    if( paths[i].empty() )
+//      std::cout<<"Camera "<<i<<" is reference"<<std::endl;
+//    else
+//    {
+//      std::cout<<"Camera "<<i<<" : ";
+//      for( int j = paths[i].size() - 1; j >= 0; j-- )
+//        std::cout<<paths[i][j]<<" ";
+//      std::cout<<std::endl;
+//    }
+//  }
+
+//// WARNING DEBUG
+//  for( int i = 1; i < num_cameras_; i++ )
+//  {
+//    std::cout<<"t["<<i<<"] : ";
+//    std::cout<<rel_cam_t_vecs[i][0]<<std::endl;
+//  }
+
+
+
+// Use the shortest paths to compose the camera transformations
+  for( int i = 0; i < num_cameras_; i++ )
   {
     r_mats_[i] = cv::Mat_<double>::eye(cv::Size(3,3));
-    t_vecs_[i] = (cv::Mat_<double>(3, 1) << 0, 0, 1.0);
+    t_vecs_[i] = (cv::Mat_<double>(3, 1) << 0, 0, 0);
+//    std::cout<<"Camera "<<i<<" : ";
+    if( static_cast<int>(paths[i].size()) >= 2 )
+    {
+      for( int j = paths[i].size() - 1; j > 0; j-- )
+      {
+        cv::Mat_<double> rel_r_mat(3, 3);
+        ceres::AngleAxisToRotationMatrix((double *)rel_cam_r_vecs[paths[i][j-1]][paths[i][j]].data,
+                                         ceres::RowMajorAdapter3x3( (double *)rel_r_mat.data) );
+        r_mats_[i] = rel_r_mat*r_mats_[i];
+        t_vecs_[i] = rel_r_mat*t_vecs_[i] + rel_cam_t_vecs[paths[i][j-1]][paths[i][j]];
+//        std::cout<<paths[i][j-1]<<"<-"<<paths[i][j]<<" ";
+      }
+    }
+//    std::cout<<std::endl;
   }
+
+
+  std::vector< cv::Mat > ptn_r_mats_(num_active_tuples_), ptn_t_vecs_(num_active_tuples_);
+
+  std::vector< std::vector< std::vector<cv::Point2f> > > images_points_;
+  std::vector<bool> tuples_masks_;
+  std::vector<double> per_view_errors_;
+
+
+
+
 
   return 0;
 }
