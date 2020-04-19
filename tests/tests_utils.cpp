@@ -60,7 +60,7 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
 
   cv::Mat_<double> r_mat(3,3);
   cv::Mat_<double> z_vec = (cv::Mat_<double>(3,1) << 0,0,1.0);
-  ceres::AngleAxisToRotationMatrix((double *)r_vec.data, ceres::RowMajorAdapter3x3( (double *)r_mat.data) );
+  cv_ext::angleAxis2RotMat<double>( r_vec, r_mat );
   double dot_p = z_vec.dot(r_mat.col(2));
 
   for( int r = 0; r < actual_size.height - 1; r++ )

@@ -1,10 +1,10 @@
 #include "cv_ext/camera_calibration.h"
-#include "cv_ext/image_pyramid.h"
 #include "cv_ext/macros.h"
+#include "cv_ext/image_pyramid.h"
+#include "cv_ext/conversions.h"
 #include "cv_ext/calibration_cost_functions.h"
 
 #include <iostream>
-#include <sstream>
 #include <iomanip>
 #include <algorithm>
 #include <stdexcept>
@@ -1194,15 +1194,13 @@ double MultiStereoCameraCalibration::calibrate()
         // g_{i,j} : [ R_i * R'_j, -R_i * R'_j * t_j + t_i ]
         if( !rel_ptn_r_vecs_[t][i].empty() && !rel_ptn_r_vecs_[t][j].empty() )
         {
-          ceres::AngleAxisToRotationMatrix( (double *)rel_ptn_r_vecs_[t][i].data,
-                                            ceres::RowMajorAdapter3x3( (double *)r_mat_i.data )) ;
-          ceres::AngleAxisToRotationMatrix( (double *)rel_ptn_r_vecs_[t][j].data,
-                                            ceres::RowMajorAdapter3x3( (double *)r_mat_j.data) );
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs_[t][i], r_mat_i ) ;
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs_[t][j], r_mat_j );
+
           r_mat_ij = r_mat_i*r_mat_j.t();
           t_vec_ij = -r_mat_ij*rel_ptn_t_vecs_[t][j] + rel_ptn_t_vecs_[t][i];
 
-          ceres::RotationMatrixToAngleAxis( ceres::RowMajorAdapter3x3( (const double *)r_mat_ij.data ),
-                                            (double *)r_vec_ij.data);
+          cv_ext::rotMat2AngleAxis<double>( r_mat_ij, r_vec_ij );
 
           for( int h = 0; h < 3; h++ )
           {
@@ -1222,11 +1220,9 @@ double MultiStereoCameraCalibration::calibrate()
 
         rel_cam_r_vecs[i][j] = r_vec_ij.clone();
         rel_cam_t_vecs[i][j] = t_vec_ij.clone();
-        ceres::AngleAxisToRotationMatrix( (double *)r_vec_ij.data,
-                                          ceres::RowMajorAdapter3x3( (double *)r_mat_ij.data ) );
+        cv_ext::angleAxis2RotMat<double>( r_vec_ij, r_mat_ij );
         r_mat_ij = r_mat_ij.t();
-        ceres::RotationMatrixToAngleAxis( ceres::RowMajorAdapter3x3( (const double *)r_mat_ij.data),
-                                          (double *)r_vec_ij.data);
+        cv_ext::rotMat2AngleAxis<double>( r_mat_ij, r_vec_ij );
         rel_cam_r_vecs[j][i] = r_vec_ij.clone();
         rel_cam_t_vecs[j][i] = -r_mat_ij*t_vec_ij;
 
@@ -1237,29 +1233,6 @@ double MultiStereoCameraCalibration::calibrate()
   }
 
   auto paths = bellmanFordShortestPath(adj_mat, 0);
-
-//  std::cout<<std::endl<<adj_mat<<std::endl;
-//  for( int i = 0; i < num_cameras_; i++ )
-//  {
-//    if( paths[i].empty() )
-//      std::cout<<"Camera "<<i<<" is reference"<<std::endl;
-//    else
-//    {
-//      std::cout<<"Camera "<<i<<" : ";
-//      for( int j = paths[i].size() - 1; j >= 0; j-- )
-//        std::cout<<paths[i][j]<<" ";
-//      std::cout<<std::endl;
-//    }
-//  }
-
-//// WARNING DEBUG
-//  for( int i = 1; i < num_cameras_; i++ )
-//  {
-//    std::cout<<"t["<<i<<"] : ";
-//    std::cout<<rel_cam_t_vecs[i][0]<<std::endl;
-//  }
-
-
 
 // Use the shortest paths to compose the camera transformations
   for( int i = 0; i < num_cameras_; i++ )
@@ -1272,8 +1245,7 @@ double MultiStereoCameraCalibration::calibrate()
       for( int j = paths[i].size() - 1; j > 0; j-- )
       {
         cv::Mat_<double> rel_r_mat(3, 3);
-        ceres::AngleAxisToRotationMatrix((double *)rel_cam_r_vecs[paths[i][j-1]][paths[i][j]].data,
-                                         ceres::RowMajorAdapter3x3( (double *)rel_r_mat.data) );
+        cv_ext::angleAxis2RotMat<double>( rel_cam_r_vecs[paths[i][j-1]][paths[i][j]], rel_r_mat );
         r_mats_[i] = rel_r_mat*r_mats_[i];
         t_vecs_[i] = rel_r_mat*t_vecs_[i] + rel_cam_t_vecs[paths[i][j-1]][paths[i][j]];
 //        std::cout<<paths[i][j-1]<<"<-"<<paths[i][j]<<" ";

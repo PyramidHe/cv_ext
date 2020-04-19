@@ -48,11 +48,11 @@ void StereoRectification::update()
                           round(scale*image_size_.height));
   
   Mat r_vec, g_mat, inv_g_mat, inv_r_vec, inv_r_mat, inv_t_vec;
-  rotMat2Exp<double>(r_mat_, r_vec);
+  rotMat2AngleAxis<double>(r_mat_, r_vec);
   exp2TransfMat<double>(r_vec, t_vec_, g_mat);
   cv::invert(g_mat, inv_g_mat);
   transfMat2Exp<double>(inv_g_mat,inv_r_vec, inv_t_vec);
-  exp2RotMat<double>(inv_r_vec, inv_r_mat); 
+  angleAxis2RotMat<double>(inv_r_vec, inv_r_mat);
   
   cv::stereoRectify(camera_matrices_[1], dist_coeffs_[1], camera_matrices_[0], dist_coeffs_[0],
                     image_size_, inv_r_mat, inv_t_vec, r_mat1, r_mat2, inv_proj_mat1, inv_proj_mat2, inv_disp2depth_mat_,

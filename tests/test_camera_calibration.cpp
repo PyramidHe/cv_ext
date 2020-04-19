@@ -4,7 +4,7 @@
 #include "cv_ext/timer.h"
 #include "cv_ext/debug_tools.h"
 #include "cv_ext/camera_calibration.h"
-#include "ceres/rotation.h"
+#include "cv_ext/conversions.h"
 
 #include "tests_utils.h"
 
@@ -100,11 +100,11 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   ASSERT_TRUE( fabs( est_cam_model.cx() - cam_model.cx()) < 10.0 );
   ASSERT_TRUE( fabs( est_cam_model.cy() - cam_model.cy()) < 10.0 );
 
-  ASSERT_TRUE( fabs( est_cam_model.distK0() - cam_model.distK0()) < .2 );
-  ASSERT_TRUE( fabs( est_cam_model.distK1() - cam_model.distK1()) < .2 );
-  ASSERT_TRUE( fabs( est_cam_model.distK2() - cam_model.distK2()) < .2 );
-  ASSERT_TRUE( fabs( est_cam_model.distPx() - cam_model.distPx()) < .2 );
-  ASSERT_TRUE( fabs( est_cam_model.distPy() - cam_model.distPy()) < .2 );
+  ASSERT_TRUE( fabs( est_cam_model.distK0() - cam_model.distK0()) < .5 );
+  ASSERT_TRUE( fabs( est_cam_model.distK1() - cam_model.distK1()) < .5 );
+  ASSERT_TRUE( fabs( est_cam_model.distK2() - cam_model.distK2()) < .5 );
+  ASSERT_TRUE( fabs( est_cam_model.distPx() - cam_model.distPx()) < .5 );
+  ASSERT_TRUE( fabs( est_cam_model.distPy() - cam_model.distPy()) < .5 );
 
 }
 
@@ -175,16 +175,15 @@ TEST (CameraCalibrationTest, StereoCameraTest)
     corners[0] = generateCheckerboardImage(cb_imgs[0], cam_models[0], board_size, s_len, r_vec, t_vec, true );
 
     cv::Mat_<double> tmp_r_mat(3,3), stereo_r_mat(3, 3), tmp_r_vec(3, 1), tmp_t_vec(3, 1);
-    ceres::AngleAxisToRotationMatrix( (double *)r_vec.data, ceres::RowMajorAdapter3x3((double *)tmp_r_mat.data));
-    ceres::AngleAxisToRotationMatrix( (double *)stereo_r_vec.data,
-                                      ceres::RowMajorAdapter3x3((double *)stereo_r_mat.data));
+    cv_ext::angleAxis2RotMat<double>( r_vec, tmp_r_mat);
+    cv_ext::angleAxis2RotMat<double>( stereo_r_vec, stereo_r_mat );
 
     tmp_r_mat = stereo_r_mat*tmp_r_mat;
     tmp_t_vec = stereo_r_mat*t_vec;
     tmp_t_vec += stereo_t_vec;
 
-    ceres::RotationMatrixToAngleAxis( ceres::RowMajorAdapter3x3((const double *)tmp_r_mat.data),
-                                      (double *)tmp_r_vec.data);
+    cv_ext::rotMat2AngleAxis<double>( tmp_r_mat, tmp_r_vec );
+
     corners[1] = generateCheckerboardImage( cb_imgs[1], cam_models[1], board_size, s_len, tmp_r_vec, tmp_t_vec, true );
 
     bool add_pts = corners[0].size() && corners[1].size();
@@ -202,8 +201,7 @@ TEST (CameraCalibrationTest, StereoCameraTest)
   cv::Mat est_r_mat, est_t_vec;
   calib_ideal.getExtrinsicsParameters(est_r_mat, est_t_vec );
   cv::Mat_<double> stereo_r_mat(3,3);
-  ceres::AngleAxisToRotationMatrix((double *)stereo_r_vec.data,
-                                    ceres::RowMajorAdapter3x3( (double *)stereo_r_mat.data) );
+  cv_ext::angleAxis2RotMat<double>( stereo_r_vec, stereo_r_mat);
 
   double r_dist = cv_ext::rotationDist(stereo_r_mat, est_r_mat);
   double t_dist = cv::norm(stereo_t_vec, est_t_vec);
@@ -302,8 +300,8 @@ TEST (CameraCalibrationTest, MultiStereoCameraTest)
   {
     rig_r_vec[i] = (cv::Mat_<double>(3, 1) << 0, i * 2 * M_PI / num_cameras, 0);
     rig_r_mat[i].create(3, 3);
-    ceres::AngleAxisToRotationMatrix( (double *) rig_r_vec[i].data,
-                                       ceres::RowMajorAdapter3x3( (double *) rig_r_mat[i].data) );
+    cv_ext::angleAxis2RotMat<double>( rig_r_vec[i], rig_r_mat[i] );
+
     rig_t_vec[i] = -rig_r_mat[i] * ref_t_vec + ref_t_vec;
   }
 
@@ -311,8 +309,9 @@ TEST (CameraCalibrationTest, MultiStereoCameraTest)
   {
     cv::Mat_<double> r_mat(3, 3);
     r_vec(1) = ref_r_vec(1) + cv_ext::sampleGaussian(0, 1e3);
-    ceres::AngleAxisToRotationMatrix((double *)r_vec.data, ceres::RowMajorAdapter3x3((double *)r_mat.data));
-    ceres::RotationMatrixToAngleAxis(ceres::RowMajorAdapter3x3((const double *)r_mat.data), (double *)r_vec.data);
+    cv_ext::angleAxis2RotMat<double>( r_vec, r_mat );
+    cv_ext::rotMat2AngleAxis<double>( r_mat, r_vec );
+
     r_vec(0) = ref_r_vec(0) + cv_ext::sampleGaussian(0, 0.2);
     r_vec(2) = ref_r_vec(2) + cv_ext::sampleGaussian(0, 0.2);
 
@@ -320,15 +319,15 @@ TEST (CameraCalibrationTest, MultiStereoCameraTest)
     t_vec(1) = ref_t_vec(1) + cv_ext::sampleGaussian(0, 0.1);
     t_vec(2) = ref_t_vec(2) + cv_ext::sampleGaussian(0, 0.05);
 
-    ceres::AngleAxisToRotationMatrix((double *) r_vec.data,ceres::RowMajorAdapter3x3( (double *) r_mat.data) );
+    cv_ext::angleAxis2RotMat<double>( r_vec, r_mat );
+
     std::vector< cv::Mat > cb_imgs(num_cameras);
     std::vector< std::vector< cv::Point2f > > corners(num_cameras);
     cv::Mat_<double> cam_r_mat(3, 3), cam_r_vec(3, 1), cam_t_vec(3, 1);
     for (int j = 0; j < num_cameras; j++)
     {
       cam_r_mat = rig_r_mat[j] * r_mat;
-      ceres::RotationMatrixToAngleAxis(ceres::RowMajorAdapter3x3((const double *) cam_r_mat.data),
-                                       (double *) cam_r_vec.data);
+      cv_ext::rotMat2AngleAxis<double>( cam_r_mat, cam_r_vec );
       cam_t_vec = rig_r_mat[j] * t_vec + rig_t_vec[j];
       corners[j] = generateCheckerboardImage(cb_imgs[j], cam_models[j], board_size, s_len, cam_r_vec, cam_t_vec, true);
     }
