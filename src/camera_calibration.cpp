@@ -2,6 +2,7 @@
 #include "cv_ext/macros.h"
 #include "cv_ext/image_pyramid.h"
 #include "cv_ext/conversions.h"
+#include "cv_ext/debug_tools.h"
 #include "cv_ext/calibration_cost_functions.h"
 
 #include <ceres/rotation.h>
@@ -62,8 +63,11 @@ static bool findCheckerboardCornersPyr ( Mat img, Size board_size, vector<Point2
 {
   bool corners_found = false;
   ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> img_pyr( img, pyr_num_levels, -1, false );
+
   if ( findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
-                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) )
+                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) ||
+       findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
+                               CALIB_CB_ADAPTIVE_THRESH) )
   {
     if( static_cast<int>( img_pts.size() ) == board_size.width*board_size.height )
     {
