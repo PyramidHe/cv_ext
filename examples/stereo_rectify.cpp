@@ -154,9 +154,9 @@ int main( int argc, char **argv )
     for( int k = 0; k < 2; k++ )
     {
       fn[k] = filelist[k][i];
-      src_img[k] = imread ( fn[k], cv::IMREAD_UNCHANGED );
+      src_img[k] = imread ( fn[k] );
     }
-    
+
     stereo_rect.rectifyImagePair ( src_img, rect_img );
 
     stringstream output_filename;
@@ -169,8 +169,10 @@ int main( int argc, char **argv )
       out_img_path += ".png";
       imwrite(out_img_path.string(), rect_img[k]);
     }
-      if( show_rectified )
-        cv_ext::showImage(img_pair, "Rectified image");
+
+    if( show_rectified )
+      cv_ext::showImage(img_pair, "Rectified image");
+
   }
   
   cout << "...done"<<endl;

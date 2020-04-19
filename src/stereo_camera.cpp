@@ -82,7 +82,10 @@ std::vector <cv::Rect> StereoRectification::getRegionsOfInterest ()
 void StereoRectification::rectifyImagePair ( const std::vector< cv::Mat > &imgs, std::vector< cv::Mat > &rect_imgs )
 {
   cv_ext_assert( imgs.size() == 2 );
-  rect_imgs.resize(2);
+
+  if( rect_imgs.size() < 2 )
+    rect_imgs.resize(2);
+
   if( rect_map_[0][0].empty() || rect_map_[0][1].empty() || 
       rect_map_[1][0].empty() || rect_map_[1][1].empty() )
   {
