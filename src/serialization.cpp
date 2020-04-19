@@ -86,7 +86,7 @@ void cv_ext::read3DTransf( string filename, Mat &rotation,
 
   YAML::Node in_node = YAML::LoadFile(filename);
 
-  read3DTransf(in_node, rotation, translation);
+  read3DTransf( in_node, rotation, translation, rf );
 }
 
 void cv_ext::write3DTransf( string filename, const Mat &rotation,
