@@ -78,7 +78,7 @@ int main(int argc, char **argv)
   }
 
   cv_ext::CameraCalibration calib;
-  calib.setUseChessboardWhiteCircle(true);
+  calib.setUseCheckerboardWhiteCircle(true);
   calib.setBoardSize(Size(8,6));
   calib.setSquareSize(0.04);
   calib.setPyramidNumLevels(2);
@@ -176,10 +176,10 @@ int main(int argc, char **argv)
 
       case 's':
       case 'S':
-         calib.getCamModel(cam_model);
-         cam_model.writeToFile(calibration_filename);
-         cout << "Write calibration to file"<<endl;
-         break;
+        cam_model = calib.getCamModel();
+        cam_model.writeToFile(calibration_filename);
+        cout << "Write calibration to file"<<endl;
+        break;
       case 27:
         time_to_exit = true;
         break;

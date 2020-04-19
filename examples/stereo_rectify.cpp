@@ -94,7 +94,7 @@ int main( int argc, char **argv )
     exit(EXIT_FAILURE);      
   }
   
-  cv_ext::PinholeCameraModel cam_models[2], rect_cam_models[2];
+  std::vector< cv_ext::PinholeCameraModel > cam_models(2);
   for( int k = 0; k < 2; k++ )
     cam_models[k].readFromFile(camera_filename[k]);
   
@@ -106,7 +106,7 @@ int main( int argc, char **argv )
   stereo_rect.setImageScaleFacor(scale_factor);
   stereo_rect.update();
   
-  stereo_rect.getCamModels( rect_cam_models );
+  auto rect_cam_models = stereo_rect.getCamModels();
 
   
   boost::filesystem::path out_path(out_folder_name), out_imgs_path[2];
@@ -142,7 +142,7 @@ int main( int argc, char **argv )
   
   Size out_img_size = stereo_rect.getOutputImageSize();
   Mat img_pair ( Size ( 2*out_img_size.width, out_img_size.height ), cv::DataType<Vec3b>::type );
-  Mat src_img[2], rect_img[2];
+  vector < Mat > src_img(2), rect_img(2);
   int start_col = 0, w = out_img_size.width;
   for ( int k = 0; k < 2; k++, start_col += w )
     rect_img[k] = img_pair.colRange ( start_col, start_col + w );
@@ -150,13 +150,13 @@ int main( int argc, char **argv )
   for( int i = 0; i < int(filelist[0].size()); i++ )
   {
     cout<<"Rectifying image "<<i<<endl;
-    string fn[2];
+    vector < string > fn(2);
     for( int k = 0; k < 2; k++ )
     {
       fn[k] = filelist[k][i];
-      src_img[k] = imread ( fn[k], cv::IMREAD_UNCHANGED );
+      src_img[k] = imread ( fn[k] );
     }
-    
+
     stereo_rect.rectifyImagePair ( src_img, rect_img );
 
     stringstream output_filename;
@@ -169,8 +169,10 @@ int main( int argc, char **argv )
       out_img_path += ".png";
       imwrite(out_img_path.string(), rect_img[k]);
     }
-      if( show_rectified )
-        cv_ext::showImage(img_pair, "Rectified image");
+
+    if( show_rectified )
+      cv_ext::showImage(img_pair, "Rectified image");
+
   }
   
   cout << "...done"<<endl;

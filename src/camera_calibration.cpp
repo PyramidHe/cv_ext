@@ -1,14 +1,22 @@
 #include "cv_ext/camera_calibration.h"
+#include "cv_ext/macros.h"
 #include "cv_ext/image_pyramid.h"
+#include "cv_ext/conversions.h"
+#include "cv_ext/debug_tools.h"
+#include "cv_ext/calibration_cost_functions.h"
+
+#include <ceres/rotation.h>
 
 #include <iostream>
-#include <sstream>
 #include <iomanip>
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
 #include <uuid/uuid.h>
+
+#include <algorithm>
 
 using namespace cv;
 using namespace std;
@@ -18,106 +26,201 @@ using namespace boost::filesystem;
 static const std::string cache_folder_basename ( ".camera_calibration_cache_" );
 static const std::string cache_file_basename ( "camera_calibration_file_" );
 
-static void calcBoardCornerPositions ( vector<Point3f>& object_points, Size board_size, float square_size )
+static double getMedian( std::vector<double > vals )
 {
+  size_t size = vals.size();
+
+  if (size == 0)
+  {
+    return 0;
+  }
+  else
+  {
+    std::sort(vals.begin(), vals.end());
+    if (size % 2 == 0)
+      return (vals[size / 2 - 1] + vals[size / 2]) / 2;
+    else
+      return vals[size / 2];
+  }
+}
+
+static vector<Point3f> getBoardCornerPositions (Size board_size, float square_size )
+{
+  vector<Point3f> object_points;
+  object_points.reserve(board_size.width*board_size.height);
   for ( int i = 0; i < board_size.height; ++i )
+  {
     for ( int j = 0; j < board_size.width; ++j )
     {
       object_points.push_back ( Point3f ( float ( j*square_size ), float ( i*square_size ), 0 ) );
     }
+  }
+  return object_points;
 }
 
-static bool findChessboardCornersPyr ( Mat img, Size board_size, vector<Point2f> &img_pts,
+static bool findCheckerboardCornersPyr ( Mat img, Size board_size, vector<Point2f> &img_pts,
                                        int pyr_num_levels, bool has_white_circle )
 {
   bool corners_found = false;
-  ImagePyramid img_pyr( img, pyr_num_levels, -1, false );
+  ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> img_pyr( img, pyr_num_levels, -1, false );
+
   if ( findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
-                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) )
+                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) ||
+       findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
+                               CALIB_CB_ADAPTIVE_THRESH) )
   {
-    corners_found = true;
-
-    if ( has_white_circle )
+    if( static_cast<int>( img_pts.size() ) == board_size.width*board_size.height )
     {
-      // Look for the white circle in the pattern corresponding to the origin of the reference frame
-      vector<Point2f> square_pts ( 4 ), square_img_pts ( 4 ), test_pts ( 5 ), test_img_pts ( 5 );
+      corners_found = true;
 
-      square_pts[0] = Point2f ( 0.0f, 0.0f );
-      square_pts[1] = Point2f ( 1.0f, 0.0f );
-      square_pts[2] = Point2f ( 0.0f, 1.0f );
-      square_pts[3] = Point2f ( 1.0f, 1.0f );
-
-      square_img_pts[0] = img_pts[0];
-      square_img_pts[1] = img_pts[1];
-      square_img_pts[2] = img_pts[board_size.width];
-      square_img_pts[3] = img_pts[board_size.width + 1];
-
-      Mat h1 = getPerspectiveTransform ( square_pts, square_img_pts );
-
-      int n_pts = img_pts.size();
-      square_img_pts[0] = img_pts[n_pts - board_size.width - 2];
-      square_img_pts[1] = img_pts[n_pts - board_size.width - 1];
-      square_img_pts[2] = img_pts[n_pts - 2];
-      square_img_pts[3] = img_pts[n_pts - 1];
-
-      Mat h2 = getPerspectiveTransform ( square_pts, square_img_pts );
-
-      test_pts[0] = Point2f ( 0.5f, 0.5f );
-      test_pts[1] = Point2f ( 0.6f, 0.5f );
-      test_pts[2] = Point2f ( 0.4f, 0.5f );
-      test_pts[3] = Point2f ( 0.5f, 0.6f );
-      test_pts[4] = Point2f ( 0.5f, 0.4f );
-
-      Mat debug_img;
-      cvtColor ( img_pyr[pyr_num_levels - 1], debug_img, cv::COLOR_GRAY2BGR );
-
-      perspectiveTransform ( test_pts, test_img_pts, h1 );
-
-      float score1 = 0.0f, score2 = 0.0f;
-
-      for ( auto &p : test_img_pts )
+      if ( has_white_circle )
       {
-        score1 += img_pyr[pyr_num_levels - 1].at<uchar> ( p.y, p.x );
+        // Look for the white circle in the pattern corresponding to the origin of the reference frame
+        vector<Point2f> square_pts ( 4 ), square_img_pts ( 4 ), test_pts ( 5 ), test_img_pts ( 5 );
+
+        square_pts[0] = Point2f ( 0.0f, 0.0f );
+        square_pts[1] = Point2f ( 1.0f, 0.0f );
+        square_pts[2] = Point2f ( 0.0f, 1.0f );
+        square_pts[3] = Point2f ( 1.0f, 1.0f );
+
+        square_img_pts[0] = img_pts[0];
+        square_img_pts[1] = img_pts[1];
+        square_img_pts[2] = img_pts[board_size.width];
+        square_img_pts[3] = img_pts[board_size.width + 1];
+
+        Mat h1 = getPerspectiveTransform ( square_pts, square_img_pts );
+
+        int n_pts = img_pts.size();
+        square_img_pts[0] = img_pts[n_pts - board_size.width - 2];
+        square_img_pts[1] = img_pts[n_pts - board_size.width - 1];
+        square_img_pts[2] = img_pts[n_pts - 2];
+        square_img_pts[3] = img_pts[n_pts - 1];
+
+        Mat h2 = getPerspectiveTransform ( square_pts, square_img_pts );
+
+        test_pts[0] = Point2f ( 0.5f, 0.5f );
+        test_pts[1] = Point2f ( 0.6f, 0.5f );
+        test_pts[2] = Point2f ( 0.4f, 0.5f );
+        test_pts[3] = Point2f ( 0.5f, 0.6f );
+        test_pts[4] = Point2f ( 0.5f, 0.4f );
+
+        perspectiveTransform ( test_pts, test_img_pts, h1 );
+
+        float score1 = 0.0f, score2 = 0.0f;
+
+        for ( auto &p : test_img_pts )
+        {
+          score1 += img_pyr[pyr_num_levels - 1].at<uchar> ( p.y, p.x );
+        }
+
+        perspectiveTransform ( test_pts, test_img_pts, h2 );
+
+        for ( auto &p : test_img_pts )
+        {
+          score2 += img_pyr[pyr_num_levels - 1].at<uchar> ( p.y, p.x );
+        }
+
+        if ( score2 > score1 )
+        {
+          std::reverse ( img_pts.begin(),img_pts.end() );
+        }
+
       }
-
-      perspectiveTransform ( test_pts, test_img_pts, h2 );
-
-      for ( auto &p : test_img_pts )
-      {
-        score2 += img_pyr[pyr_num_levels - 1].at<uchar> ( p.y, p.x );
-      }
-
-      if ( score2 > score1 )
-      {
-        std::reverse ( img_pts.begin(),img_pts.end() );
-      }
-
-    }
-    cornerSubPix ( img_pyr[pyr_num_levels - 1], img_pts, Size ( 11,11 ),
-                   Size ( -1,-1 ), TermCriteria ( TermCriteria::EPS+TermCriteria::COUNT, 30, 0.1 ) );
-
-    for ( int l = pyr_num_levels - 2; l >= 0; l-- )
-    {
-      for ( auto &p : img_pts )
-      {
-        p *= 2.0f;
-      }
-      cornerSubPix ( img_pyr[l], img_pts, Size ( 11,11 ),
+      cornerSubPix ( img_pyr[pyr_num_levels - 1], img_pts, Size ( 11,11 ),
                      Size ( -1,-1 ), TermCriteria ( TermCriteria::EPS+TermCriteria::COUNT, 30, 0.1 ) );
+
+      for ( int l = pyr_num_levels - 2; l >= 0; l-- )
+      {
+        for ( auto &p : img_pts )
+        {
+          p *= 2.0f;
+        }
+        cornerSubPix ( img_pyr[l], img_pts, Size ( 11,11 ),
+                       Size ( -1,-1 ), TermCriteria ( TermCriteria::EPS+TermCriteria::COUNT, 30, 0.1 ) );
+      }
     }
   }
+  if( !corners_found )
+    img_pts.clear();
+
   return corners_found;
 }
 
-CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, std::string cache_folder ) :
+static std::vector< std::vector <int > > bellmanFordShortestPath(const cv::Mat_<double> &adj_mat, int source_node)
+{
+  auto s = adj_mat.size();
+  int dim = std::min(s.width, s.height);
+
+  cv::Mat_<double> cost(dim,dim);
+  for( int i=0; i<dim; i++ )
+  {
+    for( int j=0; j<dim; j++ )
+    {
+      if( adj_mat(i,j) == 0 )
+        cost(i,j) = static_cast<double>(std::numeric_limits<int>::max());
+      else
+        cost(i,j) = adj_mat(i,j);
+    }
+  }
+
+  std::vector <double > dist(dim);
+  std::vector <int> prev(dim);
+  for( int i = 0; i < dim; i++ )
+  {
+    dist[i] = static_cast<double>(std::numeric_limits<int>::max());
+    prev[i] = -1;
+  }
+
+  dist[source_node] = 0;
+  double new_dist;
+  // After dim - 1 iteration, if no negative cycles exists, we are done
+  for( int iter = 0; iter < dim - 1; iter++ )
+  {
+    for( int i=0; i<dim; i++ )
+    {
+      for( int j=0; j<dim; j++ )
+      {
+        new_dist = dist[i] + cost(i,j);
+        if( new_dist < dist[j] )
+        {
+          dist[j] = new_dist;
+          prev[j] = i;
+        }
+      }
+    }
+  }
+
+//  std::cout<<"dist = [";
+//  for(int i=0; i < dim; i++) std::cout<<dist[i]<<", ";
+//  std::cout<<"]"<<std::endl;
+//  std::cout<<"prev = [";
+//  for(int i=0; i < dim; i++) std::cout<<prev[i]<<", ";
+//  std::cout<<"]"<<std::endl;
+
+  std::vector< std::vector <int> > paths(dim);
+  for(int i=0, j; i < dim; i++)
+  {
+    if( i!=source_node )
+    {
+      j=i;
+      paths[i].push_back(j);
+      do
+      {
+        j=prev[j];
+        paths[i].push_back(j);
+      }while(j != source_node);
+    }
+  }
+  return paths;
+}
+
+CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &cache_folder ) :
   cache_max_size_ ( cache_max_size ),
   cache_folder_ ( cache_folder )
 {
 
   if ( cache_max_size_ < 1 )
-  {
     cache_max_size_ = 1;
-  }
 
   cache_folder_ += "/";
   cache_folder_ += cache_folder_basename;
@@ -157,9 +260,9 @@ void CameraCalibrationBase::clearDiskCache()
   }
 }
 
-void CameraCalibrationBase::cachePutImage ( int i, cv::Mat &img )
+void CameraCalibrationBase::cachePutImage ( int i, const cv::Mat &img )
 {
-  images_cache_.push_front ( pair<int,Mat> ( i,img ) );
+  images_cache_.push_front ( pair<int,Mat> ( i,img.clone() ) );
   if ( int ( images_cache_.size() ) > cache_max_size_ )
   {
     // Save to disk the oldest image in the cache
@@ -227,13 +330,20 @@ string CameraCalibrationBase::getCacheFilename ( int i )
 
   return sstr.str();
 }
+void CameraCalibrationBase::setBoardSize( const cv::Size &s )
+{
+  cv_ext_assert(s.width > 0 && s.height > 0 && s.width != s.height );
+  board_size_ = s;
+}
 
-CameraCalibration::CameraCalibration ( int cache_max_size, std::string cache_folder ) :
+CameraCalibration::CameraCalibration ( int cache_max_size, const std::string &cache_folder ) :
   CameraCalibrationBase ( cache_max_size, cache_folder )
 {}
 
-bool CameraCalibration::addImage ( cv::Mat &img )
+bool CameraCalibration::addImage ( const cv::Mat &img )
 {
+  cv_ext_assert(board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+
   // Check image size and type
   if ( num_images_ )
   {
@@ -261,13 +371,23 @@ bool CameraCalibration::addImage ( cv::Mat &img )
 
   // Extract corners, otherwise return false
   vector<Point2f> img_pts;
-  if ( !findChessboardCornersPyr ( img_gray, board_size_, img_pts, pyr_num_levels_, pattern_has_white_circle_ ) )
+  if ( !findCheckerboardCornersPyr ( img_gray, board_size_, img_pts, pyr_num_levels_, pattern_has_white_circle_ ) )
   {
     return false;
   }
 
+  addImage(img, img_pts);
+
+  return true;
+}
+
+void CameraCalibration::addImage( const cv::Mat &img, const std::vector<cv::Point2f> &corners_pts )
+{
+  cv_ext_assert(board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+  cv_ext_assert(static_cast<int>(corners_pts.size()) == board_size_.width*board_size_.height);
+
   // Store extracted corners
-  images_points_.push_back ( img_pts );
+  images_points_.push_back (corners_pts );
 
   images_masks_.push_back ( true );
   per_view_errors_.push_back ( std::numeric_limits<double>::infinity() );
@@ -284,11 +404,9 @@ bool CameraCalibration::addImage ( cv::Mat &img )
 
   num_images_++;
   num_active_images_++;
-
-  return true;
 }
 
-bool CameraCalibration::addImageFile ( string &filename )
+bool CameraCalibration::addImageFile ( const string &filename )
 {
   Mat img = imread ( filename, cv::IMREAD_UNCHANGED );
   if ( img.empty() )
@@ -325,7 +443,7 @@ double CameraCalibration::calibrate()
   }
 
   vector<vector<Point3f> > object_points ( 1 );
-  calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
+  object_points[0] = getBoardCornerPositions(board_size_, square_size_);
   object_points.resize ( calib_images_points.size(), object_points[0] );
 
   int flags = 0;
@@ -338,10 +456,13 @@ double CameraCalibration::calibrate()
   if ( use_intrinsic_guess_ && !camera_matrix_.empty() )
     flags |= cv::CALIB_USE_INTRINSIC_GUESS;
 
+  cv::TermCriteria term_criteria( cv::TermCriteria::COUNT + cv::TermCriteria::EPS,
+                                  max_iter_, std::numeric_limits<double>::epsilon());
   vector<Mat> r_vecs, t_vecs;
   cv::calibrateCamera ( object_points, calib_images_points, image_size_, camera_matrix_,
                         dist_coeffs_, r_vecs, t_vecs,
-                        flags | cv::CALIB_FIX_K4|cv::CALIB_FIX_K5|cv::CALIB_FIX_K6 );
+                        flags | cv::CALIB_FIX_K4 |cv::CALIB_FIX_K5 | cv::CALIB_FIX_K6,
+                        term_criteria);
 
   // Compute reprojection error
   vector<Point2f> rep_image_points;
@@ -355,7 +476,7 @@ double CameraCalibration::calibrate()
     {
       projectPoints ( Mat ( object_points[0] ), r_vecs[i_calib], t_vecs[i_calib], camera_matrix_,
                       dist_coeffs_, rep_image_points );
-      err = norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), NORM_L2 );
+      err = cv::norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), cv::NORM_L2 );
 
       per_view_errors_[i] = std::sqrt ( err*err/obj_pts_size );
 
@@ -372,13 +493,13 @@ double CameraCalibration::calibrate()
   return std::sqrt ( total_err/num_points );
 }
 
-void CameraCalibration::getCamModel( PinholeCameraModel &cam_model )
+PinholeCameraModel CameraCalibration::getCamModel()
 {
   if ( camera_matrix_.empty() )
-    cam_model = PinholeCameraModel();
+    return PinholeCameraModel();
   else
-    cam_model =  PinholeCameraModel ( camera_matrix_, image_size_.width,
-                                      image_size_.height, dist_coeffs_ );
+    return PinholeCameraModel ( camera_matrix_, image_size_.width,
+                                image_size_.height, dist_coeffs_ );
 }
 
 void CameraCalibration::setCamModel ( const cv_ext::PinholeCameraModel &model )
@@ -393,7 +514,7 @@ void CameraCalibration::computeAverageExtrinsicParameters ( cv::Mat &r_vec, cv::
   vector<Point3f> object_points, corner_pos;
   vector<Point2f> image_points;
 
-  calcBoardCornerPositions ( corner_pos, board_size_, square_size_ );
+  corner_pos = getBoardCornerPositions(board_size_, square_size_);
   object_points.reserve ( corner_pos.size() *num_images_ );
   image_points.reserve ( corner_pos.size() *num_images_ );
   for ( int i = 0; i < num_images_; i++ )
@@ -406,6 +527,11 @@ void CameraCalibration::computeAverageExtrinsicParameters ( cv::Mat &r_vec, cv::
   }
 
   solvePnP ( object_points, image_points, camera_matrix_, dist_coeffs_, r_vec, t_vec );
+}
+
+std::vector<cv::Point2f>  CameraCalibration::getCorners( int i )
+{
+  return images_points_[i];
 }
 
 void CameraCalibration::getCornersImage ( int i, cv::Mat &corners_img, float scale_factor )
@@ -489,7 +615,7 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
@@ -507,14 +633,14 @@ void CameraCalibration::clear()
   per_view_errors_.clear();
 }
 
-StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, std::string cache_folder ) :
+StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, const std::string &cache_folder ) :
   CameraCalibrationBase ( cache_max_size, cache_folder )
 {}
 
-void StereoCameraCalibration::setCamModels ( const PinholeCameraModel cam_models[2] )
+void StereoCameraCalibration::setCamModels ( const std::vector < PinholeCameraModel > &cam_models )
 {
-  if ( cam_models[0].imgSize() != cam_models[1].imgSize() )
-    return;
+  cv_ext_assert( cam_models.size() == 2 );
+  cv_ext_assert( cam_models[0].imgSize() == cam_models[1].imgSize() );
 
   image_size_ = cam_models[0].imgSize();
   for ( int k = 0; k < 2; k++ )
@@ -526,27 +652,33 @@ void StereoCameraCalibration::setCamModels ( const PinholeCameraModel cam_models
 
 void StereoCameraCalibration::getExtrinsicsParameters ( Mat& r_mat, Mat& t_vec )
 { 
-  r_mat = r_mat_;
-  t_vec = t_vec_;
+  r_mat = r_mat_.clone();
+  t_vec = t_vec_.clone();
 }
 
-void StereoCameraCalibration::getCamModels( PinholeCameraModel cam_models[2] )
+std::vector < PinholeCameraModel > StereoCameraCalibration::getCamModels()
 {
+  std::vector < PinholeCameraModel > cam_models;
+  cam_models.reserve(2);
   if ( !camera_matrices_[0].empty() && !camera_matrices_[1].empty() )
   {
     for ( int k = 0; k < 2; k++ )
-      cam_models[k] = PinholeCameraModel ( camera_matrices_[k], image_size_.width,
-                                           image_size_.height, dist_coeffs_[k] );
+      cam_models.emplace_back( camera_matrices_[k], image_size_.width,
+                               image_size_.height, dist_coeffs_[k] );
   }
   else
   {
     for ( int k = 0; k < 2; k++ )
-      cam_models[k] = PinholeCameraModel();
+      cam_models.emplace_back();
   }
+  return cam_models;
 }
 
-bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
+bool StereoCameraCalibration::addImagePair ( const std::vector< cv::Mat > &imgs )
 {
+  cv_ext_assert(board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+  cv_ext_assert(imgs.size() == 2);
+
   // Check image size and type
   if ( num_pairs_ )
   {
@@ -555,10 +687,12 @@ bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
       return false;
   }
   else if ( image_size_ != cv::Size ( -1,-1 ) )
+  {
     if ( imgs[0].size() != image_size_ || imgs[1].size() != image_size_ )
       return false;
-    
-  vector<Point2f> img_pts[2];
+  }
+
+  vector< vector<Point2f> > img_pts(2);
   for ( int k = 0; k < 2; k++ )
   {
     Mat img_gray;
@@ -577,16 +711,29 @@ bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
     }
 
     // Extract corners, otherwise return false
-    if ( !findChessboardCornersPyr ( img_gray, board_size_, img_pts[k], pyr_num_levels_, pattern_has_white_circle_ ) )
+    if ( !findCheckerboardCornersPyr ( img_gray, board_size_, img_pts[k], pyr_num_levels_, pattern_has_white_circle_ ) )
     {
       return false;
     }
   }
 
+  addImagePair(imgs, img_pts);
+
+  return true;
+}
+
+void StereoCameraCalibration::addImagePair( const std::vector< cv::Mat > &imgs,
+                                            const std::vector< std::vector<cv::Point2f> > &corners_pts )
+{
+  cv_ext_assert(board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+  cv_ext_assert(corners_pts.size() == 2);
+  cv_ext_assert(static_cast<int>(corners_pts[0].size()) == board_size_.width*board_size_.height);
+  cv_ext_assert(static_cast<int>(corners_pts[1].size()) == board_size_.width*board_size_.height);
+
   // Store extracted corners
   for ( int k = 0; k < 2; k++ )
   {
-    images_points_[k].push_back ( img_pts[k] );
+    images_points_[k].push_back ( corners_pts[k] );
   }
 
   pairs_masks_.push_back ( true );
@@ -598,22 +745,20 @@ bool StereoCameraCalibration::addImagePair ( Mat imgs[2] )
     image_size_ = imgs[0].size();
     image_type_ = imgs[0].type();
   }
-  
+
   // Add the images to cache
   for ( int k = 0; k < 2; k++ )
-  {
     cachePutImage ( 2*num_pairs_ + k, imgs[k] );
-  }
 
   num_pairs_++;
   num_active_pairs_++;
-
-  return true;
 }
 
-bool StereoCameraCalibration::addImagePairFiles ( string filenames[2] )
+bool StereoCameraCalibration::addImagePairFiles ( const std::vector< std::string > &filenames )
 {
-  Mat imgs[2];
+  cv_ext_assert(filenames.size() == 2);
+
+  std::vector< Mat > imgs(2);
   for ( int k = 0; k < 2; k++ )
   {
     imgs[k] = imread ( filenames[k], cv::IMREAD_UNCHANGED );
@@ -653,7 +798,7 @@ double StereoCameraCalibration::calibrate()
     return std::numeric_limits<double>::infinity();
 
   vector<vector<Point3f> > object_points ( 1 );
-  calcBoardCornerPositions ( object_points[0], board_size_, square_size_ );
+  object_points[0] = getBoardCornerPositions(board_size_, square_size_);
   object_points.resize ( calib_images_points[0].size(), object_points[0] );
 
   int flags = 0;
@@ -678,13 +823,15 @@ double StereoCameraCalibration::calibrate()
     flags |= cv::CALIB_FIX_INTRINSIC;
   }
 
-  Mat ess_mat, fund_mat;
-  cv::stereoCalibrate ( object_points, calib_images_points[0], calib_images_points[1], camera_matrices_[0], dist_coeffs_[0],
-                        camera_matrices_[1], dist_coeffs_[1], image_size_, r_mat_, t_vec_, ess_mat, fund_mat, flags );
+  cv::TermCriteria term_criteria( cv::TermCriteria::COUNT + cv::TermCriteria::EPS,
+                                  max_iter_, std::numeric_limits<double>::epsilon());
 
-  
-  PinholeCameraModel cam_models[2];
-  getCamModels( cam_models );
+  Mat ess_mat, fund_mat;
+  cv::stereoCalibrate ( object_points, calib_images_points[0], calib_images_points[1],
+                        camera_matrices_[0], dist_coeffs_[0], camera_matrices_[1], dist_coeffs_[1],
+                        image_size_, r_mat_, t_vec_, ess_mat, fund_mat, flags, term_criteria );
+
+  auto cam_models = getCamModels();
   stereo_rect_.setCameraParameters(cam_models, r_mat_, t_vec_ );
   stereo_rect_.update();
 
@@ -729,8 +876,18 @@ double StereoCameraCalibration::calibrate()
   return total_err/num_points;
 }
 
-void StereoCameraCalibration::getCornersImagePair ( int i, cv::Mat corners_imgs[2], float scale_factor )
+std::vector< std::vector< cv::Point2f > > StereoCameraCalibration::getCornersPair( int i )
 {
+  std::vector< std::vector< cv::Point2f > > corners(2);
+  corners[0] = images_points_[0][i];
+  corners[1] = images_points_[1][i];
+
+  return corners;
+}
+
+void StereoCameraCalibration::getCornersImagePair ( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor )
+{
+  corners_imgs.resize(2);
   for( int k = 0; k < 2; k++ )
   {
     Mat img = cacheGetImage ( 2*i + k );
@@ -760,9 +917,11 @@ void StereoCameraCalibration::getCornersImagePair ( int i, cv::Mat corners_imgs[
   }
 }
 
-void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat corner_dists[2], 
+void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, std::vector< cv::Mat > &corner_dists,
                                                        float scale_factor )
 {
+  corner_dists.resize(2);
+
   if ( scale_factor < 1 )
     scale_factor = 1.0f;
 
@@ -771,7 +930,7 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, cv::M
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   
   
   for( int k = 0; k < 2; k++ )
@@ -805,16 +964,18 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, cv::M
   }
 }
 
-void StereoCameraCalibration::rectifyImagePair ( int i, Mat rect_imgs[2], float scale_factor )
+void StereoCameraCalibration::rectifyImagePair ( int i, std::vector< cv::Mat > &rect_imgs, float scale_factor )
 {
-  Mat imgs[2];
+  std::vector< cv::Mat > imgs(2);
+  rect_imgs.resize(2);
+
   for( int k = 0; k < 2; k++ )
     imgs[k] = cacheGetImage ( 2*i + k );
   
   if ( scale_factor > 1 )
   {
     float scale = 1.0f/scale_factor;
-    Mat tmp_rect_imgs[2];
+    std::vector < Mat > tmp_rect_imgs;
     stereo_rect_.rectifyImagePair( imgs, tmp_rect_imgs );
 
     for( int k = 0; k < 2; k++ )
@@ -849,43 +1010,427 @@ void StereoCameraCalibration::clear()
   stereo_rect_ = cv_ext::StereoRectification();
 }
 
-void cv_ext::readExtrinsicsFromFile ( std::string filename, cv::Mat &r_vec, cv::Mat &t_vec )
+MultiStereoCameraCalibration::MultiStereoCameraCalibration( int num_cameras, int cache_max_size,
+                                                            const std::string cache_folder) :
+    CameraCalibrationBase ( cache_max_size, cache_folder ),
+    num_cameras_(num_cameras)
 {
-  cout<<"WARNING: readExtrinsicsFromFile () is a deprecated function! Replece it with cv_ext::read3DTransf()";
-  int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-  std::string ext_str1 = filename.substr ( ( pos1 > 0 ) ?pos1:0 );
-  std::string ext_str2 = filename.substr ( ( pos2 > 0 ) ?pos2:0 );
-
-  if ( ext_str1.compare ( ".yml" ) && ext_str2.compare ( ".yaml" ) )
-  {
-    filename += ".yml";
-  }
-
-  FileStorage fs ( filename, FileStorage::READ );
-
-  fs["r_vec"] >> r_vec;
-  fs["t_vec"] >> t_vec;
-
-  fs.release();
+  cv_ext_assert( num_cameras_ > 1 );
+  cam_models_.resize(num_cameras);
+  r_mats_.resize(num_cameras);
+  t_vecs_.resize(num_cameras);
+  images_points_.resize(num_cameras);
 }
 
-void cv_ext::writeExtrinsicsToFile ( std::string filename, const cv::Mat &r_vec,
-                                     const cv::Mat &t_vec )
+void MultiStereoCameraCalibration::setCamModels(const std::vector<PinholeCameraModel> &cam_models)
 {
-  cout<<"WARNING: writeExtrinsicsToFile () is a deprecated function! Replece it with cv_ext::write3DTransf()";  
-  int pos1 = filename.length() - 4, pos2 = filename.length() - 5;
-  std::string ext_str1 = filename.substr ( ( pos1 > 0 ) ?pos1:0 );
-  std::string ext_str2 = filename.substr ( ( pos2 > 0 ) ?pos2:0 );
+  cv_ext_assert( static_cast<int>( cam_models.size() ) == num_cameras_ );
+  for(int k = 1; k < num_cameras_; k++ )
+    cv_ext_assert( cam_models[0].imgSize() == cam_models[k].imgSize() );
 
-  if ( ext_str1.compare ( ".yml" ) && ext_str2.compare ( ".yaml" ) )
+  image_size_ = cam_models[0].imgSize();
+  cam_models_ = cam_models;
+}
+
+void MultiStereoCameraCalibration::getExtrinsicsParameters(std::vector<cv::Mat> &r_mats, std::vector<cv::Mat> &t_vecs)
+{
+  r_mats.resize(num_cameras_);
+  t_vecs.resize(num_cameras_);
+
+  for(int k = 0; k < num_cameras_; k++ )
   {
-    filename += ".yml";
+    r_mats[k] = r_mats_[k].clone();
+    t_vecs[k] = t_vecs_[k].clone();
+  }
+}
+
+bool MultiStereoCameraCalibration::addImageTuple(const std::vector<cv::Mat> &imgs )
+{
+  cv_ext_assert( board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+  cv_ext_assert( static_cast<int>( imgs.size() ) == num_cameras_ );
+
+  // Check image size and type
+  if ( num_tuples_ )
+  {
+    for( int k = 0; k < num_cameras_; k++ )
+    {
+      if ( imgs[k].size() != image_size_ || imgs[k].type() != image_type_ )
+        return false;
+    }
+  }
+  else if ( image_size_ != cv::Size ( -1,-1 ) )
+  {
+    for (int k = 0; k < num_cameras_; k++)
+    {
+      if (imgs[k].size() != image_size_)
+        return false;
+    }
   }
 
-  FileStorage fs ( filename, FileStorage::WRITE );
+  vector< vector<Point2f> > img_pts(num_cameras_);
+  int good_checkerboard = 0;
+  for ( int k = 0; k < num_cameras_; k++ )
+  {
+    Mat img_gray;
+    if ( imgs[k].channels() == 3 )
+    {
+      cvtColor ( imgs[k], img_gray, cv::COLOR_BGR2GRAY );
+    }
+    else if ( imgs[k].channels() == 1 )
+    {
+      img_gray = imgs[k];
+    }
+    else
+    // Unknown format
+    {
+      return false;
+    }
 
-  fs << "r_vec" << r_vec;
-  fs << "t_vec" << t_vec;
+    // Extract corners, otherwise return false
+    if ( findCheckerboardCornersPyr ( img_gray, board_size_, img_pts[k], pyr_num_levels_, pattern_has_white_circle_ ) )
+      good_checkerboard++;
+  }
 
-  fs.release();
+  if( good_checkerboard < 2 )
+    return false;
+
+  addImageTuple(imgs, img_pts);
+
+  return true;
+}
+
+void MultiStereoCameraCalibration::addImageTuple(const std::vector<cv::Mat> &imgs,
+                                                 const std::vector<std::vector<cv::Point2f> > &corners_pts)
+{
+  cv_ext_assert( board_size_.width > 0 && board_size_.height > 0 && board_size_.width != board_size_.height );
+  cv_ext_assert( static_cast<int>( imgs.size() ) == num_cameras_ );
+  for(int k = 0; k < num_cameras_; k++ )
+    cv_ext_assert( static_cast<int>(corners_pts[k].size()) == board_size_.width*board_size_.height ||
+                   static_cast<int>(corners_pts[k].size()) == 0 );
+
+  // Store extracted corners
+  for(int k = 0; k < num_cameras_; k++ )
+    images_points_[k].push_back ( corners_pts[k] );
+
+  tuples_masks_.push_back ( true );
+  per_view_errors_.push_back ( std::numeric_limits<double>::infinity() );
+
+  // First images? Set image size and type
+  if ( !num_tuples_ )
+  {
+    image_size_ = imgs[0].size();
+    image_type_ = imgs[0].type();
+  }
+
+  // Add the images to cache
+  for ( int k = 0; k < num_cameras_; k++ )
+    cachePutImage ( num_cameras_*num_tuples_ + k, imgs[k] );
+
+  num_tuples_++;
+  num_active_tuples_++;
+}
+
+bool MultiStereoCameraCalibration::addImageTupleFiles( const std::vector< std::string > &filenames )
+{
+  cv_ext_assert( static_cast<int>( filenames.size() ) == num_cameras_);
+
+  std::vector< Mat > imgs(num_cameras_);
+  for ( int k = 0; k < num_cameras_; k++ )
+  {
+    imgs[k] = imread ( filenames[k], cv::IMREAD_UNCHANGED );
+    if ( imgs[k].empty() )
+      return false;
+  }
+
+  return addImageTuple(imgs);
+}
+
+void MultiStereoCameraCalibration::setImageTupleActive(int i, bool active)
+{
+  if ( tuples_masks_[i] != active )
+  {
+    tuples_masks_[i] = active;
+    num_active_tuples_ += active?1:-1;
+  }
+}
+
+double MultiStereoCameraCalibration::calibrate()
+{
+  std::vector< std::vector< cv::Mat > > rel_ptn_r_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_)),
+                                        rel_ptn_t_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_));
+
+  std::vector<cv::Point3f> corners = getBoardCornerPositions(board_size_, square_size_);
+
+  for(int i = 0, t = 0; i < num_tuples_; i++ )
+  {
+    if( tuples_masks_[i] )
+    {
+      for(int c = 0; c < num_cameras_; c++ )
+      {
+        if( images_points_[c][i].size() )
+        {
+          cv::solvePnP(corners, images_points_[c][i], cam_models_[c].cameraMatrix(), cam_models_[c].distorsionCoeff(),
+                       rel_ptn_r_vecs[t][c], rel_ptn_t_vecs[t][c] );
+        }
+      }
+      t++;
+    }
+  }
+
+  // Rigid body transformations between couples of cameras.
+  // The [i][j] transformation transforms 3D points referred to the j-th camera reference frame into
+  // points referred to the i-th camera reference frame
+  std::vector< std::vector< cv::Mat > > rel_cam_r_vecs(num_cameras_, std::vector< cv::Mat >(num_cameras_)),
+                                        rel_cam_t_vecs(num_cameras_, std::vector< cv::Mat >(num_cameras_));
+
+  // Related adjacency mattrix
+  cv::Mat_<double > adj_mat(num_cameras_,num_cameras_);
+  adj_mat.setTo(0);
+
+  // Vector used to extract the medians
+  std::vector< std::vector< double > > rt_vals;
+  for( int i = 0; i < num_cameras_; i++ )
+  {
+    for( int j = i + 1; j < num_cameras_; j++ )
+    {
+      cv::Mat_<double> r_mat_i(3,3), r_mat_j(3,3), r_mat_ij(3,3), r_vec_ij(3,1), t_vec_ij(3,1);
+      rt_vals.clear();
+      rt_vals.resize(6);
+      for( int t = 0; t < num_active_tuples_; t++ )
+      {
+        // g_{i,j} : [ R_i * R'_j, -R_i * R'_j * t_j + t_i ]
+        if( !rel_ptn_r_vecs[t][i].empty() && !rel_ptn_r_vecs[t][j].empty() )
+        {
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs[t][i], r_mat_i ) ;
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs[t][j], r_mat_j );
+
+          r_mat_ij = r_mat_i*r_mat_j.t();
+          t_vec_ij = -r_mat_ij*rel_ptn_t_vecs[t][j] + rel_ptn_t_vecs[t][i];
+
+          cv_ext::rotMat2AngleAxis<double>( r_mat_ij, r_vec_ij );
+
+          for( int h = 0; h < 3; h++ )
+          {
+            rt_vals[h].push_back(r_vec_ij(h));
+            rt_vals[3+h].push_back(t_vec_ij(h));
+          }
+        }
+      }
+
+      if( rt_vals[0].size() )
+      {
+        for( int h = 0; h < 3; h++ )
+        {
+          r_vec_ij(h)= getMedian( rt_vals[h] );
+          t_vec_ij(h)= getMedian( rt_vals[3+h] );
+        }
+
+        rel_cam_r_vecs[i][j] = r_vec_ij.clone();
+        rel_cam_t_vecs[i][j] = t_vec_ij.clone();
+        cv_ext::angleAxis2RotMat<double>( r_vec_ij, r_mat_ij );
+        r_mat_ij = r_mat_ij.t();
+        cv_ext::rotMat2AngleAxis<double>( r_mat_ij, r_vec_ij );
+        rel_cam_r_vecs[j][i] = r_vec_ij.clone();
+        rel_cam_t_vecs[j][i] = -r_mat_ij*t_vec_ij;
+
+        // An high value in the adjacency matrix means many covisible checkerboards -> more robust measurements
+        adj_mat(i,j) = adj_mat(j,i) = 1.0/rt_vals[0].size();
+      }
+    }
+  }
+
+  auto paths = bellmanFordShortestPath(adj_mat, 0);
+
+// Use the shortest paths to compose the camera transformations
+  for( int i = 0; i < num_cameras_; i++ )
+  {
+    r_mats_[i] = cv::Mat_<double>::eye(cv::Size(3,3));
+    t_vecs_[i] = (cv::Mat_<double>(3, 1) << 0, 0, 0);
+//    std::cout<<"Camera "<<i<<" : ";
+    if( static_cast<int>(paths[i].size()) >= 2 )
+    {
+      for( int j = paths[i].size() - 1; j > 0; j-- )
+      {
+        cv::Mat_<double> rel_r_mat(3, 3);
+        cv_ext::angleAxis2RotMat<double>( rel_cam_r_vecs[paths[i][j-1]][paths[i][j]], rel_r_mat );
+        r_mats_[i] = rel_r_mat*r_mats_[i];
+        t_vecs_[i] = rel_r_mat*t_vecs_[i] + rel_cam_t_vecs[paths[i][j-1]][paths[i][j]];
+//        std::cout<<paths[i][j-1]<<"<-"<<paths[i][j]<<" ";
+      }
+    }
+//    std::cout<<std::endl;
+  }
+
+  std::vector<double> params(6*(num_cameras_+ num_active_tuples_ - 1));
+  double *cam_params = params.data(), *ptn_params = params.data() + 6*(num_cameras_ - 1);
+
+  // Copy the num_cameras_ - 1 camera transformations in the parameters vector
+  for(int c = 0; c < num_cameras_ - 1; c++ )
+  {
+    cv::Mat_<double> r_vec(3, 1);
+    cv_ext::rotMat2AngleAxis<double>(r_mats_[c+1], r_vec);
+    double *cam_param = cam_params + 6*c;
+    for( int j = 0; j < 3; j++ )
+    {
+      cam_param[j] = r_vec(j);
+      cam_param[j+3] = t_vecs_[c+1].at<double>(j);
+    }
+  }
+
+  // Extract and copy the num_active_tuples_ pattern transformations in the parameters vector
+  for(int t = 0; t < num_active_tuples_; t++ )
+  {
+    rt_vals.clear();
+    rt_vals.resize(6);
+    cv::Mat_<double> r_mat_ptn(3,3), r_vec_ptn(3,1), t_vec_ptn(3,1);
+    for(int c = 0; c < num_cameras_; c++ )
+    {
+      if( !rel_ptn_r_vecs[t][c].empty() )
+      {
+        cv_ext::angleAxis2RotMat<double>(rel_ptn_r_vecs[t][c], r_mat_ptn );
+
+        r_mat_ptn = r_mats_[c].t()*r_mat_ptn;
+        t_vec_ptn = r_mats_[c].t()*(rel_ptn_t_vecs[t][c] - t_vecs_[c]);
+
+        cv_ext::rotMat2AngleAxis<double>( r_mat_ptn, r_vec_ptn );
+
+        for( int h = 0; h < 3; h++ )
+        {
+          rt_vals[h].push_back(r_vec_ptn(h));
+          rt_vals[3+h].push_back(t_vec_ptn(h));
+        }
+      }
+    }
+
+    double *ptn_param = ptn_params + 6*t;
+
+    for( int h = 0; h < 6; h++ )
+      ptn_param[h] = getMedian( rt_vals[h] );
+  }
+
+  ceres::Solver::Options options;
+  options.linear_solver_type = ceres::DENSE_SCHUR;
+  options.minimizer_progress_to_stdout = false;
+  options.num_threads = 4;
+  options.max_num_iterations = max_iter_;
+  options.gradient_tolerance = std::numeric_limits<double>::epsilon();
+  options.function_tolerance = std::numeric_limits<double>::epsilon();
+
+  ceres::Problem problem;
+
+  std::vector< Eigen::Vector3d > pattern_pts;
+  pattern_pts.reserve(corners.size());
+  for( auto &cp : corners )
+    pattern_pts.emplace_back( cp.x, cp.y, cp.z );
+
+  double observed_pt_data[2];
+  Eigen::Map<Eigen::Vector2d> observed_pt(observed_pt_data);
+
+  for( int i = 0, t = 0; i < num_active_tuples_; i++ )
+  {
+    if( tuples_masks_[i] )
+    {
+      for(int c = 0; c < num_cameras_; c++ )
+      {
+        if( images_points_[c][i].size() )
+        {
+          for( int k = 0; k < static_cast<int>(pattern_pts.size()); k++ )
+          {
+            observed_pt_data[0] = images_points_[c][i][k].x;
+            observed_pt_data[1] = images_points_[c][i][k].y;
+
+            ceres::HuberLoss* loss_function( new ceres::HuberLoss( huber_loss_alpha_ ) );
+            if( c )
+            {
+              ceres::CostFunction *cost_function =
+                  CalibReprojectionError::Create( cam_models_[c], pattern_pts[k], observed_pt);
+              problem.AddResidualBlock(cost_function, loss_function, cam_params + 6*(c - 1), ptn_params + 6*t );
+            }
+            else
+            {
+              ceres::CostFunction *cost_function =
+                  CalibReferenceCalibReprojectionError::Create( cam_models_[c], pattern_pts[k], observed_pt);
+              problem.AddResidualBlock(cost_function, loss_function, ptn_params + 6*t );
+            }
+          }
+        }
+      }
+      t++;
+    }
+  }
+
+  ceres::Solver::Summary summary;
+  Solve(options, &problem, &summary);
+//  std::cout << summary.FullReport() << "\n";
+
+  // Copy the optimized camera transformations
+  for(int c = 0; c < num_cameras_ - 1; c++ )
+  {
+    double *cam_param = cam_params + 6*c;
+    ceres::AngleAxisToRotationMatrix( cam_param, ceres::RowMajorAdapter3x3((double *)r_mats_[c + 1].data) );
+
+    for( int j = 0; j < 3; j++ )
+      t_vecs_[c + 1].at<double>(j) = cam_param[3 + j];
+  }
+
+  std::cout<<"WARNING: Global and per view calibration error still NOT implemented!"<<std::endl;
+  // TODO ....
+  per_view_errors_.clear();
+  per_view_errors_.resize(num_active_tuples_,0);
+
+  return 0;
+}
+
+void MultiStereoCameraCalibration::getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs,
+                                                         float scale_factor)
+{
+  corners_imgs.resize(num_cameras_);
+  for( int k = 0; k < num_cameras_; k++ )
+  {
+    Mat img = cacheGetImage ( num_cameras_*i + k );
+
+    if ( scale_factor > 1 )
+    {
+      float scale = 1.0f/scale_factor;
+      if ( img.channels() < 3 )
+        cvtColor ( img, img, COLOR_GRAY2BGR );
+      cv::resize ( img, corners_imgs[k], cv::Size(), scale, scale );
+
+      if(images_points_[k][i].size())
+      {
+        std::vector<cv::Point2f> img_pts;
+        for ( auto &p : images_points_[k][i] )
+          img_pts.push_back ( scale*p );
+
+        drawChessboardCorners ( corners_imgs[k], board_size_, Mat ( img_pts ), true );
+      }
+    }
+    else
+    {
+      if ( img.channels() < 3 )
+        cvtColor ( img, corners_imgs[k], COLOR_GRAY2BGR );
+      else
+        img.copyTo(corners_imgs[k]);
+      if(images_points_[k][i].size())
+        drawChessboardCorners ( corners_imgs[k], board_size_, Mat ( images_points_[k][i] ), true );
+    }
+  }
+}
+
+void MultiStereoCameraCalibration::clear()
+{
+  clearDiskCache();
+
+  num_tuples_ = num_active_tuples_ = 0;
+
+  for( int k = 0; k < num_cameras_; k++ )
+  {
+    cam_models_[k] = cv_ext::PinholeCameraModel();
+    images_points_[k].clear();
+    r_mats_[k] = cv::Mat();
+    t_vecs_[k] = cv::Mat();
+  }
+
+  tuples_masks_.clear();
+  per_view_errors_.clear();
 }

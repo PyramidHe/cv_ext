@@ -102,13 +102,13 @@ int main(int argc, char **argv)
     exit(EXIT_FAILURE);      
   } 
   cv_ext::StereoCameraCalibration calib;
-  calib.setUseChessboardWhiteCircle(true);
+  calib.setUseCheckerboardWhiteCircle(true);
   calib.setBoardSize(Size(8,6));
   calib.setSquareSize(0.04);
   calib.setPyramidNumLevels(2);
   if( precomputed_intrinsics )
   {
-    cv_ext::PinholeCameraModel cam_models[2];
+    std::vector < cv_ext::PinholeCameraModel > cam_models(2);
     for( int k = 0; k < 2; k++ )
       cam_models[k].readFromFile(camera_filename[k]);
     calib.setCamModels(cam_models);
@@ -118,9 +118,9 @@ int main(int argc, char **argv)
   
   for( int i = 0; i < int(filelist[0].size()); i++ )
   {
-    string fn[2];
+    vector< string > fn;
     for( int k = 0; k < 2; k++ )
-      fn[k] = filelist[k][i];
+      fn.push_back( filelist[k][i] );
     
     calib.addImagePairFiles(fn);
   }
@@ -150,7 +150,7 @@ int main(int argc, char **argv)
   Mat corners_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type ),
       corner_dist_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<float>::type ), 
       corner_dist_rgb_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type );
-  Mat corners_img[2], corner_dist[2], corner_dist_rgb[2];
+  vector < Mat > corners_img(2), corner_dist(2), corner_dist_rgb(2);
   int start_col = 0, w = round(scale*img_size.width);
   for( int k = 0; k < 2; k++, start_col += w )
   {
@@ -164,7 +164,7 @@ int main(int argc, char **argv)
   {
     if( update_img )
     {
-      calib.getCornersImagePair(pair_idx,corners_img, scale_factor);
+      calib.getCornersImagePair(pair_idx, corners_img, scale_factor);
       stringstream info_01, info_11;
       info_01<<"Pair "<<pair_idx<<"/"<<calib.numImagePairs()<<"; epipolar error : "
              <<calib.getEpipolarError(pair_idx);
@@ -184,7 +184,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_pair, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_pair);
 
-      calib.getCornersDistribution(30, corner_dist, scale_factor);
+      calib.getCornersDistribution( 30, corner_dist, scale_factor);
       for( int k = 0; k < 2; k++ )
       {
         double min_val, max_val;
@@ -249,7 +249,7 @@ int main(int argc, char **argv)
     cv::destroyWindow("Global corners distribution");
    
     Mat rect_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), calib.imagesType() );
-    Mat rect_img[2];
+    vector < Mat > rect_img(2);
     
     int start_col = 0, w = round(scale*img_size.width);
     for( int k = 0; k < 2; k++, start_col += w )

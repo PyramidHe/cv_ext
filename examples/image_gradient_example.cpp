@@ -66,7 +66,9 @@ int main(int argc, char** argv)
     cout<<"Computing gradient magnitude in an approximated, fast way"<<endl;
 
   cv::Mat input_img = cv::imread(image_name, cv::IMREAD_COLOR);
-  cv_ext::ImageGradient im_grad(input_img, pyr_levels, pyr_scale_factor, use_scharr, fast_magnitude, true );
+  cv_ext::ImageGradient im_grad( input_img, pyr_levels, pyr_scale_factor );
+  im_grad.enableScharrOperator(use_scharr);
+  im_grad.enableFastMagnitude(fast_magnitude);
   
   std::vector<std::string> scale_str;
   for( int i = 0; i < im_grad.numPyrLevels(); i++)
@@ -117,6 +119,15 @@ int main(int argc, char** argv)
     std::ostringstream strs;
     strs << "Gradien magnitude, scale : "<<scale_str.at(i);
     cv_ext::showImage( im_grad.getGradientMagnitudes(i), strs.str(), true, 1 );
+  }
+  while(cv_ext::waitKeyboard() != 27);
+  cv::destroyAllWindows();
+
+  for( int i = 0; i < im_grad.numPyrLevels(); i++)
+  {
+    std::ostringstream strs;
+    strs << "Eigen orientation, scale : "<<scale_str.at(i);
+    cv_ext::showImage( im_grad.getEigenDirections(i), strs.str(), true, 1 );
   }
   while(cv_ext::waitKeyboard() != 27);
   cv::destroyAllWindows();

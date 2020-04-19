@@ -43,7 +43,7 @@ public:
    * @param[in] r_mat Rotation matrix between the first and the second camera
    * @param[in] t_vec Translation vector between the two cameras
    */
-  void setCameraParameters( const PinholeCameraModel cam_models[2],
+  void setCameraParameters( const std::vector < PinholeCameraModel > &cam_models,
                             const cv::Mat &r_mat, const cv::Mat &t_vec );
   
   /** @brief Set the image scale factor. 
@@ -98,15 +98,15 @@ public:
    */
   void getInvDisp2DepthMap( cv::Mat &map ){ map = inv_disp2depth_mat_; };
   
-  /** @brief Provide a pair of region of interest representing the areas of the rectified image where 
+  /** @brief Provide a pair of region of interest (roi) representing the areas of the rectified image where
    *         all pixels are valid
    * 
-   * @param[out] roi Output rect pair
+   * @return Output vector of the two rois
    * 
    * @note This method should be called after setting the stereo camera parameters with setCameraParameters()
    *       otherwise two undefined roi will be returned
    */
-  void getRegionsOfInterest( cv::Rect roi[2] );
+  std::vector <cv::Rect> getRegionsOfInterest();
 
   /** @brief Rectify an input stereo pair images
    * 
@@ -116,16 +116,16 @@ public:
    * @note This method should be called after setting the stereo camera parameters with setCameraParameters()
    *       otherwise two empty images will be returned.
    */    
-  void rectifyImagePair( const cv::Mat imgs[2], cv::Mat rect_imgs[2] );
+  void rectifyImagePair( const std::vector< cv::Mat > &imgs, std::vector< cv::Mat > &rect_imgs );
   
   /** @brief Provide the camera models of the rectified stereo images
    * 
-   * @param[out] cam_models Output camera models
+   * @return The new camera models
    * 
    * @note Call this method after update(), othervise it will
    *       provide just two default PinholeCameraModel objects.
    */
-  void getCamModels( PinholeCameraModel cam_models[2] );
+  std::vector< PinholeCameraModel > getCamModels();
   
   /** @brief Provide the size of the output rectified image.
    * 
@@ -138,12 +138,12 @@ public:
   
   /** @brief Provide the (x,y) displacement between the two rectified cameras
    * 
-   * @param[out] cam_shift X,Y displacement
+   * @return The X,Y displacement
    * 
    * @note Call this method after update(), othervise it will
    *       provides just a (0,0) displacement.
    */
-  void getCamDisplacement( cv::Point2f &cam_shift );
+  cv::Point2f getCamDisplacement();
   
 private:
   

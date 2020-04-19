@@ -46,11 +46,11 @@ void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &
       if( r.rows == 3 && r.cols == 3 )
         rotation = r;
       else if( r.rows == 3 && r.cols == 1 )
-        exp2RotMat<double>(r, rotation);
+        angleAxis2RotMat<double>(r, rotation);
       else if( r.rows == 1 && r.cols == 3 )
       {
         cv::transpose(r,r);
-        exp2RotMat<double>(r, rotation);
+        angleAxis2RotMat<double>(r, rotation);
       }
       else
         throw runtime_error("read3DTransf() : invalid file format");
@@ -64,7 +64,7 @@ void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &
       else if( r.rows == 1 && r.cols == 3 )
         cv::transpose(r,rotation);
       else if( r.rows == 3 && r.cols == 3 )
-        rotMat2Exp<double>(r, rotation );
+        rotMat2AngleAxis<double>(r, rotation );
       else
         throw runtime_error("read3DTransf() : invalid file format");
 
@@ -86,7 +86,7 @@ void cv_ext::read3DTransf( string filename, Mat &rotation,
 
   YAML::Node in_node = YAML::LoadFile(filename);
 
-  read3DTransf(in_node, rotation, translation);
+  read3DTransf( in_node, rotation, translation, rf );
 }
 
 void cv_ext::write3DTransf( string filename, const Mat &rotation,

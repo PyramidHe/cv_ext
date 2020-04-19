@@ -28,11 +28,32 @@
 
 #pragma once
 
+#include "cv_ext/macros.h"
+
 #include <opencv2/opencv.hpp>
 #include <Eigen/Dense>
 
+#include <random>
+
 namespace cv_ext
 {
+
+static std::random_device rand_dev;
+static std::mt19937 engine ( rand_dev() );
+
+/**
+ * @brief Draw a value from a Gaussian probability density
+ *
+ * @param[in] mean Density mean
+ * @param[in] stddev Density standard deviation
+ *
+ * @return The sampled value
+ * */
+static inline double sampleGaussian( double mean, double stddev )
+{
+  std::normal_distribution<double> norm_distrib(mean, stddev);
+  return norm_distrib(engine);
+}
 
 /**
  * @brief Simple but efficient function to round a positive real value to nearest integer value
@@ -192,13 +213,33 @@ template<typename _TPoint3D> static inline
  * 
  * @return The computed distance
  */
-template<typename _T>
+template<typename _T> inline
   _T rotationDist( const Eigen::Matrix<_T, 3, 3> &r_mat0, const Eigen::Matrix<_T, 3, 3> &r_mat1 )
 {
   _T trace = (r_mat0*r_mat1.transpose()).trace();
   if( trace > 3.0 )
     trace = 3.0;
   return acos( 0.5*( trace - 1.0 ) );
+}
+
+/**
+ * @brief This function computes the distance in radians between two rotations represented by 3x3 rotation matrices
+ * *
+ * @param[in] r_mat0 Orthogonal 3x3 openCV matrix representing the first rotation
+ * @param[in] r_mat1 Orthogonal 3x3 openCV matrix representing the second rotation
+ *
+ * @return The computed distance
+ */
+static inline double rotationDist( const cv::Mat r_mat0, const cv::Mat r_mat1 )
+{
+  cv_ext_assert( r_mat0.rows == 3 && r_mat0.cols == 3);
+  cv_ext_assert( r_mat1.rows == 3 && r_mat1.cols == 3);
+
+  double tr = cv::trace(r_mat0*r_mat1.t())[0];
+  if( tr > 3.0 )
+    tr = 3.0;
+
+  return acos( 0.5*( tr - 1.0 ) );
 }
 
 }

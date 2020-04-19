@@ -8,9 +8,6 @@
 #include "tests_utils.h"
 
 #include <opencv2/core/hal/hal.hpp>
-#include <vector>
-#include <cstdlib>
-#include <ctime>
 
 using namespace cv_ext;
 
