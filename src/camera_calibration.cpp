@@ -4,9 +4,12 @@
 #include "cv_ext/conversions.h"
 #include "cv_ext/calibration_cost_functions.h"
 
+#include <ceres/rotation.h>
+
 #include <iostream>
 #include <iomanip>
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
@@ -469,7 +472,7 @@ double CameraCalibration::calibrate()
     {
       projectPoints ( Mat ( object_points[0] ), r_vecs[i_calib], t_vecs[i_calib], camera_matrix_,
                       dist_coeffs_, rep_image_points );
-      err = norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), NORM_L2 );
+      err = cv::norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), cv::NORM_L2 );
 
       per_view_errors_[i] = std::sqrt ( err*err/obj_pts_size );
 
@@ -608,7 +611,7 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
@@ -923,7 +926,7 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, std::
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
   Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   
   
   for( int k = 0; k < 2; k++ )
@@ -1149,24 +1152,24 @@ void MultiStereoCameraCalibration::setImageTupleActive(int i, bool active)
 
 double MultiStereoCameraCalibration::calibrate()
 {
-  std::vector< std::vector< cv::Mat > > rel_ptn_r_vecs_(num_active_tuples_, std::vector< cv::Mat >(num_cameras_)),
-                                        rel_ptn_t_vecs_(num_active_tuples_, std::vector< cv::Mat >(num_cameras_));
+  std::vector< std::vector< cv::Mat > > rel_ptn_r_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_)),
+                                        rel_ptn_t_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_));
 
   std::vector<cv::Point3f> corners = getBoardCornerPositions(board_size_, square_size_);
 
-  for( int i = 0, j = 0; i < num_tuples_; i++ )
+  for(int i = 0, t = 0; i < num_tuples_; i++ )
   {
     if( tuples_masks_[i] )
     {
-      for( int k = 0; k < num_cameras_; k++ )
+      for(int c = 0; c < num_cameras_; c++ )
       {
-        if( images_points_[k][i].size() )
+        if( images_points_[c][i].size() )
         {
-          cv::solvePnP( corners, images_points_[k][i], cam_models_[k].cameraMatrix(), cam_models_[k].distorsionCoeff(),
-                        rel_ptn_r_vecs_[j][k], rel_ptn_t_vecs_[j][k] );
+          cv::solvePnP(corners, images_points_[c][i], cam_models_[c].cameraMatrix(), cam_models_[c].distorsionCoeff(),
+                       rel_ptn_r_vecs[t][c], rel_ptn_t_vecs[t][c] );
         }
       }
-      j++;
+      t++;
     }
   }
 
@@ -1182,23 +1185,23 @@ double MultiStereoCameraCalibration::calibrate()
 
   // Vector used to extract the medians
   std::vector< std::vector< double > > rt_vals;
-  cv::Mat_<double> r_mat_i(3,3), r_mat_j(3,3), r_mat_ij(3,3), r_vec_ij(3,1), t_vec_ij(3,1);
   for( int i = 0; i < num_cameras_; i++ )
   {
     for( int j = i + 1; j < num_cameras_; j++ )
     {
+      cv::Mat_<double> r_mat_i(3,3), r_mat_j(3,3), r_mat_ij(3,3), r_vec_ij(3,1), t_vec_ij(3,1);
       rt_vals.clear();
       rt_vals.resize(6);
       for( int t = 0; t < num_active_tuples_; t++ )
       {
         // g_{i,j} : [ R_i * R'_j, -R_i * R'_j * t_j + t_i ]
-        if( !rel_ptn_r_vecs_[t][i].empty() && !rel_ptn_r_vecs_[t][j].empty() )
+        if( !rel_ptn_r_vecs[t][i].empty() && !rel_ptn_r_vecs[t][j].empty() )
         {
-          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs_[t][i], r_mat_i ) ;
-          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs_[t][j], r_mat_j );
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs[t][i], r_mat_i ) ;
+          cv_ext::angleAxis2RotMat<double>( rel_ptn_r_vecs[t][j], r_mat_j );
 
           r_mat_ij = r_mat_i*r_mat_j.t();
-          t_vec_ij = -r_mat_ij*rel_ptn_t_vecs_[t][j] + rel_ptn_t_vecs_[t][i];
+          t_vec_ij = -r_mat_ij*rel_ptn_t_vecs[t][j] + rel_ptn_t_vecs[t][i];
 
           cv_ext::rotMat2AngleAxis<double>( r_mat_ij, r_vec_ij );
 
@@ -1254,16 +1257,122 @@ double MultiStereoCameraCalibration::calibrate()
 //    std::cout<<std::endl;
   }
 
+  std::vector<double> params(6*(num_cameras_+ num_active_tuples_ - 1));
+  double *cam_params = params.data(), *ptn_params = params.data() + 6*(num_cameras_ - 1);
 
-  std::vector< cv::Mat > ptn_r_mats_(num_active_tuples_), ptn_t_vecs_(num_active_tuples_);
+  // Copy the num_cameras_ - 1 camera transformations in the parameters vector
+  for(int c = 0; c < num_cameras_ - 1; c++ )
+  {
+    cv::Mat_<double> r_vec(3, 1);
+    cv_ext::rotMat2AngleAxis<double>(r_mats_[c+1], r_vec);
+    double *cam_param = cam_params + 6*c;
+    for( int j = 0; j < 3; j++ )
+    {
+      cam_param[j] = r_vec(j);
+      cam_param[j+3] = t_vecs_[c+1].at<double>(j);
+    }
+  }
 
-  std::vector< std::vector< std::vector<cv::Point2f> > > images_points_;
-  std::vector<bool> tuples_masks_;
-  std::vector<double> per_view_errors_;
+  // Extract and copy the num_active_tuples_ pattern transformations in the parameters vector
+  for(int t = 0; t < num_active_tuples_; t++ )
+  {
+    rt_vals.clear();
+    rt_vals.resize(6);
+    cv::Mat_<double> r_mat_ptn(3,3), r_vec_ptn(3,1), t_vec_ptn(3,1);
+    for(int c = 0; c < num_cameras_; c++ )
+    {
+      if( !rel_ptn_r_vecs[t][c].empty() )
+      {
+        cv_ext::angleAxis2RotMat<double>(rel_ptn_r_vecs[t][c], r_mat_ptn );
 
+        r_mat_ptn = r_mats_[c].t()*r_mat_ptn;
+        t_vec_ptn = r_mats_[c].t()*(rel_ptn_t_vecs[t][c] - t_vecs_[c]);
 
+        cv_ext::rotMat2AngleAxis<double>( r_mat_ptn, r_vec_ptn );
 
+        for( int h = 0; h < 3; h++ )
+        {
+          rt_vals[h].push_back(r_vec_ptn(h));
+          rt_vals[3+h].push_back(t_vec_ptn(h));
+        }
+      }
+    }
 
+    double *ptn_param = ptn_params + 6*t;
+
+    for( int h = 0; h < 6; h++ )
+      ptn_param[h] = getMedian( rt_vals[h] );
+  }
+
+  ceres::Solver::Options options;
+  options.linear_solver_type = ceres::DENSE_SCHUR;
+  options.minimizer_progress_to_stdout = false;
+  options.num_threads = 4;
+  options.max_num_iterations = max_iter_;
+  options.gradient_tolerance = std::numeric_limits<double>::epsilon();
+  options.function_tolerance = std::numeric_limits<double>::epsilon();
+
+  ceres::Problem problem;
+
+  std::vector< Eigen::Vector3d > pattern_pts;
+  pattern_pts.reserve(corners.size());
+  for( auto &cp : corners )
+    pattern_pts.emplace_back( cp.x, cp.y, cp.z );
+
+  double observed_pt_data[2];
+  Eigen::Map<Eigen::Vector2d> observed_pt(observed_pt_data);
+
+  for( int i = 0, t = 0; i < num_active_tuples_; i++ )
+  {
+    if( tuples_masks_[i] )
+    {
+      for(int c = 0; c < num_cameras_; c++ )
+      {
+        if( images_points_[c][i].size() )
+        {
+          for( int k = 0; k < static_cast<int>(pattern_pts.size()); k++ )
+          {
+            observed_pt_data[0] = images_points_[c][i][k].x;
+            observed_pt_data[1] = images_points_[c][i][k].y;
+
+            ceres::HuberLoss* loss_function( new ceres::HuberLoss( huber_loss_alpha_ ) );
+            if( c )
+            {
+              ceres::CostFunction *cost_function =
+                  CalibReprojectionError::Create( cam_models_[c], pattern_pts[k], observed_pt);
+              problem.AddResidualBlock(cost_function, loss_function, cam_params + 6*(c - 1), ptn_params + 6*t );
+            }
+            else
+            {
+              ceres::CostFunction *cost_function =
+                  CalibReferenceCalibReprojectionError::Create( cam_models_[c], pattern_pts[k], observed_pt);
+              problem.AddResidualBlock(cost_function, loss_function, ptn_params + 6*t );
+            }
+          }
+        }
+      }
+      t++;
+    }
+  }
+
+  ceres::Solver::Summary summary;
+  Solve(options, &problem, &summary);
+//  std::cout << summary.FullReport() << "\n";
+
+  // Copy the optimized camera transformations
+  for(int c = 0; c < num_cameras_ - 1; c++ )
+  {
+    double *cam_param = cam_params + 6*c;
+    ceres::AngleAxisToRotationMatrix( cam_param, ceres::RowMajorAdapter3x3((double *)r_mats_[c + 1].data) );
+
+    for( int j = 0; j < 3; j++ )
+      t_vecs_[c + 1].at<double>(j) = cam_param[3 + j];
+  }
+
+  std::cout<<"WARNING: Global and per view calibration error still NOT implemented!"<<std::endl;
+  // TODO ....
+  per_view_errors_.clear();
+  per_view_errors_.resize(num_active_tuples_,0);
 
   return 0;
 }

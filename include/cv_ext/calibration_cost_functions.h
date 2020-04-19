@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cv_ext/pinhole_camera_model.h"
 #include "Eigen/Core"
 #include "ceres/ceres.h"
 #include "ceres/rotation.h"
@@ -8,9 +9,11 @@ namespace cv_ext
 
 struct CalibReprojectionError
 {
-  CalibReprojectionError( Eigen::Vector3d &pattern_pt, Eigen::Vector2d &observed_pt ) :
-    pattern_pt(pattern_pt),
-    observed_pt( observed_pt) {}
+  CalibReprojectionError( const PinholeCameraModel &cam_model, const Eigen::Vector3d &pattern_pt,
+                          const Eigen::Vector2d &observed_pt ) :
+      cam_model(cam_model),
+      pattern_pt(pattern_pt),
+      observed_pt( observed_pt) {}
 
   template <typename T>
   bool operator()(const T* const camera,
@@ -36,33 +39,37 @@ struct CalibReprojectionError
     cam_pt[1] += camera[4];
     cam_pt[2] += camera[5];
 
-    // Canonical projection.
-    T predicted_x = cam_pt[0] / cam_pt[2];
-    T predicted_y = cam_pt[1] / cam_pt[2];
+    // Projection.
+    T proj_pt[2];
+    cam_model.project(cam_pt, proj_pt);
 
     // The error is the difference between the predicted and observed position.
-    residuals[0] = predicted_x - T(observed_pt(0));
-    residuals[1] = predicted_y - T(observed_pt(1));
+    residuals[0] = proj_pt[0] - T(observed_pt(0));
+    residuals[1] = proj_pt[1] - T(observed_pt(1));
 
     return true;
   }
 
   // Factory to hide the construction of the CostFunction object from
   // the client code.
-  static ceres::CostFunction* Create( Eigen::Vector3d &pattern_pt,
-                                      Eigen::Vector2d &observed_pt )
+  static ceres::CostFunction* Create( const PinholeCameraModel &cam_model,
+                                      const Eigen::Vector3d &pattern_pt,
+                                      const Eigen::Vector2d &observed_pt )
   {
     return (new ceres::AutoDiffCostFunction<CalibReprojectionError, 2, 6, 6>(
-        new CalibReprojectionError( pattern_pt, observed_pt )));
+        new CalibReprojectionError( cam_model, pattern_pt, observed_pt )));
   }
 
+  const PinholeCameraModel &cam_model;
   Eigen::Vector3d pattern_pt;
   Eigen::Vector2d observed_pt;
 };
 
 struct CalibReferenceCalibReprojectionError
 {
-  CalibReferenceCalibReprojectionError( Eigen::Vector3d &pattern_pt, Eigen::Vector2d &observed_pt ) :
+  CalibReferenceCalibReprojectionError( const PinholeCameraModel &cam_model, const Eigen::Vector3d &pattern_pt,
+                                        const Eigen::Vector2d &observed_pt ) :
+      cam_model(cam_model),
       pattern_pt(pattern_pt),
       observed_pt( observed_pt) {}
 
@@ -81,26 +88,28 @@ struct CalibReferenceCalibReprojectionError
     ref_cam_pt[1] += pattern[4];
     ref_cam_pt[2] += pattern[5];
 
-    // Canonical projection.
-    T predicted_x = ref_cam_pt[0] / ref_cam_pt[2];
-    T predicted_y = ref_cam_pt[1] / ref_cam_pt[2];
+    // Projection.
+    T proj_pt[2];
+    cam_model.project(ref_cam_pt, proj_pt);
 
     // The error is the difference between the predicted and observed position.
-    residuals[0] = predicted_x - T(observed_pt(0));
-    residuals[1] = predicted_y - T(observed_pt(1));
+    residuals[0] = proj_pt[0] - T(observed_pt(0));
+    residuals[1] = proj_pt[1] - T(observed_pt(1));
 
     return true;
   }
 
   // Factory to hide the construction of the CostFunction object from
   // the client code.
-  static ceres::CostFunction* Create( Eigen::Vector3d &pattern_pt,
-                                      Eigen::Vector2d &observed_pt )
+  static ceres::CostFunction* Create( const PinholeCameraModel &cam_model,
+                                      const Eigen::Vector3d &pattern_pt,
+                                      const Eigen::Vector2d &observed_pt )
   {
     return (new ceres::AutoDiffCostFunction<CalibReferenceCalibReprojectionError, 2, 6>(
-        new CalibReferenceCalibReprojectionError( pattern_pt, observed_pt )));
+        new CalibReferenceCalibReprojectionError( cam_model, pattern_pt, observed_pt )));
   }
 
+  const PinholeCameraModel &cam_model;
   Eigen::Vector3d pattern_pt;
   Eigen::Vector2d observed_pt;
 };

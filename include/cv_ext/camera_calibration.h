@@ -37,6 +37,12 @@
 #include "cv_ext/pinhole_camera_model.h"
 #include "cv_ext/stereo_camera.h"
 
+/* TODO
+ *
+ * - MultiStereoCameraCalibration : fill per view and calibration errors
+ * - MultiStereoCameraCalibration : API documentation
+ */
+
 namespace cv_ext
 {
 
@@ -654,6 +660,12 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    */
   void setCamModels( const std::vector< PinholeCameraModel > &cam_models );
 
+  /** @brief Set the alpha parameter used in the Huber loss function during the final calibration refinement */
+  void setHuberLossAlpha( double alpha ){ huber_loss_alpha_ = alpha; }
+
+  /** @brief Provide the alpha parameter used in the Huber loss function during the final calibration refinement */
+  double huberLossAlpha(){ return huber_loss_alpha_; }
+
   /** @brief Provide the resulting extrinsic parameters
    *
    * @param[out] r_mats Vector of the rotation matrices between the first and the other cameras
@@ -765,6 +777,7 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
   std::vector< cv_ext::PinholeCameraModel > cam_models_;
 
   std::vector< cv::Mat > r_mats_, t_vecs_;
+  double huber_loss_alpha_ = 1.0;
 
   std::vector< std::vector< std::vector<cv::Point2f> > > images_points_;
   std::vector<bool> tuples_masks_;
