@@ -65,9 +65,7 @@ static bool findCheckerboardCornersPyr ( Mat img, Size board_size, vector<Point2
   ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> img_pyr( img, pyr_num_levels, -1, false );
 
   if ( findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
-                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE ) ||
-       findChessboardCorners ( img_pyr[pyr_num_levels - 1], board_size, img_pts,
-                               CALIB_CB_ADAPTIVE_THRESH) )
+                               CALIB_CB_ADAPTIVE_THRESH | CALIB_CB_FAST_CHECK | CALIB_CB_NORMALIZE_IMAGE  ) )
   {
     if( static_cast<int>( img_pts.size() ) == board_size.width*board_size.height )
     {
@@ -614,9 +612,9 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
 
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
-  Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
+  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
   cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
-  sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
+  cv::sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
 }
 
 void CameraCalibration::clear() 
@@ -929,7 +927,7 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, std::
   
   kernel_stdev *= scale;
   int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
-  Mat kernel1D = getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
+  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
   cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
   
   
@@ -960,7 +958,7 @@ void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, std::
         }
       }
     }
-    sepFilter2D ( accumulator, corner_dists[k], -1, kernel1D, kernel1D );
+    cv::sepFilter2D ( accumulator, corner_dists[k], -1, kernel1D, kernel1D );
   }
 }
 
