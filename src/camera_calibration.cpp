@@ -3,6 +3,7 @@
 #include "cv_ext/image_pyramid.h"
 #include "cv_ext/conversions.h"
 #include "cv_ext/debug_tools.h"
+#include "cv_ext/pinhole_scene_projector.h"
 #include "cv_ext/calibration_cost_functions.h"
 
 #include <ceres/rotation.h>
@@ -210,6 +211,25 @@ static std::vector< std::vector <int > > bellmanFordShortestPath(const cv::Mat_<
     }
   }
   return paths;
+}
+
+
+static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d& ess_mat,
+                                                     const cv::Point2f& np0,
+                                                     const cv::Point2f& np1 )
+{
+  Eigen::Vector3d x0(np0.x, np0.y, 1.0), x1(np1.x, np1.y, 1.0);
+  Eigen::Vector3d l1 = ess_mat*x0;
+  double essential_dist = x1.transpose()*l1;
+  essential_dist *= essential_dist;
+  // To have the (squared) euclidean distance, the epipolar line l1 should be in the form l1 = (a,b,-d)',
+  // where a,b the unit 2D normal vector and d the line distance. Hence, we have to normalize l1 = ess_mat*x0
+  double denom = l1(0)*l1(0) + l1(1)*l1(1);
+  // If denom ~ 0, x0 is an epipole
+  if( denom > std::numeric_limits< double >::epsilon() )
+    return essential_dist/denom;
+  else
+    return 0.0;
 }
 
 CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &cache_folder ) :
@@ -474,11 +494,11 @@ double CameraCalibration::calibrate()
     {
       projectPoints ( Mat ( object_points[0] ), r_vecs[i_calib], t_vecs[i_calib], camera_matrix_,
                       dist_coeffs_, rep_image_points );
-      err = cv::norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), cv::NORM_L2 );
+      err = cv::norm ( Mat ( images_points_[i] ), Mat ( rep_image_points ), cv::NORM_L2SQR );
 
-      per_view_errors_[i] = std::sqrt ( err*err/obj_pts_size );
+      per_view_errors_[i] = std::sqrt ( err/obj_pts_size );
 
-      total_err += err*err;
+      total_err += err;
       num_points += obj_pts_size;
       i_calib++;
     }
@@ -833,46 +853,48 @@ double StereoCameraCalibration::calibrate()
   stereo_rect_.setCameraParameters(cam_models, r_mat_, t_vec_ );
   stereo_rect_.update();
 
-  /* Code taken from the OpenCV examples
-   * Because the output fundamental matrix implicitly includes all the output information,
-   * we can check the quality of calibration using the epipolar geometry constraint: m2^t*F*m1=0 */
+  /* Compute the RMS error using the distances between extracted points and epipolar line,
+   * using the epipolar geometry constraint: m2^t*F*m1=0 */
+
+  Eigen::Matrix3d eig_fund_mat, eig_fund_mat_t;
+  for(int r = 0; r < 3; r++)
+    for(int c = 0; c < 3; c++)
+      eig_fund_mat(r, c) = fund_mat.at<double>(r, c);
+
+  eig_fund_mat_t = eig_fund_mat.transpose();
+
   int num_points = 0;
   double err, total_err = 0;
-  
-  vector<Vec3f> lines[2];
   for ( int i = 0; i < num_pairs_; i++ )
   {
-    if ( pairs_masks_[i] )
+    if (pairs_masks_[i])
     {
-      
-      int npt = ( int ) images_points_[0][i].size();
+      int npt = (int) images_points_[0][i].size();
       std::vector<cv::Point2f> img_pts[2];
-      for ( int k = 0; k < 2; k++ )
-      {
-        cv::undistortPoints ( images_points_[k][i], img_pts[k], camera_matrices_[k], dist_coeffs_[k],
-                              Mat(), camera_matrices_[k] );
-        cv::computeCorrespondEpilines ( Mat ( img_pts[k] ), k+1, fund_mat, lines[k] );
-      }
-      
+      for (int k = 0; k < 2; k++)
+        cv::undistortPoints( images_points_[k][i], img_pts[k], camera_matrices_[k], dist_coeffs_[k],
+                             Mat(), camera_matrices_[k]);
+
       err = 0;
+      // Errors in camera 1
       for ( int j = 0; j < npt; j++ )
-      {
-        err += fabs ( img_pts[0][j].x*lines[1][j][0] +
-                      img_pts[0][j].y*lines[1][j][1] + lines[1][j][2] ) +
-               fabs ( img_pts[1][j].x*lines[0][j][0] +
-                      img_pts[1][j].y*lines[0][j][1] + lines[0][j][2] );
-      }
+        err += computeEpipolarSquareDistance (eig_fund_mat, img_pts[0][j], img_pts[1][j] );
+
+      // Errors in camera 0
+      for ( int j = 0; j < npt; j++ )
+        err += computeEpipolarSquareDistance (eig_fund_mat_t, img_pts[1][j], img_pts[0][j] );
+
       total_err += err;
-      num_points += npt;
-      per_view_errors_[i] = err/npt;
+      num_points += 2*npt;
+      per_view_errors_[i] = std::sqrt ( err/(2*npt) );
     }
     else
     {
       per_view_errors_[i] = std::numeric_limits<double>::infinity();
     }
   }
-  
-  return total_err/num_points;
+
+  return std::sqrt ( total_err/num_points );
 }
 
 std::vector< std::vector< cv::Point2f > > StereoCameraCalibration::getCornersPair( int i )
@@ -1374,6 +1396,34 @@ double MultiStereoCameraCalibration::calibrate()
 
   std::cout<<"WARNING: Global and per view calibration error still NOT implemented!"<<std::endl;
   // TODO ....
+  //  if( matE || matF )
+//  {
+//    double* t = T_LR.data.db;
+//    double tx[] =
+//        {
+//            0, -t[2], t[1],
+//            t[2], 0, -t[0],
+//            -t[1], t[0], 0
+//        };
+//    CvMat Tx = cvMat(3, 3, CV_64F, tx);
+//    double e[9], f[9];
+//    CvMat E = cvMat(3, 3, CV_64F, e);
+//    CvMat F = cvMat(3, 3, CV_64F, f);
+//    cvMatMul( &Tx, &R_LR, &E );
+//    if( matE )
+//      cvConvert( &E, matE );
+//    if( matF )
+//    {
+//      double ik[9];
+//      CvMat iK = cvMat(3, 3, CV_64F, ik);
+//      cvInvert(&K[1], &iK);
+//      cvGEMM( &iK, &E, 1, 0, 0, &E, CV_GEMM_A_T );
+//      cvInvert(&K[0], &iK);
+//      cvMatMul(&E, &iK, &F);
+//      cvConvertScale( &F, matF, fabs(f[8]) > 0 ? 1./f[8] : 1 );
+//    }
+//  }
+
   per_view_errors_.clear();
   per_view_errors_.resize(num_active_tuples_,0);
 
