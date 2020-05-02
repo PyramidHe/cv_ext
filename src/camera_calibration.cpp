@@ -846,20 +846,21 @@ double StereoCameraCalibration::calibrate()
     {
       
       int npt = ( int ) images_points_[0][i].size();
-      Mat img_pts[2];
+      std::vector<cv::Point2f> img_pts[2];
       for ( int k = 0; k < 2; k++ )
       {
-        cv::undistortPoints ( Mat ( images_points_[k][i] ), img_pts[k], camera_matrices_[k], dist_coeffs_[k], Mat(), camera_matrices_[k] );
-        cv::computeCorrespondEpilines ( img_pts[k], k+1, fund_mat, lines[k] );
+        cv::undistortPoints ( images_points_[k][i], img_pts[k], camera_matrices_[k], dist_coeffs_[k],
+                              Mat(), camera_matrices_[k] );
+        cv::computeCorrespondEpilines ( Mat ( img_pts[k] ), k+1, fund_mat, lines[k] );
       }
       
       err = 0;
       for ( int j = 0; j < npt; j++ )
       {
-        err += fabs ( images_points_[0][i][j].x*lines[1][j][0] + 
-                      images_points_[0][i][j].y*lines[1][j][1] + lines[1][j][2] ) +
-               fabs ( images_points_[1][i][j].x*lines[0][j][0] +
-                      images_points_[1][i][j].y*lines[0][j][1] + lines[0][j][2] );
+        err += fabs ( img_pts[0][j].x*lines[1][j][0] +
+                      img_pts[0][j].y*lines[1][j][1] + lines[1][j][2] ) +
+               fabs ( img_pts[1][j].x*lines[0][j][0] +
+                      img_pts[1][j].y*lines[0][j][1] + lines[0][j][2] );
       }
       total_err += err;
       num_points += npt;

@@ -39,8 +39,10 @@
 
 /* TODO
  *
- * - MultiStereoCameraCalibration : fill per view and calibration errors
+ * - StereoCameraCalibration and MultiStereoCameraCalibration : fill per view and calibration errors ->
+ *   new type of error?
  * - MultiStereoCameraCalibration : API documentation
+ *  -MultiStereoCameraCalibration : check connections between cameras. Connected graph?
  */
 
 namespace cv_ext
