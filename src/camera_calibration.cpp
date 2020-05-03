@@ -214,9 +214,9 @@ static std::vector< std::vector <int > > bellmanFordShortestPath(const cv::Mat_<
 }
 
 
-static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d& ess_mat,
-                                                     const cv::Point2f& np0,
-                                                     const cv::Point2f& np1 )
+static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d &ess_mat,
+                                                     const cv::Point2f &np0,
+                                                     const cv::Point2f &np1 )
 {
   Eigen::Vector3d x0(np0.x, np0.y, 1.0), x1(np1.x, np1.y, 1.0);
   Eigen::Vector3d l1 = ess_mat*x0;
@@ -863,8 +863,8 @@ double StereoCameraCalibration::calibrate()
 
   eig_fund_mat_t = eig_fund_mat.transpose();
 
-  int num_points = 0;
-  double err, total_err = 0;
+  int total_num_points = 0;
+  double total_err = 0;
   for ( int i = 0; i < num_pairs_; i++ )
   {
     if (pairs_masks_[i])
@@ -875,7 +875,7 @@ double StereoCameraCalibration::calibrate()
         cv::undistortPoints( images_points_[k][i], img_pts[k], camera_matrices_[k], dist_coeffs_[k],
                              Mat(), camera_matrices_[k]);
 
-      err = 0;
+      double err = 0;
       // Errors in camera 1
       for ( int j = 0; j < npt; j++ )
         err += computeEpipolarSquareDistance (eig_fund_mat, img_pts[0][j], img_pts[1][j] );
@@ -885,7 +885,7 @@ double StereoCameraCalibration::calibrate()
         err += computeEpipolarSquareDistance (eig_fund_mat_t, img_pts[1][j], img_pts[0][j] );
 
       total_err += err;
-      num_points += 2*npt;
+      total_num_points += 2*npt;
       per_view_errors_[i] = std::sqrt ( err/(2*npt) );
     }
     else
@@ -894,7 +894,7 @@ double StereoCameraCalibration::calibrate()
     }
   }
 
-  return std::sqrt ( total_err/num_points );
+  return std::sqrt ( total_err/total_num_points );
 }
 
 std::vector< std::vector< cv::Point2f > > StereoCameraCalibration::getCornersPair( int i )
@@ -1177,6 +1177,9 @@ void MultiStereoCameraCalibration::setImageTupleActive(int i, bool active)
 
 double MultiStereoCameraCalibration::calibrate()
 {
+  if ( !num_active_tuples_ )
+    return std::numeric_limits<double>::infinity();
+
   std::vector< std::vector< cv::Mat > > rel_ptn_r_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_)),
                                         rel_ptn_t_vecs(num_active_tuples_, std::vector< cv::Mat >(num_cameras_));
 
@@ -1262,12 +1265,13 @@ double MultiStereoCameraCalibration::calibrate()
 
   auto paths = bellmanFordShortestPath(adj_mat, 0);
 
-// Use the shortest paths to compose the camera transformations
+
+  // Use the shortest paths to compose the camera transformations
   for( int i = 0; i < num_cameras_; i++ )
   {
     r_mats_[i] = cv::Mat_<double>::eye(cv::Size(3,3));
     t_vecs_[i] = (cv::Mat_<double>(3, 1) << 0, 0, 0);
-//    std::cout<<"Camera "<<i<<" : ";
+
     if( static_cast<int>(paths[i].size()) >= 2 )
     {
       for( int j = paths[i].size() - 1; j > 0; j-- )
@@ -1276,10 +1280,8 @@ double MultiStereoCameraCalibration::calibrate()
         cv_ext::angleAxis2RotMat<double>( rel_cam_r_vecs[paths[i][j-1]][paths[i][j]], rel_r_mat );
         r_mats_[i] = rel_r_mat*r_mats_[i];
         t_vecs_[i] = rel_r_mat*t_vecs_[i] + rel_cam_t_vecs[paths[i][j-1]][paths[i][j]];
-//        std::cout<<paths[i][j-1]<<"<-"<<paths[i][j]<<" ";
       }
     }
-//    std::cout<<std::endl;
   }
 
   std::vector<double> params(6*(num_cameras_+ num_active_tuples_ - 1));
@@ -1347,7 +1349,7 @@ double MultiStereoCameraCalibration::calibrate()
   double observed_pt_data[2];
   Eigen::Map<Eigen::Vector2d> observed_pt(observed_pt_data);
 
-  for( int i = 0, t = 0; i < num_active_tuples_; i++ )
+  for( int i = 0, t = 0; i < num_tuples_; i++ )
   {
     if( tuples_masks_[i] )
     {
@@ -1394,40 +1396,84 @@ double MultiStereoCameraCalibration::calibrate()
       t_vecs_[c + 1].at<double>(j) = cam_param[3 + j];
   }
 
-  std::cout<<"WARNING: Global and per view calibration error still NOT implemented!"<<std::endl;
-  // TODO ....
-  //  if( matE || matF )
-//  {
-//    double* t = T_LR.data.db;
-//    double tx[] =
-//        {
-//            0, -t[2], t[1],
-//            t[2], 0, -t[0],
-//            -t[1], t[0], 0
-//        };
-//    CvMat Tx = cvMat(3, 3, CV_64F, tx);
-//    double e[9], f[9];
-//    CvMat E = cvMat(3, 3, CV_64F, e);
-//    CvMat F = cvMat(3, 3, CV_64F, f);
-//    cvMatMul( &Tx, &R_LR, &E );
-//    if( matE )
-//      cvConvert( &E, matE );
-//    if( matF )
-//    {
-//      double ik[9];
-//      CvMat iK = cvMat(3, 3, CV_64F, ik);
-//      cvInvert(&K[1], &iK);
-//      cvGEMM( &iK, &E, 1, 0, 0, &E, CV_GEMM_A_T );
-//      cvInvert(&K[0], &iK);
-//      cvMatMul(&E, &iK, &F);
-//      cvConvertScale( &F, matF, fabs(f[8]) > 0 ? 1./f[8] : 1 );
-//    }
-//  }
+  std::vector< std::vector< Eigen::Matrix3d > > fund_mats(num_cameras_, std::vector< Eigen::Matrix3d >(num_cameras_));
 
-  per_view_errors_.clear();
-  per_view_errors_.resize(num_active_tuples_,0);
+  // Compute the relative fundamental matrices from the optimized transformation
+  for( int i = 0; i < num_cameras_; i++ )
+  {
+    for (int j = i + 1; j < num_cameras_; j++)
+    {
+      cv::Mat_<double> r_mat_ij(3, 3), t_vec_ij(3, 1), ess_mat(3, 3), fund_mat(3, 3);
 
-  return 0;
+      r_mat_ij = r_mats_[i]*r_mats_[j].t();
+      t_vec_ij = -r_mat_ij*t_vecs_[j] + t_vecs_[i];
+
+      double *t = reinterpret_cast<double *>(t_vec_ij.data);
+      cv::Mat_<double> skew_t = (cv::Mat_<double>(3, 3) <<  0,     -t[2], t[1],
+                                                            t[2],  0,     -t[0],
+                                                            -t[1], t[0],  0  );
+
+      ess_mat = skew_t*r_mat_ij;
+      fund_mat = (cam_models_[i].cameraMatrix().inv().t()) * ess_mat * (cam_models_[j].cameraMatrix().inv());
+
+      if( fabs( fund_mat(2,2) ) > 0 )
+        fund_mat *= 1./fund_mat(2,2);
+
+      for(int r = 0; r < 3; r++)
+        for(int c = 0; c < 3; c++)
+          fund_mats[i][j](r, c) = fund_mat(r, c);
+
+      fund_mats[j][i] = fund_mats[i][j].transpose();
+    }
+  }
+
+  int total_num_points = 0;
+  double total_err = 0;
+  for( int i = 0; i < num_tuples_; i++ )
+  {
+    if( tuples_masks_[i] )
+    {
+      std::vector<cv::Point2f> img_pts[2];
+      double err = 0;
+      int npt = 0;
+      for(int ci = 0; ci < num_cameras_; ci++ )
+      {
+        if( images_points_[ci][i].size() )
+        {
+          cv::undistortPoints( images_points_[ci][i], img_pts[0], cam_models_[ci].cameraMatrix(),
+                               cam_models_[ci].distorsionCoeff(), Mat(), cam_models_[ci].cameraMatrix());
+
+          for (int cj = ci + 1; cj < num_cameras_; cj++)
+          {
+            if( images_points_[cj][i].size() )
+            {
+              cv::undistortPoints( images_points_[cj][i], img_pts[1], cam_models_[cj].cameraMatrix(),
+                                   cam_models_[cj].distorsionCoeff(), Mat(), cam_models_[cj].cameraMatrix());
+
+              // Errors in camera j
+              for ( int j = 0; j < static_cast<int>(img_pts[0].size()); j++ )
+                err += computeEpipolarSquareDistance (fund_mats[cj][ci], img_pts[0][j], img_pts[1][j] );
+
+              // Errors in camera i
+              for ( int j = 0; j < static_cast<int>(img_pts[0].size()); j++ )
+                err += computeEpipolarSquareDistance (fund_mats[ci][cj], img_pts[1][j], img_pts[0][j] );
+
+              npt += 2*static_cast<int>(img_pts[0].size());
+            }
+          }
+        }
+      }
+      total_err += err;
+      total_num_points += npt;
+      per_view_errors_[i] = std::sqrt ( err/npt );
+    }
+    else
+    {
+      per_view_errors_[i] = std::numeric_limits<double>::infinity();
+    }
+  }
+
+  return std::sqrt ( total_err/total_num_points );
 }
 
 void MultiStereoCameraCalibration::getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs,
@@ -1463,6 +1509,52 @@ void MultiStereoCameraCalibration::getCornersImageTuple( int i, std::vector< cv:
       if(images_points_[k][i].size())
         drawChessboardCorners ( corners_imgs[k], board_size_, Mat ( images_points_[k][i] ), true );
     }
+  }
+}
+
+void MultiStereoCameraCalibration::getCornersDistribution( float kernel_stdev, std::vector<cv::Mat> &corner_dists,
+                                                           float scale_factor)
+{
+  corner_dists.resize(num_cameras_);
+
+  if ( scale_factor < 1 )
+    scale_factor = 1.0f;
+
+  float scale = 1.0f/scale_factor;
+
+  kernel_stdev *= scale;
+  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
+  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+
+  for( int k = 0; k < num_cameras_; k++ )
+  {
+    Mat accumulator = Mat::zeros ( Size ( scale*image_size_.width, scale*image_size_.height ),
+                                   cv::DataType<float>::type );
+
+    if( scale_factor > 1 )
+    {
+      for ( int i = 0; i < int ( images_points_[k].size() ); i++ )
+      {
+        if ( tuples_masks_[i] )
+        {
+          for ( auto &p : images_points_[k][i] )
+            accumulator.at<float> ( scale*p.y, scale*p.x ) += 1.0f;
+        }
+      }
+    }
+    else
+    {
+      for ( int i = 0; i < int ( images_points_[k].size() ); i++ )
+      {
+        if ( tuples_masks_[i] )
+        {
+          for ( auto &p : images_points_[k][i] )
+            accumulator.at<float> ( p.y, p.x ) += 1.0f;
+        }
+      }
+    }
+    cv::sepFilter2D ( accumulator, corner_dists[k], -1, kernel1D, kernel1D );
   }
 }
 
