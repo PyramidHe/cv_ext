@@ -1,5 +1,6 @@
 #include "cv_ext/types.h"
 #include "cv_ext/debug_tools.h"
+#include "cv_ext/macros.h"
 
 #include <stdexcept>
 
@@ -137,6 +138,23 @@ template <typename _TPoint3D>
   return;
 }
 
+cv::Mat cv_ext::createImageGrid(cv::Size grid_size, cv::Size cell_size, int type, std::vector< cv::Mat > &cells )
+{
+  cv_ext_assert( grid_size.width >= 1 && grid_size.height >= 1 &&
+                 cell_size.width >= 1 && cell_size.height >= 1 );
+
+  cv::Size img_grid_size(cell_size.width*grid_size.width, cell_size.height*grid_size.height);
+  int num_cells = grid_size.width*grid_size.height;
+  cv::Mat image_grid(img_grid_size, type);
+  cells.resize(num_cells);
+
+  int i = 0;
+  for (int  cy = 0, start_y = 0; cy < grid_size.height; cy++, start_y += cell_size.height )
+    for (int  cx = 0, start_x = 0; cx < grid_size.width; cx++, start_x += cell_size.width )
+      cells[i++] = image_grid(cv::Rect(start_x, start_y, cell_size.width, cell_size.height));
+
+  return image_grid;
+}
 
 #define CV_EXT_INSTANTIATE_show3DPoints(_T) \
 template void cv_ext::show3DPoints( const std::vector< _T > &points, \

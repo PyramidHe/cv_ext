@@ -28,6 +28,7 @@
 
 #pragma once
 
+#include <vector>
 #include <opencv2/opencv.hpp>
 #include <Eigen/Geometry>
 #include <limits.h>
@@ -123,6 +124,19 @@ template < typename _T > void mapMat2RGB( const cv::Mat &src_mat, cv::Mat &dst_i
 *                  block the application for sleep milliseconds
 */
 void showImage ( const cv::Mat &img, const std::string &win_name = "", bool normalize = true, int sleep = 0 );
+
+/**
+ * @brief Create an image composed by a regular grid of sub-images (cells)
+ *
+ * @param[in] grid_size The grid size
+ * @param[in] cell_size The size of each sub-image (cells) in the grid
+ * @param[in] type Desired output matrix type
+ * @param[out] cells A vector of cv::Mat each one representing a cell of the grid, in row-major order
+ *
+ *
+* @return The cv::Mat representing the image grid
+*/
+cv::Mat createImageGrid(cv::Size grid_size, cv::Size cell_size, int type, std::vector< cv::Mat > &cells );
 
 /**
 * @brief Simple point cloud viewer. 

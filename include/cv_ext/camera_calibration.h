@@ -39,8 +39,7 @@
 
 /* TODO
  *
- * - MultiStereoCameraCalibration : fill per view and calibration errors
- * - MultiStereoCameraCalibration : API documentation
+ *  -MultiStereoCameraCalibration : check connections between cameras. Connected graph?
  */
 
 namespace cv_ext
@@ -541,15 +540,18 @@ public:
   
   /** @brief Perform the calibration.
    * 
-   * @return The average epipolar error, computed only on the image pairs marked as active
-   * 
+   * @return The root mean squared (RMS) distance between the extracted points and estimated epipolar lines.
+   *
    * The calibration is performed using only the image pairs marked as active (see setImagePairActive())
    * If no image pairs have been added (see addImagePair() and addImagePairFiles()), or all images have been marked 
-   * as not active, this method will return an infinite value
+   * as not active, this method will return an infinite value.
+   * The returned RMS error is computed using the epipolar geometry constraint: m2^t*F*m1=0, where the fundamental
+   * matrix F is computed using the estimated relative transformation between cameras.
+   * @note The RMSE is computed conisdering  only on the image pairs marked as active.
    */  
   double calibrate() override;
 
-  /** @brief Provide the average epipolar error for the i-th image pair
+  /** @brief Provide the RMS distance between the extracted points and estimated epipolar lines for the i-th image pair
    * 
    * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
    * 
@@ -566,7 +568,7 @@ public:
    */
   std::vector< std::vector< cv::Point2f > > getCornersPair( int i );
 
-  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
+  /** @brief Provide a pair of possibly scaled images with drawn the detected checkerboard corners
    * 
    * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output image pair with represented the extracted corners
@@ -574,7 +576,7 @@ public:
    */  
   void getCornersImagePair( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
   
-  /** @brief Provide a pair possibly scaled images that depicts a qualitative representation of the 
+  /** @brief Provide a pair of possibly scaled images that depicts a qualitative representation of the
    *  non-normalized density of the checkerboard corners
    * 
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density 
@@ -590,7 +592,7 @@ public:
    */  
   void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, float scale_factor = 1.0f );
   
-  /** @brief Provide a pair possibly scaled rectified images
+  /** @brief Provide a pair of possibly scaled rectified images
    * 
    * @param[in] i Index of the image pair to be rectified, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output rectified image pair
@@ -726,24 +728,27 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
 
   /** @brief Perform the calibration.
    *
-   * @return The average epipolar error, computed only on the image tuples marked as active
+   * @return The root mean squared (RMS) distance between the extracted points and estimated epipolar lines.
    *
    * The calibration is performed using only the image tuples marked as active (TODO see setImagePairActive())
    * If no image tuples have been added (see addImageTuple() and addImageTupleFiles()), or all tuples have been marked
-   * as not active, this method will return an infinite value
+   * as not active, this method will return an infinite value.
+   * The returned RMS error is computed using the epipolar geometry constraint: m2^t*F*m1=0, where the fundamental
+   * matrices F are computed using the estimated relative transformations between cameras.
+   * @note The RMSE is computed conisdering  only on the image tuples marked as active.
    */
   double calibrate() override;
 
-//  /** @brief Provide the average epipolar error for the i-th image pair
-//   *
-//   * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
-//   *
-//   * If the last calibration has not been performed using the required image pair,
-//   * this method will return an infinite value
-//   */
-//  double getEpipolarError( int i ){ return per_view_errors_[i]; };
-//
-  /** @brief Provide a pair possibly scaled images with drawn the detected checkerboard corners
+  /** @brief Provide the RMS distance between the extracted points and estimated epipolar lines for the i-th image tuple
+   *
+   * @param[in] i Index of the image tuple, from 0 to numImageTuples() - 1
+   *
+   * If the last calibration has not been performed using the required image tuple,
+   * this method will return an infinite value
+   */
+  double getEpipolarError( int i ){ return per_view_errors_[i]; };
+
+  /** @brief Provide a tuple possibly scaled images with drawn the detected checkerboard corners
    *
    * @param[in] i Index of the image pair, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output image pair with represented the extracted corners
@@ -751,22 +756,22 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    */
   void getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
 
-//  /** @brief Provide a pair possibly scaled images that depicts a qualitative representation of the
-//   *  non-normalized density of the checkerboard corners
-//   *
-//   * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density
-//   *                         estimation
-//   * @param[out] corner_dists Output corner distribution images (one channel, depth CV_32F)
-//   * @param[in] scale_factor The output image scale factor, it should be >= 1
-//   *
-//   * getCornersDistribution() considers the corners extracted from each added image pair
-//   * (see addImagePair() and addImagePairFiles()) marked as active (see setImagePairActive()).
-//   * The density is obtained by means of kernel density estimation, i.e. a simplified version
-//   * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1)
-//   * with standard deviation kernel_stdev
-//   */
-//  void getCornersDistribution( float kernel_stdev, cv::Mat corner_dists[2], float scale_factor = 1.0f );
-//
+  /** @brief Provide a tuple of possibly scaled images that depicts a qualitative representation of the
+   *  non-normalized density of the checkerboard corners
+   *
+   * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density
+   *                         estimation
+   * @param[out] corner_dists Output corner distribution images (one channel, depth CV_32F)
+   * @param[in] scale_factor The output image scale factor, it should be >= 1
+   *
+   * getCornersDistribution() considers the corners extracted from each added image tuple
+   * (see addImageTuple() and addImageTupleFiles()) marked as active (see setImageTupleActive()).
+   * The density is obtained by means of kernel density estimation, i.e. a simplified version
+   * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1)
+   * with standard deviation kernel_stdev
+   */
+  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, float scale_factor = 1.0f );
+
   /** @brief Clear all the loaded images and the chache **/
   void clear();
 
