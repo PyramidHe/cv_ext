@@ -46,6 +46,7 @@ add_executable(stereo_rectify ${PROJECT_SOURCE_DIR}/examples/stereo_rectify.cpp 
 target_link_libraries( stereo_rectify cv_ext)
 set_target_properties( stereo_rectify PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} )
 
-add_executable(multistereo_cam_calib ${PROJECT_SOURCE_DIR}/examples/multistereo_cam_calib.cpp )
+add_executable(multistereo_cam_calib ${PROJECT_SOURCE_DIR}/examples/multistereo_cam_calib.cpp
+                                     ${PROJECT_SOURCE_DIR}/examples/apps_utils.cpp)
 target_link_libraries( multistereo_cam_calib cv_ext)
 set_target_properties( multistereo_cam_calib PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY} )

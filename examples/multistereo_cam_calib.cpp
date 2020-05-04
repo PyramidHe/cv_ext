@@ -9,89 +9,262 @@
 
 #include "apps_utils.h"
 
+using namespace std;
+using namespace cv;
+namespace po = boost::program_options;
 
-
-int main()
+void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar color = Scalar(0,255,0),
+                     double font_size = 1.5 )
 {
-  const cv::Size img_size(1024, 768);
-  const cv::Size board_size(8,6);
-  const float s_len = 0.04;
-  const int num_cameras = 8;
+  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
+  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
+}
 
+int main(int argc, char **argv)
+{
+  int num_cameras;
+  string app_name( argv[0] ), imgs_folder_basename, camera_model_basename,  output_basename;
+  float scale_factor = 1.0f;
 
-  std::vector<cv_ext::PinholeCameraModel> cam_models(8);
-  cam_models[0].readFromFile("intrinsics_c0.yml");
-  cam_models[1].readFromFile("intrinsics_c1.yml");
-  cam_models[2].readFromFile("intrinsics_c2.yml");
-  cam_models[3].readFromFile("intrinsics_c3.yml");
-  cam_models[4].readFromFile("intrinsics_c4.yml");
-  cam_models[5].readFromFile("intrinsics_c5.yml");
-  cam_models[6].readFromFile("intrinsics_c6.yml");
-  cam_models[7].readFromFile("intrinsics_c7.yml");
+  po::options_description desc ( "OPTIONS" );
+  desc.add_options()
+      ( "help,h", "Print this help messages" )
+      ( "num_cameras,n", po::value<int> ( &num_cameras )->required(),
+        "Num cameras og the stereo rig" )
+      ( "imgs_folders,f", po::value<string > ( &imgs_folder_basename )->required(),
+        "Input images folders path basename. Folder names are composed as: <imgs_folders>X/, X=0,..,num_cameras - 1" )
+      ( "camera_models,c", po::value<string > ( &camera_model_basename ),
+        "Camera models basename. Model filenames are composed as: <camera_models>X.yml, X=0,..,num_cameras - 1" )
+      ( "output_basename,o", po::value<string > ( &output_basename )->required(),
+        "Output extrinsics parameters basic filename" )
+      ( "scale_factor,s", po::value<float> ( &scale_factor),
+        "Optional scale factor used to scale the output images [Default: 1.0]"  );
+
+  po::variables_map vm;
+  try
+  {
+    po::store ( po::parse_command_line ( argc, argv, desc ), vm );
+
+    if ( vm.count ( "help" ) )
+    {
+      cout << "USAGE: "<<app_name<<" OPTIONS"
+           << endl << endl<<desc;
+      return 0;
+    }
+
+    po::notify ( vm );
+  }
+  catch ( boost::program_options::required_option& e )
+  {
+    cerr << "ERROR: " << e.what() << endl << endl;
+    return -1;
+  }
+  catch ( boost::program_options::error& e )
+  {
+    cerr << "ERROR: " << e.what() << endl << endl;
+    return -1;
+  }
+
+  cout << "Calibrating a multistereo rig composed by "<<num_cameras<<" cameras"<< endl;
+
+  vector < string > imgs_folder_name(num_cameras);
+  vector < string > camera_filename(num_cameras);
+
+  for( int k = 0; k < num_cameras; k++ )
+  {
+    stringstream f_sstr, c_sstr;
+    f_sstr<<imgs_folder_basename;
+    f_sstr<<k;
+    imgs_folder_name[k] = f_sstr.str();
+    c_sstr<<camera_model_basename;
+    c_sstr<<k;
+    c_sstr<<".yml";
+    camera_filename[k] = c_sstr.str();
+  }
+
+  for( int k = 0; k < num_cameras; k++ )
+  {
+    cout << "Loading camera "<<k<<" images from folder : "<<imgs_folder_name[k]<< endl;
+  }
+
+  for( int k = 0; k < num_cameras; k++ )
+    cout << "Loading camera "<<k<<" model from file : "<<camera_filename[k]<< endl;
+
+  cout << "Output images scale factor : "<<scale_factor<< endl;
+
+  vector < vector<string> > filelist(num_cameras);
+  for( int k = 0; k < num_cameras; k++ )
+  {
+    if( !readFileNamesFromFolder ( imgs_folder_name[k], filelist[k] ) )
+    {
+      cerr<<"Wrong or empty folders"<<endl;
+      exit(EXIT_FAILURE);
+    }
+
+    if( k && filelist[k].size() != filelist[k-1].size() )
+    {
+      cerr<<"Images folder should contain the same number of images, in the same order"<<endl;
+      exit(EXIT_FAILURE);
+    }
+  }
 
   cv_ext::MultiStereoCameraCalibration calib(num_cameras);
-
   calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(board_size);
-  calib.setSquareSize(s_len);
-  calib.setCamModels(cam_models);
-  calib.setMaxNumIter(100);
+  calib.setBoardSize(Size(8,6));
+  calib.setSquareSize(0.04);
   calib.setPyramidNumLevels(2);
 
+  std::vector < cv_ext::PinholeCameraModel > cam_models(num_cameras);
+  for( int k = 0; k < num_cameras; k++ )
+    cam_models[k].readFromFile(camera_filename[k]);
+  calib.setCamModels(cam_models);
+  
+  cout << "Loading images and extracting corners ..."<<endl;
 
-  for( int i = 0; i < 140; i++ )
+  for( int i = 0; i < static_cast<int>( filelist[0].size() ); i++ )
   {
-    std::vector<std::string> names;
+    vector< string > fn;
+    fn.reserve(num_cameras);
+    for( int k = 0; k < num_cameras; k++ )
+      fn.push_back( filelist[k][i] );
 
-    for (int c = 0; c < 8; c++)
+    cout<<"Adding tuple "<<i<<" of "<<filelist[0].size()<<std::endl;
+    calib.addImageTupleFiles(fn);
+  }
+
+  cout << "...done"<<endl;
+
+  if( !calib.numImageTuples() )
+  {
+    cerr<<"Unable to load images or to extract corners, exiting"<<endl;
+    exit(EXIT_FAILURE);
+  }
+
+  bool update_img = true, time_to_exit = false;
+  int tuple_idx = 0;
+  cv_ext::BasicTimer timer;
+  Point text_org_guide_01 (20, 20), text_org_guide_11(20, 40),
+      text_org_info_01 (20, 60), text_org_info_11 (20, 80);
+
+  string quick_guide_01("N : next pair;   P : prev pair;   [SPACE]: active/deactivate pair;"),
+         quick_guide_11("C : perform calibration;   S : save parameters;   [ESC]: exit.");
+
+  double epi_rmse = numeric_limits<double>::infinity();
+
+  float scale = 1.0f/scale_factor;
+  Size img_size = calib.imagesSize();
+
+  cv::Size grid_size;
+  if( num_cameras < 4)
+  {
+    grid_size.width = num_cameras;
+    grid_size.height = 1;
+  }
+  else
+  {
+    grid_size.width = ceil(sqrt(num_cameras*16.0/9.0));
+    grid_size.height = round(num_cameras/grid_size.width);
+  }
+
+  cv::Size cell_size(round(scale*img_size.width), round(scale*img_size.height));
+  vector < Mat > corners_img, corner_dist, corner_dist_rgb;
+  Mat corners_img_grid = cv_ext::createImageGrid(grid_size, cell_size, CV_8UC3, corners_img );
+  Mat corner_dist_rgb_grid = cv_ext::createImageGrid(grid_size, cell_size, CV_8UC3, corner_dist_rgb );
+
+  vector< Mat > r_mats, t_vecs;
+  while ( !time_to_exit )
+  {
+    if( update_img )
     {
-      std::stringstream sstr;
-      sstr << "/home/albe/Datasets/3dlimb/calib_data/c" << c << "/img_"<<std::setfill('0') << std::setw(6) << i<<".png";
-      names.push_back(sstr.str());
+      calib.getCornersImageTuple(tuple_idx, corners_img, scale_factor);
+      stringstream info_01, info_11;
+      info_01<<"Tuple "<<tuple_idx<<"/"<<calib.numImageTuples()<<"; epipolar RMSE : "
+             <<calib.getEpipolarError(tuple_idx);
+
+      if( !calib.isImageTupleActive(tuple_idx) )
+      {
+        info_01<<" - INACTIVE";
+        corners_img_grid *= 0.1;
+      }
+
+      info_11<<"# used for calibartion : "<<calib.numActiveImageTuples()
+             <<"; global epipolar RMSE : "<<epi_rmse;
+
+      writeTextBlock(corners_img_grid, quick_guide_01, text_org_guide_01);
+      writeTextBlock(corners_img_grid, quick_guide_11, text_org_guide_11);
+      writeTextBlock(corners_img_grid, info_01.str(), text_org_info_01, Scalar(0,0,255));
+      writeTextBlock(corners_img_grid, info_11.str(), text_org_info_11, Scalar(0,0,255));
+      imshow("Current corners", corners_img_grid);
+
+      calib.getCornersDistribution( 30, corner_dist, scale_factor);
+      for( int k = 0; k < num_cameras; k++ )
+      {
+        double min_val, max_val;
+        cv::minMaxLoc(corner_dist[k], &min_val, &max_val );
+        cv_ext::mapMat2RGB<float>(corner_dist[k], corner_dist_rgb[k], max_val );
+      }
+      imshow("Global corners distribution", corner_dist_rgb_grid);
+      update_img = false;
     }
-//    for (auto &s : names)
-//      std::cout << s << std::endl;
 
-    std::cout<< "Tuple "<<i<<"...";
-    if( calib.addImageTupleFiles(names) )
-      std::cout<< "done"<<std::endl;
-    else
-      std::cout<< "failed"<<std::endl;
+    switch( cv_ext::waitKeyboard() )
+    {
+      case 'n':
+      case 'N':
+        if( ++tuple_idx >= calib.numImageTuples() )
+          tuple_idx = 0;
+        update_img = true;
+        break;
+
+      case 'p':
+      case 'P':
+        if( --tuple_idx < 0 )
+          tuple_idx = calib.numImageTuples() - 1;
+        update_img = true;
+        break;
+      case ' ':
+        calib.setImageTupleActive( tuple_idx, !calib.isImageTupleActive(tuple_idx) );
+        update_img = true;
+        break;
+      case 'c':
+      case 'C':
+        cout << endl<< "Calibrating ..." << endl;
+        timer.reset();
+        cout << "Average epipolar error :" << (epi_rmse = calib.calibrate()) << endl;
+        cout << "Time elapsed: " << timer.elapsedTimeMs() << endl;
+
+        calib.getExtrinsicsParameters(r_mats, t_vecs);
+
+        cout << "Estimated extrinsics : "<<endl;
+        for( int k = 0; k < num_cameras; k++ )
+          cout << r_mats[k]<<endl<<t_vecs[k]<<endl;
+
+        update_img = true;
+        break;
+
+      case 's':
+      case 'S':
+        if( r_mats.empty() || t_vecs.empty() )
+          cout<<"Error saving extrinsics parameter: you should first run the calibration"<<endl;
+        else
+        {
+          // TODO
+          for( int k = 0; k < num_cameras; k++ )
+          {
+            stringstream o_sstr;
+            o_sstr<<output_basename;
+            o_sstr<<k;
+            o_sstr<<".yml";
+            cv_ext::write3DTransf(o_sstr.str(), r_mats[k], t_vecs[k]);
+            cout<<"Saving extrinsics parameter to "<<o_sstr.str()<<endl;
+          }
+        }
+        break;
+      case 27:
+        time_to_exit = true;
+        break;
+    }
   }
 
-  std::cout<< "Calibrating ..."<<std::endl;
-
-  calib.calibrate();
-
-  std::cout<< "... Done"<<std::endl;
-  std::vector < cv::Mat > est_r_mats, est_t_vecs;
-  calib.getExtrinsicsParameters(est_r_mats, est_t_vecs );
-
-  cv_ext::write3DTransf("extrinsics_c0.yml",est_r_mats[0], est_t_vecs[0] );
-  cv_ext::write3DTransf("extrinsics_c1.yml",est_r_mats[1], est_t_vecs[1] );
-  cv_ext::write3DTransf("extrinsics_c2.yml",est_r_mats[2], est_t_vecs[2] );
-  cv_ext::write3DTransf("extrinsics_c3.yml",est_r_mats[3], est_t_vecs[3] );
-  cv_ext::write3DTransf("extrinsics_c4.yml",est_r_mats[4], est_t_vecs[4] );
-  cv_ext::write3DTransf("extrinsics_c5.yml",est_r_mats[5], est_t_vecs[5] );
-  cv_ext::write3DTransf("extrinsics_c6.yml",est_r_mats[6], est_t_vecs[6] );
-  cv_ext::write3DTransf("extrinsics_c7.yml",est_r_mats[7], est_t_vecs[7] );
-
-
-  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
-  std::vector<cv::Mat> display_imgs(8);
-  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
-  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
-  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
-
-  for(int i = 0; i < calib.numImageTuples(); i++)
-  {
-    std::vector <cv::Mat> cb_imgs;
-    calib.getCornersImageTuple(i, cb_imgs);
-    for( int j = 0; j < num_cameras; j++ )
-      cv::resize(cb_imgs[j], display_imgs[j], display_imgs[j].size());
-
-    cv_ext::showImage(rig_display_imgs, "", false);
-  }
+  return 0;
 }
