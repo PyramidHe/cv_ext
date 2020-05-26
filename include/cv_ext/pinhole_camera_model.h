@@ -33,7 +33,7 @@
 #include <opencv2/opencv.hpp>
 #include <ceres/rotation.h>
 #include <Eigen/Geometry>
-#include "yaml-cpp/yaml.h"
+#include <yaml-cpp/yaml.h>
 
 #include "cv_ext/conversions.h"
 
@@ -162,22 +162,24 @@ public:
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   * @return true if successful, false otherwise
    *
    * The scale factor, the region of interest and the accuracy used in the termination criteria 
    * are set to their default values (see reset()).
    */
-  void readFromFile( const std::string &filename );
+  bool readFromFile( const std::string &filename );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a YAML file
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   * @return true if successful, false otherwise
    * 
    * \note The current scale factor, the current region of interest and the accuracy used
    *       in the termination criteria (see set setTerminationEpsilon()) are not saved   
    */
-  void writeToFile( const std::string &filename ) const;
+  bool writeToFile( const std::string &filename ) const;
 
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };

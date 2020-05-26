@@ -108,14 +108,23 @@ void PinholeCameraModel::read(const YAML::Node &input)
   }
 }
 
-void PinholeCameraModel::readFromFile ( const string &filename )
+bool PinholeCameraModel::readFromFile ( const string &filename )
 {
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Node in_node = YAML::LoadFile(filename);
-  read(in_node);
+  try
+  {
+    YAML::Node in_node = YAML::LoadFile(filename);
+    read(in_node);
+    reset();
+  }
+  catch(std::exception &e)
+  {
+    std::cerr << "void PinholeCameraModel::readFromFile() failed to load file" << std::endl;
+    return false;
+  }
 
-  reset();
+  return true;
 }
 
 void PinholeCameraModel::write( YAML::Node &out ) const
@@ -143,16 +152,25 @@ void PinholeCameraModel::write( YAML::Node &out ) const
   }
 }
 
-void PinholeCameraModel::writeToFile ( const string &filename ) const
+bool PinholeCameraModel::writeToFile ( const string &filename ) const
 {
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Node out_node;
-  write(out_node);
+  try
+  {
+    YAML::Node out_node;
+    write(out_node);
+    std::ofstream out(yml_filename);
+    out << out_node;
+    out.close();
+  }
+  catch(std::exception &e)
+  {
+    std::cerr << "void PinholeCameraModel::writeToFile() failed to write file" << std::endl;
+    return false;
+  }
 
-  std::ofstream out(yml_filename);
-  out << out_node;
-  out.close();
+  return true;
 }
 
 void PinholeCameraModel::setSizeScaleFactor ( double scale_factor ) 

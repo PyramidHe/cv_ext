@@ -79,17 +79,26 @@ void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &
     throw runtime_error("read3DTransf() : invalid file format");
 }
 
-void cv_ext::read3DTransf( string filename, Mat &rotation,
+bool cv_ext::read3DTransf( string filename, Mat &rotation,
                            Mat &translation, RotationFormat rf )
 {
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Node in_node = YAML::LoadFile(filename);
+  try
+  {
+    YAML::Node in_node = YAML::LoadFile(filename);
+    read3DTransf( in_node, rotation, translation, rf );
+  }
+  catch(std::exception &e)
+  {
+    std::cerr << "void read3DTransf() failed to read file" << std::endl;
+    return false;
+  }
 
-  read3DTransf( in_node, rotation, translation, rf );
+  return true;
 }
 
-void cv_ext::write3DTransf( string filename, const Mat &rotation,
+bool cv_ext::write3DTransf( string filename, const Mat &rotation,
                             const Mat &translation )
 {
   if( !( rotation.rows == 3 && rotation.cols == 3 ) &&
@@ -103,12 +112,22 @@ void cv_ext::write3DTransf( string filename, const Mat &rotation,
 
   string yml_filename = generateYAMLFilename(filename);
 
-  YAML::Node out_node_root;
-  write3DTransf(out_node_root, rotation, translation);
+  try
+  {
+    YAML::Node out_node_root;
+    write3DTransf(out_node_root, rotation, translation);
 
-  std::ofstream out(yml_filename);
-  out << out_node_root;
-  out.close();
+    std::ofstream out(yml_filename);
+    out << out_node_root;
+    out.close();
+  }
+  catch(std::exception &e)
+  {
+    std::cerr << "void read3DTransf() failed to write file" << std::endl;
+    return false;
+  }
+
+  return true;
 }
 
 void cv_ext::write3DTransf(YAML::Node &out_node, const cv::Mat &rotation,
