@@ -101,15 +101,6 @@ bool cv_ext::read3DTransf( string filename, Mat &rotation,
 bool cv_ext::write3DTransf( string filename, const Mat &rotation,
                             const Mat &translation )
 {
-  if( !( rotation.rows == 3 && rotation.cols == 3 ) &&
-      !( rotation.rows == 3 && rotation.cols == 1 ) &&
-      !( rotation.rows == 1 && rotation.cols == 3 ) )
-    throw invalid_argument("write3DTransf() : invalid file format");
-
-  if( !( translation.rows == 3 && translation.cols == 1 ) &&
-      !( translation.rows == 1 && translation.cols == 3 ) )
-    throw invalid_argument("write3DTransf() : invalid file format");
-
   string yml_filename = generateYAMLFilename(filename);
 
   try
@@ -133,14 +124,12 @@ bool cv_ext::write3DTransf( string filename, const Mat &rotation,
 void cv_ext::write3DTransf(YAML::Node &out_node, const cv::Mat &rotation,
                            const cv::Mat &translation)
 {
-  if( !( rotation.rows == 3 && rotation.cols == 3 ) &&
-      !( rotation.rows == 3 && rotation.cols == 1 ) &&
-      !( rotation.rows == 1 && rotation.cols == 3 ) )
-    throw invalid_argument("write3DTransf() : invalid file format");
+  assert( ( rotation.rows == 3 && rotation.cols == 3 ) ||
+          ( rotation.rows == 3 && rotation.cols == 1 ) ||
+          ( rotation.rows == 1 && rotation.cols == 3 ) );
 
-  if( !( translation.rows == 3 && translation.cols == 1 ) &&
-      !( translation.rows == 1 && translation.cols == 3 ) )
-    throw invalid_argument("write3DTransf() : invalid file format");
+  assert( ( translation.rows == 3 && translation.cols == 1 ) ||
+          ( translation.rows == 1 && translation.cols == 3 ) );
 
   YAML::Node r_node, t_node;
   r_node["rows"] = rotation.rows;
