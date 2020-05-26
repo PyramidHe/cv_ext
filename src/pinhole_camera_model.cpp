@@ -120,7 +120,7 @@ bool PinholeCameraModel::readFromFile ( const string &filename )
   }
   catch(std::exception &e)
   {
-    std::cerr << "void PinholeCameraModel::readFromFile() failed to load file" << std::endl;
+    std::cerr << "PinholeCameraModel::readFromFile() failed to load file" << std::endl;
     return false;
   }
 
@@ -166,7 +166,7 @@ bool PinholeCameraModel::writeToFile ( const string &filename ) const
   }
   catch(std::exception &e)
   {
-    std::cerr << "void PinholeCameraModel::writeToFile() failed to write file" << std::endl;
+    std::cerr << "PinholeCameraModel::writeToFile() failed to write file" << std::endl;
     return false;
   }
 
