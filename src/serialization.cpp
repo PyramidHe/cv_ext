@@ -20,7 +20,7 @@ string cv_ext::generateYAMLFilename ( const string& filename )
     return filename;
 }
 
-void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &translation, RotationFormat rf)
+void cv_ext::read3DTransf(const YAML::Node &in_node, cv::Mat &rotation, cv::Mat &translation, RotationFormat rf)
 {
   int r_rows = in_node["rotation"]["rows"].as<int>();
   int r_cols = in_node["rotation"]["cols"].as<int>();
@@ -79,7 +79,7 @@ void cv_ext::read3DTransf(const YAML::Node in_node, cv::Mat &rotation, cv::Mat &
     throw runtime_error("read3DTransf() : invalid file format");
 }
 
-bool cv_ext::read3DTransf( string filename, Mat &rotation,
+bool cv_ext::read3DTransf( const string &filename, Mat &rotation,
                            Mat &translation, RotationFormat rf )
 {
   string yml_filename = generateYAMLFilename(filename);
@@ -98,7 +98,7 @@ bool cv_ext::read3DTransf( string filename, Mat &rotation,
   return true;
 }
 
-bool cv_ext::write3DTransf( string filename, const Mat &rotation,
+bool cv_ext::write3DTransf( const string &filename, const Mat &rotation,
                             const Mat &translation )
 {
   string yml_filename = generateYAMLFilename(filename);
@@ -121,7 +121,7 @@ bool cv_ext::write3DTransf( string filename, const Mat &rotation,
   return true;
 }
 
-void cv_ext::write3DTransf(YAML::Node &out_node, const cv::Mat &rotation,
+void cv_ext::write3DTransf( YAML::Node &out_node, const cv::Mat &rotation,
                            const cv::Mat &translation)
 {
   assert( ( rotation.rows == 3 && rotation.cols == 3 ) ||

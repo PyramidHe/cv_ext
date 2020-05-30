@@ -138,14 +138,14 @@ public:
   friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
   /**
- * @brief Read all the PinholeCameraModel object members from a yaml-cpp YAML::Node
- *
- * @param[in] in The yaml-cpp YAML::Node
- *
- * The scale factor, the region of interest and the accuracy used in the termination criteria
- * are set to their default values (see reset()).
- */
-  void read(const YAML::Node &input);
+   * @brief Read all the PinholeCameraModel object members from a yaml-cpp YAML::Node
+   *
+   * @param[in] in The yaml-cpp YAML::Node
+   *
+   * The scale factor, the region of interest and the accuracy used in the termination criteria
+   * are set to their default values (see reset()).
+   */
+  void read(const YAML::Node &in );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a yaml-cpp YAML::Node
@@ -786,6 +786,30 @@ private:
   double term_epsilon_ = 1e-7;
 };
 
+
+/**  Utility function, see PinholeCameraModel::read() */
+void read(const YAML::Node &in, PinholeCameraModel &obj )
+{
+  obj.read(in);
+}
+
+/**  Utility function, see PinholeCameraModel::write() */
+void write( YAML::Node &out, const PinholeCameraModel &obj )
+{
+  obj.write(out);
+}
+
+/**  Utility function, see PinholeCameraModel::readFromFile() */
+bool readFromFile( const std::string &filename, PinholeCameraModel &obj )
+{
+  return obj.readFromFile(filename);
+}
+
+/**  Utility function, see PinholeCameraModel::writeToFile() */
+bool writeToFile( const std::string &filename, const PinholeCameraModel &obj )
+{
+  return obj.writeToFile(filename);
+}
 
 /* Implementation */
   

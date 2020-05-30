@@ -58,7 +58,7 @@ std::string generateYAMLFilename( const std::string &filename );
  * vector (in Axis-Angle representation), while if rf is set to ROT_FORMAT_MATRIX the rotation will 
  * returned by means a 3x3 rotation matrix
  */
-bool read3DTransf( std::string filename, cv::Mat &rotation, cv::Mat &translation,
+bool read3DTransf( const std::string &filename, cv::Mat &rotation, cv::Mat &translation,
                    RotationFormat rf = ROT_FORMAT_AXIS_ANGLE );
 
 /** @brief Read from a YAML::Node a 3D rigid body transformation, i.e. a rotation and a translation
@@ -72,7 +72,7 @@ bool read3DTransf( std::string filename, cv::Mat &rotation, cv::Mat &translation
  * vector (in Axis-Angle representation), while if rf is set to ROT_FORMAT_MATRIX the rotation will
  * returned by means a 3x3 rotation matrix
  */
-void read3DTransf( const YAML::Node in_node, cv::Mat &rotation, cv::Mat &translation,
+void read3DTransf( const YAML::Node &in_node, cv::Mat &rotation, cv::Mat &translation,
                    RotationFormat rf = ROT_FORMAT_AXIS_ANGLE );
 
 /** @brief Write to file a 3D rigid body transformation, i.e. a rotation and a translation
@@ -82,7 +82,7 @@ void read3DTransf( const YAML::Node in_node, cv::Mat &rotation, cv::Mat &transla
  *
  * @return true if successful, false otherwise
  */
-bool write3DTransf( std::string filename, const cv::Mat &rotation, const cv::Mat &translation );
+bool write3DTransf( const std::string &filename, const cv::Mat &rotation, const cv::Mat &translation );
 
 /** @brief Write to YAML::Node a 3D rigid body transformation, i.e. a rotation and a translation
  *

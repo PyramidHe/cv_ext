@@ -81,30 +81,30 @@ PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double 
   reset();
 }
 
-void PinholeCameraModel::read(const YAML::Node &input)
+void PinholeCameraModel::read(const YAML::Node &in)
 {
-  orig_img_width_ = input["img_width"].as<int>();
-  orig_img_height_ = input["img_height"].as<int>();
+  orig_img_width_ = in["img_width"].as<int>();
+  orig_img_height_ = in["img_height"].as<int>();
 
-  orig_fx_ = input["fx"].as<double>();
-  orig_fy_ = input["fy"].as<double>();
-  orig_cx_ = input["cx"].as<double>();
-  orig_cy_ = input["cy"].as<double>();
+  orig_fx_ = in["fx"].as<double>();
+  orig_fy_ = in["fy"].as<double>();
+  orig_cx_ = in["cx"].as<double>();
+  orig_cy_ = in["cy"].as<double>();
 
-  int has_dist_coeff = input["has_dist_coeff"].as<int>();
+  int has_dist_coeff = in["has_dist_coeff"].as<int>();
   has_dist_coeff_ = (has_dist_coeff != 0);
   dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
 
   if(has_dist_coeff_)
   {
-    dist_px_ = input["dist_px"].as<double>();
-    dist_py_ = input["dist_py"].as<double>();
-    dist_k0_ = input["dist_k0"].as<double>();
-    dist_k1_ = input["dist_k1"].as<double>();
-    dist_k2_ = input["dist_k2"].as<double>();
-    dist_k3_ = input["dist_k3"].as<double>();
-    dist_k4_ = input["dist_k4"].as<double>();
-    dist_k5_ = input["dist_k5"].as<double>();
+    dist_px_ = in["dist_px"].as<double>();
+    dist_py_ = in["dist_py"].as<double>();
+    dist_k0_ = in["dist_k0"].as<double>();
+    dist_k1_ = in["dist_k1"].as<double>();
+    dist_k2_ = in["dist_k2"].as<double>();
+    dist_k3_ = in["dist_k3"].as<double>();
+    dist_k4_ = in["dist_k4"].as<double>();
+    dist_k5_ = in["dist_k5"].as<double>();
   }
 }
 
