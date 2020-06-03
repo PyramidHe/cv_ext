@@ -788,25 +788,25 @@ private:
 
 
 /**  Utility function, see PinholeCameraModel::read() */
-void read(const YAML::Node &in, PinholeCameraModel &obj )
+inline void read(const YAML::Node &in, PinholeCameraModel &obj )
 {
   obj.read(in);
 }
 
 /**  Utility function, see PinholeCameraModel::write() */
-void write( YAML::Node &out, const PinholeCameraModel &obj )
+inline void write( YAML::Node &out, const PinholeCameraModel &obj )
 {
   obj.write(out);
 }
 
 /**  Utility function, see PinholeCameraModel::readFromFile() */
-bool readFromFile( const std::string &filename, PinholeCameraModel &obj )
+inline bool readFromFile( const std::string &filename, PinholeCameraModel &obj )
 {
   return obj.readFromFile(filename);
 }
 
 /**  Utility function, see PinholeCameraModel::writeToFile() */
-bool writeToFile( const std::string &filename, const PinholeCameraModel &obj )
+inline bool writeToFile( const std::string &filename, const PinholeCameraModel &obj )
 {
   return obj.writeToFile(filename);
 }
