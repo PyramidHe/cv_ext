@@ -33,7 +33,7 @@
 #include <opencv2/opencv.hpp>
 #include <ceres/rotation.h>
 #include <Eigen/Geometry>
-#include "yaml-cpp/yaml.h"
+#include <yaml-cpp/yaml.h>
 
 #include "cv_ext/conversions.h"
 
@@ -138,14 +138,14 @@ public:
   friend bool operator!=(const PinholeCameraModel& l, const PinholeCameraModel& r){ return !(l == r); };
 
   /**
- * @brief Read all the PinholeCameraModel object members from a yaml-cpp YAML::Node
- *
- * @param[in] in The yaml-cpp YAML::Node
- *
- * The scale factor, the region of interest and the accuracy used in the termination criteria
- * are set to their default values (see reset()).
- */
-  void read(const YAML::Node &input);
+   * @brief Read all the PinholeCameraModel object members from a yaml-cpp YAML::Node
+   *
+   * @param[in] in The yaml-cpp YAML::Node
+   *
+   * The scale factor, the region of interest and the accuracy used in the termination criteria
+   * are set to their default values (see reset()).
+   */
+  void read(const YAML::Node &in );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a yaml-cpp YAML::Node
@@ -162,22 +162,24 @@ public:
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   * @return true if successful, false otherwise
    *
    * The scale factor, the region of interest and the accuracy used in the termination criteria 
    * are set to their default values (see reset()).
    */
-  void readFromFile( const std::string &filename );
+  bool readFromFile( const std::string &filename );
 
   /**
    * @brief Write all the PinholeCameraModel object members to a YAML file
    *
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
+   * @return true if successful, false otherwise
    * 
    * \note The current scale factor, the current region of interest and the accuracy used
    *       in the termination criteria (see set setTerminationEpsilon()) are not saved   
    */
-  void writeToFile( const std::string &filename ) const;
+  bool writeToFile( const std::string &filename ) const;
 
   //! @brief True if distortion coefficients are not zero
   inline bool hasDistCoeff() const { return has_dist_coeff_; };
@@ -784,6 +786,30 @@ private:
   double term_epsilon_ = 1e-7;
 };
 
+
+/**  Utility function, see PinholeCameraModel::read() */
+inline void read(const YAML::Node &in, PinholeCameraModel &obj )
+{
+  obj.read(in);
+}
+
+/**  Utility function, see PinholeCameraModel::write() */
+inline void write( YAML::Node &out, const PinholeCameraModel &obj )
+{
+  obj.write(out);
+}
+
+/**  Utility function, see PinholeCameraModel::readFromFile() */
+inline bool readFromFile( const std::string &filename, PinholeCameraModel &obj )
+{
+  return obj.readFromFile(filename);
+}
+
+/**  Utility function, see PinholeCameraModel::writeToFile() */
+inline bool writeToFile( const std::string &filename, const PinholeCameraModel &obj )
+{
+  return obj.writeToFile(filename);
+}
 
 /* Implementation */
   
