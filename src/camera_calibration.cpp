@@ -607,6 +607,9 @@ void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &co
   Mat accumulator = Mat::zeros ( Size ( scale*image_size_.width, scale*image_size_.height ),
                                  cv::DataType<float>::type );
 
+  if( corner_dist.type() != accumulator.type() || corner_dist.size() != accumulator.size() )
+    corner_dist.create(accumulator.size(), accumulator.type() );
+
   if( scale_factor > 1 )
   {
     for ( int i = 0; i < int ( images_points_.size() ); i++ )
