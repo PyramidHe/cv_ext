@@ -62,8 +62,8 @@ public:
     cam_model_(cam_model),
     parallelism_enabled_(false) 
   {
-    r_quat_[0] = 1.0; r_quat_[1] = r_quat_[2] = r_quat_[3] = 0.0;
-    t_vec_[0] = t_vec_[1] = t_vec_[2] = 0.0;
+    r_mat_.setIdentity();
+    t_vec_.setZero();
   };
 
   //! @brief Provide the camera model object used for projection
@@ -91,7 +91,9 @@ public:
    */
   void setTransformation(const double r_quat[4], const double t_vec[3] )
   {
-    r_quat_[0] = r_quat[0]; r_quat_[1] = r_quat[1]; r_quat_[2] = r_quat[2]; r_quat_[3] = r_quat[3];
+    Eigen::Quaterniond eigen_r_quat;
+    cv_ext::quat2EigenQuat(r_quat, eigen_r_quat);
+    r_mat_ = eigen_r_quat.toRotationMatrix();
     t_vec_[0] = t_vec[0]; t_vec_[1] = t_vec[1]; t_vec_[2] = t_vec[2];
   };
   
@@ -106,8 +108,8 @@ public:
    */
   void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d t_vec )
   {
-    cv_ext::eigenQuat2Quat(r_quat, r_quat_);
-    t_vec_[0] = t_vec(0); t_vec_[1] = t_vec(1); t_vec_[2] = t_vec(2);
+    r_mat_ = r_quat.toRotationMatrix();
+    t_vec_ = t_vec;
   };
   
   /**
@@ -121,27 +123,16 @@ public:
    * 
    * The rigid body transformation map points from the scene frame to the camera frame
    */
-  void setTransformation(const cv::Mat &r_vec, const cv::Mat &t_vec)
+  void setTransformation(const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec)
   {
-    if( r_vec.channels() != 1 || ( r_vec.rows != 3 && r_vec.rows != 4 )|| r_vec.cols != 1 || 
-        t_vec.channels() != 1 || t_vec.rows != 3 || t_vec.cols != 1 )
-      throw std::invalid_argument("SceneProjector::setTransformation() : \
-                                   r_vec must have size 3 X 1 or 4 x 1, t_vec must have size 3 X 1");
+    cv_ext_assert( r_vec.channels() == 1 && r_vec.rows == 3 && r_vec.cols == 1 );
+    cv_ext_assert( t_vec.channels() == 1 && t_vec.rows == 3 && t_vec.cols == 1 );
 
-    if( t_vec.rows == 3 )
-    {
-      cv::Mat_<double> angle_axis = cv::Mat_<double>(r_vec);
-      ceres::AngleAxisToQuaternion((const double*)angle_axis.data, r_quat_);
-      cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
-      t_vec.convertTo(translation, translation.type());
-    }
-    else if ( t_vec.rows == 4 )
-    {
-      cv::Mat rotation_quat(4, 1, cv::DataType<double>::type, r_quat_);
-      r_vec.convertTo(rotation_quat, rotation_quat.type());
-      cv::Mat translation(3, 1, cv::DataType<double>::type, t_vec_);
-      t_vec.convertTo(translation, translation.type());
-    }
+    double angle = cv::norm(r_vec);
+    cv::Mat_<double> axis = (1.0/angle)*r_vec;
+    Eigen::AngleAxisd eigen_r_vec(angle, Eigen::Map<Eigen::Vector3d>(reinterpret_cast<double *>(axis.data)));
+    r_mat_ = eigen_r_vec.toRotationMatrix();
+    t_vec_ = Eigen::Map<Eigen::Vector3d>(reinterpret_cast<double *>(t_vec.data));
   };
 
   /**
@@ -256,8 +247,10 @@ private:
                         bool check_occlusions, cv::Mat occ_mask ) const;
   
   PinholeCameraModel cam_model_;
-  double r_quat_[4]; 
-  double t_vec_[3];
+
+  Eigen::Matrix3d r_mat_;
+  Eigen::Vector3d t_vec_;
+
   bool parallelism_enabled_;
 };
   
@@ -358,7 +351,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
       {
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2], depth;
-        cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt, depth );
+        cam_model_.rTProject( r_mat_, t_vec_, scene_pt, proj_pt, depth );
         img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
         scene_pts_z[i] = depth;
       }
@@ -370,7 +363,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
       {
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2], depth;
-        cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt, depth );
+        cam_model_.rTProjectWithoutDistortion(r_mat_, t_vec_, scene_pt, proj_pt, depth );
         img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
         scene_pts_z[i] = depth;
       }
@@ -414,7 +407,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
       {
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2];
-        cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt, proj_pt );
+        cam_model_.rTProject( r_mat_, t_vec_, scene_pt, proj_pt );
         img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       }
     }
@@ -425,7 +418,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
       {
         const double scene_pt[3] = { scene_pts[i].x, scene_pts[i].y, scene_pts[i].z };
         double proj_pt[2];
-        cam_model_.quatRTProjectWithoutDistortion(r_quat_, t_vec_, scene_pt, proj_pt );
+        cam_model_.rTProjectWithoutDistortion(r_mat_, t_vec_, scene_pt, proj_pt );
         img_pts[i] = _TPoint2D( proj_pt[0], proj_pt[1]);
       }
     }
@@ -448,8 +441,8 @@ template < typename _TSeg3D, typename _TSeg2D >
       const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
                    scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
       double proj_pt0[2], proj_pt1[2];
-      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt0, proj_pt0 );
-      cam_model_.quatRTProject( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      cam_model_.rTProject( r_mat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.rTProject( r_mat_, t_vec_, scene_pt1, proj_pt1 );
       img_segs[i] =  _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
     }
   }
@@ -462,8 +455,8 @@ template < typename _TSeg3D, typename _TSeg2D >
       const double scene_pt0[3] = { scene_seg[0], scene_seg[1], scene_seg[2] }, 
                    scene_pt1[3] = { scene_seg[3], scene_seg[4], scene_seg[5] };
       double proj_pt0[2], proj_pt1[2];
-      cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt0, proj_pt0 );
-      cam_model_.quatRTProjectWithoutDistortion( r_quat_, t_vec_, scene_pt1, proj_pt1 );
+      cam_model_.rTProjectWithoutDistortion( r_mat_, t_vec_, scene_pt0, proj_pt0 );
+      cam_model_.rTProjectWithoutDistortion( r_mat_, t_vec_, scene_pt1, proj_pt1 );
       img_segs[i] = _TSeg2D( proj_pt0[0], proj_pt0[1], proj_pt1[0], proj_pt1[1] );
     }
   }
