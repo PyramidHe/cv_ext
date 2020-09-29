@@ -81,6 +81,20 @@ public:
   bool isParallelismEnabled() const { return parallelism_enabled_; };
 
   /**
+ * @brief Set current rigid body transformation (quaternion rotation + translation)
+ *
+ * @param[in] r_mat 3x3 rotation matrix
+ * @param[in] t_vec Translation vector
+ *
+ * The rigid body transformation map points from the scene frame to the camera frame
+ */
+  void setTransformation( const Eigen::Matrix3d &r_mat, const Eigen::Vector3d &t_vec )
+  {
+    r_mat_ = r_mat;
+    t_vec_ = t_vec;
+  };
+
+  /**
    * @brief Set the current rigid body transformation (quaternion rotation + translation)
    * 
    * @param[in] r_quat Quaternion that represents the rotation. It is not assumed that r_quat has unit norm, but
@@ -106,7 +120,7 @@ public:
    * 
    * The rigid body transformation map points from the scene frame to the camera frame
    */
-  void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d t_vec )
+  void setTransformation(const Eigen::Quaterniond &r_quat, const Eigen::Vector3d &t_vec )
   {
     r_mat_ = r_quat.toRotationMatrix();
     t_vec_ = t_vec;
