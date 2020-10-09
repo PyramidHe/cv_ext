@@ -142,10 +142,7 @@ public:
     cv_ext_assert( r_vec.channels() == 1 && r_vec.rows == 3 && r_vec.cols == 1 );
     cv_ext_assert( t_vec.channels() == 1 && t_vec.rows == 3 && t_vec.cols == 1 );
 
-    double angle = cv::norm(r_vec);
-    cv::Mat_<double> axis = (1.0/angle)*r_vec;
-    Eigen::AngleAxisd eigen_r_vec(angle, Eigen::Map<Eigen::Vector3d>(reinterpret_cast<double *>(axis.data)));
-    r_mat_ = eigen_r_vec.toRotationMatrix();
+    ceres::AngleAxisToRotationMatrix(reinterpret_cast<double *>(r_vec.data), r_mat_.data());
     t_vec_ = Eigen::Map<Eigen::Vector3d>(reinterpret_cast<double *>(t_vec.data));
   };
 
