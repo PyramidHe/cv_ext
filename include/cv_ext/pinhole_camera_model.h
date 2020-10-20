@@ -42,8 +42,8 @@ namespace cv_ext
 
 /**
  * @brief PinholeCameraModel represents a Pinhole model camera. It stores 
- *        the camera intrinsic parameters and it provides functions for point distortion and
- *        undistortion, planar projection and unprojection, ...
+ *        the camera intrinsic parameters and it provides functions for 3D point
+ *        normalization and denormalization, projection and unprojection, etc.
  */
 class PinholeCameraModel
 {
@@ -266,9 +266,9 @@ public:
    * setRegionOfInterest()) the image projection center (components (0,2) and (1,2) of the
    * camera matrix) will have an offset that depends on the current RoI 
    */
-  cv::Mat cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_, 
-                                                                   0,   fy_, cy_, 
-                                                                   0,   0,   1); };
+  cv::Mat_<double> cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_,
+                                                                            0,   fy_, cy_,
+                                                                            0,   0,   1); };
                                                                    
   //! @brief Provide the distortion coefficient Px
   inline const double &distPx() const { return dist_px_; };
@@ -289,7 +289,7 @@ public:
   inline const double &distK5() const { return dist_k5_; };
   
   //! @brief Provide an 8 by 1 distortion coefficients matrix
-  cv::Mat distorsionCoeff() const
+  cv::Mat_<double> distorsionCoeff() const
   { 
     return (cv::Mat_<double>(8,1) <<   dist_k0_, dist_k1_, 
                                        dist_px_, dist_py_, 
