@@ -95,7 +95,9 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${OpenMP_EXE_LINKER_FLAGS}
 
 # Finally, set the compilers optpions
 target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:${CXX_CUSTOM_FLAGS}>)
-target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CUDA>:${CUDA_CUSTOM_FLAGS}>)
+if(USE_CUDA)
+    target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CUDA>:${CUDA_CUSTOM_FLAGS}>)
+endif()
 
 find_package( OpenCV 3.2 REQUIRED )
 # This is to be complinat with OpenCV >= 3.3.1
