@@ -7,3 +7,5 @@ bin/
 lib/
 build/
 misc/
+cmake-build-debug/
+cmake-build-release/

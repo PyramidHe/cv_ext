@@ -2,8 +2,6 @@
 
 #include "cv_ext/pinhole_camera_model.h"
 
-#include <cstdlib>
-#include <ctime>
 #include <opencv2/opencv.hpp>
 
 #include <iostream>
@@ -12,7 +10,6 @@
 
 template <typename _T> void fillRandom( cv::Mat &m )
 {
-  srand(time(NULL));
   for( int r = 0; r < m.rows; r++ )
   {
     _T *r_ptr = m.ptr<_T>(r);
@@ -24,6 +21,8 @@ template <typename _T> void fillRandom( cv::Mat &m )
 bool identicalMats(const cv::Mat &m1, const cv::Mat &m2 );
 bool quasiIdenticalMats( const cv::Mat &m1, const cv::Mat &m2, double epsilon );
 
+cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size = cv::Size(1024, 768),
+                                              bool no_distortion = false );
 
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
                                                       const cv::Size &board_size, float square_len,

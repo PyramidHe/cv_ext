@@ -10,15 +10,13 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   orig_img_width_(img_width), 
   orig_img_height_(img_height)
 {
-  if( img_width <= 0 || img_height <= 0 )
-    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() img_width and img_height must be > 0");
-    
-  if( camera_matrix.channels() != 1 || 
-      camera_matrix.rows != 3 || camera_matrix.cols != 3 || 
-      ( !dist_coeff.empty() && (dist_coeff.channels() != 1 ||
-      ( dist_coeff.rows != 1 && dist_coeff.cols != 1 ) || 
-      ( dist_coeff.rows < 4 && dist_coeff.cols < 4 ) ) ) )
-    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() camera_matrix or dist_coeff wrong size");
+  cv_ext_assert(img_width > 0 && img_height > 0 );
+  cv_ext_assert( camera_matrix.channels() == 1 );
+  cv_ext_assert( camera_matrix.rows == 3 && camera_matrix.cols == 3 );
+  cv_ext_assert( camera_matrix.rows == 3 && camera_matrix.cols == 3 );
+  cv_ext_assert( dist_coeff.empty() || ( dist_coeff.channels() == 1 &&
+                 ( ( dist_coeff.rows > 3 && dist_coeff.cols == 1 ) ||
+                   ( dist_coeff.rows == 1 && dist_coeff.cols > 3 ) ) ) );
 
   Mat_<double>tmp_cam_mat(camera_matrix);
   
@@ -26,7 +24,8 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   orig_fy_ = tmp_cam_mat(1,1);
   orig_cx_ = tmp_cam_mat(0,2); 
   orig_cy_ = tmp_cam_mat(1,2);
-  
+
+  // TODO WARNING BUG if dist_coeff is not empty AND all the coeffient are equals to zero
   has_dist_coeff_ = !dist_coeff.empty();
   dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
   
@@ -73,8 +72,7 @@ PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double 
   dist_k4_(dist_k4),
   dist_k5_(dist_k5)
 {
-  if (img_width <= 0 || img_height <= 0)
-    throw invalid_argument("PinholeCameraModel::PinholeCameraModel() img_width and img_height must be > 0");
+  cv_ext_assert(img_width > 0 && img_height > 0 );
 
   has_dist_coeff_ = dist_k0_ || dist_k1_ || dist_k2_ || dist_k3_ || dist_k4_ || dist_k5_ || dist_px_ || dist_py_;
 
@@ -90,6 +88,8 @@ void PinholeCameraModel::read(const YAML::Node &input)
   orig_fy_ = input["fy"].as<double>();
   orig_cx_ = input["cx"].as<double>();
   orig_cy_ = input["cy"].as<double>();
+
+  std::cout<<orig_img_width_<<" "<<orig_img_height_<<std::endl;
 
   int has_dist_coeff = input["has_dist_coeff"].as<int>();
   has_dist_coeff_ = (has_dist_coeff != 0);
@@ -116,6 +116,7 @@ bool PinholeCameraModel::readFromFile ( const string &filename )
   {
     YAML::Node in_node = YAML::LoadFile(yml_filename);
     read(in_node);
+    // TODO WARNING BUG
     reset();
   }
   catch(std::exception &e)
@@ -174,20 +175,18 @@ bool PinholeCameraModel::writeToFile ( const string &filename ) const
 }
 
 void PinholeCameraModel::setSizeScaleFactor ( double scale_factor ) 
-{ 
+{
+  cv_ext_assert( scale_factor > 0);
+
   size_scale_factor_ = scale_factor;
-  if( size_scale_factor_ <= 0.0)
-    throw invalid_argument("PinholeCameraModel::setSizeScaleFactor() The scale factor should be > 0");
-  
   updateCurrentParamters();
 }
 
 void PinholeCameraModel::setRegionOfInterest ( Rect& roi )
 {
-  if( roi.x < 0 || roi.x >= orig_img_width_ || roi.y < 0 || roi.y >= orig_img_height_ ||
-      roi.width > orig_img_width_ - roi.x || roi.height > orig_img_height_ - roi.y )
-    throw invalid_argument("PinholeCameraModel::setRegionOfInterest() The region of interest should be inside the image ");  
-  
+  cv_ext_assert( roi.x >= 0 && roi.y >= 0 && roi.x < orig_img_width_ && roi.y < orig_img_height_ );
+  cv_ext_assert( roi.width <= orig_img_width_ - roi.x && roi.height <= orig_img_height_ - roi.y );
+
   orig_roi_ = roi;
   updateCurrentParamters();
 }

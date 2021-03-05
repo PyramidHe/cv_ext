@@ -27,6 +27,32 @@ bool quasiIdenticalMats( const cv::Mat &m1, const cv::Mat &m2, double epsilon )
   return cv::countNonZero( diff_m > epsilon ) == 0;
 }
 
+cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size, bool no_distortion )
+{
+  if( no_distortion )
+  {
+    return cv_ext::PinholeCameraModel( img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.height / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width, img_size.height, 0, 0, 0, 0, 0 );
+  }
+  else
+  {
+    return cv_ext::PinholeCameraModel( img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.height / 2 + cv_ext::sampleGaussian( 0, 5 ),
+                                       img_size.width, img_size.height,
+                                       cv_ext::sampleGaussian( 0, 0.1 ),
+                                       cv_ext::sampleGaussian( 0, 0.1 ),
+                                       cv_ext::sampleGaussian( 0, 0.001 ),
+                                       cv_ext::sampleGaussian( 0, 0.001 ),
+                                       cv_ext::sampleGaussian( 0, 0.001 ) );
+  }
+}
+
+
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
                                                       const cv::Size &board_size, float square_len,
                                                       const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec,
