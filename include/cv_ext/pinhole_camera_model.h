@@ -214,17 +214,30 @@ public:
    * setRegionOfInterest()), the returned height equals the current RoI height
    */ 
   inline int imgHeight() const { return img_height_; };
-  
-  //! @brief Provide the (scaled) size (width, height) of the image 
+
+  /**
+   * @brief Provide the (scaled) size (width, height) of the image
+   *
+   * If the region of interest is enabled (see enableRegionOfInterest() and
+   * setRegionOfInterest()), the returned size equals the current RoI size
+   */
   inline cv::Size imgSize() const { return cv::Size(img_width_, img_height_); };
   
   //! @brief Provide the current size scale factor
   double sizeScaleFactor() const { return size_scale_factor_; };
 
   /**
-   * @brief Provide the current (possibly scaled) image region of interest (see setRegionOfInterest())
+   * @brief Provide the current, possibly scaled  (see setSizeScaleFactor()) image
+   * region of interest (see setRegionOfInterest())
    */
-  cv::Rect regionOfInterest() { return roi_; };
+  cv::Rect regionOfInterest() const { return roi_; };
+
+  /**
+   * @brief Provide the current image region of interest (see setRegionOfInterest())
+   *
+   * The current scale and/or RoI are not not take into account.
+   */
+  cv::Rect origRegionOfInterest() const { return orig_roi_; };
 
   /**
    * @brief Return true is the region of interest is enabled (see enableRegionOfInterest() and 
@@ -237,7 +250,7 @@ public:
    *        e.g., in the point normalization
    *
    **/
-  double terminationEpsilon(){ return term_epsilon_; };
+  double terminationEpsilon() const { return term_epsilon_; };
    
   //! @brief Provide the (scaled) X focal lenght 
   inline const double &fx() const { return fx_; };
@@ -845,9 +858,13 @@ inline bool writeToFile( const std::string &filename, const PinholeCameraModel &
   return obj.writeToFile(filename);
 }
 
-/** Redirect to to an output stream a readable output of na instance of PinholeCameraModel
+/** Redirect to to an output stream a readable output of an instance of PinholeCameraModel
  *
- * For example;
+ * If a size scale factor other than one has been set  (see setSizeScaleFactor()) or a region of interest (RoI) is enabled
+ * (see enableRegionOfInterest() and  setRegionOfInterest()), the written parameters refer to a camera associated with
+ * the -scaled- RoI
+ *
+ * Usage example;
  *
  * PinholeCameraModel model;
  * ...

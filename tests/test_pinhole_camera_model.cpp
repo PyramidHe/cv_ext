@@ -9,6 +9,8 @@
 
 #include <boost/filesystem.hpp>
 
+// TODO Test normalize() method
+
 static void compareCameras( const cv_ext::PinholeCameraModel &cam0,
                             const cv_ext::PinholeCameraModel &cam1,
                             double tolerance = 1e-8 )
@@ -308,6 +310,12 @@ template < typename _T > static void testRTProjection( _T tolerance )
   }
 }
 
+TEST (PinholeCameraModelTest, EqualityOperatorTest)
+{
+  cv_ext::PinholeCameraModel cam0 = sampleCameraModel(), cam1 = cam0;
+  ASSERT_TRUE( cam0 == cam1 );
+}
+
 TEST (PinholeCameraModelTest, DenormalizationTest)
 {
   for( int i = 0; i < 100; i++ )
@@ -357,21 +365,16 @@ TEST (PinholeCameraModelTest, YamlNodePersistenceTest)
   root["camera0"] = node_cam0;
   root["camera1"] = node_cam1;
 
-//  boost::filesystem::path temp_file = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
-//  std::ofstream out_file(temp_file.c_str());
-  std::ofstream out_file("test_many_cams.yml");
+  boost::filesystem::path temp_file = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+  std::ofstream out_file(temp_file.c_str());
   out_file << root;
   out_file.close();
 
   // load cams from file
   cv_ext::PinholeCameraModel out_cam0, out_cam1;
-//  YAML::Node new_root = YAML::LoadFile(temp_file.c_str());
-  YAML::Node new_root = YAML::LoadFile("test_many_cams.yml");
+  YAML::Node new_root = YAML::LoadFile(temp_file.c_str());
   out_cam0.read(new_root["camera0"]);
   out_cam1.read(new_root["camera1"]);
-
-  std::cout<<out_cam0<<std::endl;
-  std::cout<<out_cam1<<std::endl;
 
   compareCameras(cam0, out_cam0, 1e-8 );
   compareCameras(cam1, out_cam1, 1e-8 );
