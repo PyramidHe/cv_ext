@@ -53,12 +53,12 @@ public:
   /** @brief Object constructor
    * 
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
-   * @param[in] cache_folder Path of the directory used to cache the calibration images
+   * @param[in] tmp_folder Path of the temporary directory used to cache the calibration images
    * 
-   * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
-   * If this directory exits, the constructor deletes all the images previously saved
+   * The constructor creates a new directory inside tmp_folder to temporarily cache the calibration images.
+   * If tmp_folder is an empty string, the constructor will use the system default temporary dir (e.g., /tmp)
    */
-  CameraCalibrationBase( int cache_max_size, const std::string &cache_folder );
+  CameraCalibrationBase( int cache_max_size, const std::string &tmp_folder );
   
   /** @brief Object destructor
    * 
@@ -180,12 +180,12 @@ public:
   /** @brief Object constructor
    * 
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
-   * @param[in] cache_folder Path of the directory used to cache the calibration images
+   * @param[in] tmp_folder Path of the temporary directory used to cache the calibration images
    * 
-   * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
-   * If this directory exits, the constructor deletes all the images previously saved
+   * The constructor creates a new directory inside tmp_folder to temporarily cache the calibration images.
+   * If tmp_folder is an empty string, the constructor will use the system default temporary dir (e.g., /tmp)
    */
-  explicit CameraCalibration( int cache_max_size = 100, const std::string &cache_folder = "/tmp" );
+  explicit CameraCalibration( int cache_max_size = 100, const std::string &tmp_folder = std::string() );
   
   /** @brief Object destructor
    * 
@@ -389,12 +389,12 @@ public:
   /** @brief Object constructor
    * 
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
-   * @param[in] cache_folder Path of the directory used to cache the calibration images
+   * @param[in] tmp_folder Path of the temporary directory used to cache the calibration images
    * 
-   * The constructor creates the directory cache_folder used to temporarily cache the calibration images. 
-   * If this directory exits, the constructor deletes all the images previously saved
+   * The constructor creates a new directory inside tmp_folder to temporarily cache the calibration images.
+   * If tmp_folder is an empty string, the constructor will use the system default temporary dir (e.g., /tmp)
    */
-  explicit StereoCameraCalibration( int cache_max_size = 100, const std::string &cache_folder = "/tmp" );
+  explicit StereoCameraCalibration( int cache_max_size = 100, const std::string &tmp_folder = std::string() );
   
   /** @brief Object destructor
    * 
@@ -639,12 +639,13 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    *
    * @param[in] num_cameras Number of cameras included in the rig
    * @param[in] cache_max_size Max number of calibration images kept in memory before start to cache them to disk
-   * @param[in] cache_folder Path of the directory used to cache the calibration images
+   * @param[in] tmp_folder Path of the temporary directory used to cache the calibration images
    *
-   * The constructor creates the directory cache_folder used to temporarily cache the calibration images.
-   * If this directory exits, the constructor deletes all the images previously saved
+   * The constructor creates a new directory inside tmp_folder to temporarily cache the calibration images.
+   * If tmp_folder is an empty string, the constructor will use the system default temporary dir (e.g., /tmp)
    */
-  explicit MultiStereoCameraCalibration( int num_cameras, int cache_max_size = 100, const std::string cache_folder = "/tmp" );
+  explicit MultiStereoCameraCalibration( int num_cameras, int cache_max_size = 100,
+                                         const std::string tmp_folder = std::string() );
 
   /** @brief Object destructor
    *

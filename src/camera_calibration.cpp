@@ -213,7 +213,6 @@ static std::vector< std::vector <int > > bellmanFordShortestPath(const cv::Mat_<
   return paths;
 }
 
-
 static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d &ess_mat,
                                                      const cv::Point2f &np0,
                                                      const cv::Point2f &np1 )
@@ -232,23 +231,31 @@ static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d &ess_
     return 0.0;
 }
 
-CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &cache_folder ) :
-  cache_max_size_ ( cache_max_size ),
-  cache_folder_ ( cache_folder )
-{
+// CameraCalibrationBase implementation
 
+CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &tmp_folder ) :
+  cache_max_size_ ( cache_max_size )
+{
   if ( cache_max_size_ < 1 )
     cache_max_size_ = 1;
 
-  cache_folder_ += "/";
-  cache_folder_ += cache_folder_basename;
   uuid_t uuid;
   char uuid_str[37];
   uuid_generate ( uuid );
   uuid_unparse_lower ( uuid, uuid_str );
-  cache_folder_ += uuid_str;
+  string cache_folder_name(cache_folder_basename);
+  cache_folder_name += uuid_str;
 
-  path cf_path ( cache_folder_ );
+  path cf_path;
+
+  if( tmp_folder.empty() )
+    cf_path = temp_directory_path();
+  else
+    cf_path = path(tmp_folder);
+
+  cf_path /= cache_folder_name;
+  cache_folder_ = cf_path.string();
+
   if ( !create_directory ( cf_path ) )
   {
     throw std::runtime_error ( "CameraCalibrationBase::CameraCalibrationBase() : Failed to create the cache folder" );
@@ -340,13 +347,14 @@ Mat CameraCalibrationBase::cacheGetImage ( int i )
 string CameraCalibrationBase::getCacheFilename ( int i )
 {
   stringstream sstr;
-  sstr<<cache_folder_;
-  sstr<<"/";
   sstr<<cache_file_basename;
   sstr<<setfill ( '0' ) <<setw ( 8 ) <<i;
   sstr<<".png";
 
-  return sstr.str();
+  path cf_path ( cache_folder_ );
+  cf_path /= sstr.str();
+
+  return cf_path.string();
 }
 void CameraCalibrationBase::setBoardSize( const cv::Size &s )
 {
@@ -354,8 +362,9 @@ void CameraCalibrationBase::setBoardSize( const cv::Size &s )
   board_size_ = s;
 }
 
-CameraCalibration::CameraCalibration ( int cache_max_size, const std::string &cache_folder ) :
-  CameraCalibrationBase ( cache_max_size, cache_folder )
+// CameraCalibration implementation
+CameraCalibration::CameraCalibration ( int cache_max_size, const std::string &tmp_folder ) :
+  CameraCalibrationBase ( cache_max_size, tmp_folder )
 {}
 
 bool CameraCalibration::addImage ( const cv::Mat &img )
@@ -654,8 +663,10 @@ void CameraCalibration::clear()
   per_view_errors_.clear();
 }
 
-StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, const std::string &cache_folder ) :
-  CameraCalibrationBase ( cache_max_size, cache_folder )
+// StereoCameraCalibration implementation
+
+StereoCameraCalibration::StereoCameraCalibration ( int cache_max_size, const std::string &tmp_folder ) :
+  CameraCalibrationBase ( cache_max_size, tmp_folder )
 {}
 
 void StereoCameraCalibration::setCamModels ( const std::vector < PinholeCameraModel > &cam_models )
@@ -1034,9 +1045,11 @@ void StereoCameraCalibration::clear()
   stereo_rect_ = cv_ext::StereoRectification();
 }
 
+// MultiStereoCameraCalibration implementation
+
 MultiStereoCameraCalibration::MultiStereoCameraCalibration( int num_cameras, int cache_max_size,
-                                                            const std::string cache_folder) :
-    CameraCalibrationBase ( cache_max_size, cache_folder ),
+                                                            const std::string tmp_folder) :
+    CameraCalibrationBase ( cache_max_size, tmp_folder ),
     num_cameras_(num_cameras)
 {
   cv_ext_assert( num_cameras_ > 1 );
