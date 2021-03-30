@@ -99,9 +99,20 @@ if(USE_CUDA)
     target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:CUDA>:${CUDA_CUSTOM_FLAGS}>)
 endif()
 
-find_package( OpenCV 3.2 REQUIRED )
+# If you want to force a specific version of openCV, say OpenCV-4.5.1, compiled from source
+# and installed on a custom folder with the CMAKE_INSTALL_PREFIX cmake flag, say
+# /usr/local/OpenCV-4.5.1 , you should set the OpenCV_DIR variable before find_package(), e.g.:
+# SET(OpenCV_DIR /usr/local/OpenCV-4.5.1/lib/cmake/opencv4)
+
+find_package( OpenCV REQUIRED )
 # This is to be complinat with OpenCV >= 3.3.1
 target_compile_definitions(${PROJECT_NAME} PUBLIC OPENCV_TRAITS_ENABLE_DEPRECATED )
+
+if( "${OpenCV_VERSION_MAJOR}" STREQUAL "3" )
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USING_OPENCV3)
+elseif( "${OpenCV_VERSION_MAJOR}" STREQUAL "4" )
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USING_OPENCV4)
+endif()
 
 find_package( Eigen3 REQUIRED )
 

@@ -2,6 +2,7 @@
 #include "cv_ext/conversions.h"
 
 #include <stdexcept>
+#include <fstream>
 
 using namespace std;
 using namespace cv;

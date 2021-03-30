@@ -1,6 +1,8 @@
 #include "cv_ext/pinhole_camera_model.h"
 #include "cv_ext/serialization.h"
 
+#include <fstream>
+
 using namespace std;
 using namespace cv;
 using namespace cv_ext;
