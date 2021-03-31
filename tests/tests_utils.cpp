@@ -56,7 +56,7 @@ cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size, bool no_distort
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
                                                       const cv::Size &board_size, float square_len,
                                                       const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec,
-                                                      bool has_white_circle )
+                                                      bool has_white_circle, bool create_new_image )
 {
   cv::Size actual_size = board_size;
   actual_size.width += 2;
@@ -76,8 +76,12 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
     }
   }
 
-  cb_img.create(cam_model.imgSize(), cv::DataType<uchar>::type);
-  cb_img.setTo(cv::Scalar(128));
+  if( create_new_image || cb_img.empty() || cb_img.size() != cam_model.imgSize() ||
+      cb_img.type() != cv::DataType<uchar>::type )
+  {
+    cb_img.create(cam_model.imgSize(), cv::DataType<uchar>::type);
+    cb_img.setTo(cv::Scalar(128));
+  }
 
   std::vector<cv::Point2f> proj_corners;
   cv_ext::PinholeSceneProjector scene_proj( cam_model );
