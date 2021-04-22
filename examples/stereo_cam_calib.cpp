@@ -16,8 +16,8 @@ namespace po = boost::program_options;
 void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar color = Scalar(0,255,0),
                      double font_size = 1.5 )
 {
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
 }
 
 int main(int argc, char **argv)
@@ -102,9 +102,7 @@ int main(int argc, char **argv)
     exit(EXIT_FAILURE);      
   } 
   cv_ext::StereoCameraCalibration calib;
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(Size(8,6));
-  calib.setSquareSize(0.04);
+  calib.setBoardData(Size(8,6), 0.04, true);
   calib.setPyramidNumLevels(2);
   if( precomputed_intrinsics )
   {
@@ -127,7 +125,7 @@ int main(int argc, char **argv)
   
   cout << "...done"<<endl;
   
-  if( !calib.numImagePairs() )
+  if( !calib.numCheckerboards() )
   {
     cerr<<"Unable to load images or to extract corners, exiting"<<endl;
     exit(EXIT_FAILURE);
@@ -166,16 +164,16 @@ int main(int argc, char **argv)
     {
       calib.getCornersImagePair(pair_idx, corners_img, scale_factor);
       stringstream info_01, info_11;
-      info_01<<"Pair "<<pair_idx<<"/"<<calib.numImagePairs()<<"; epipolar error : "
+      info_01<<"Pair "<<pair_idx<<"/"<<calib.numCheckerboards()<<"; epipolar error : "
              <<calib.getEpipolarError(pair_idx);
       
-      if( !calib.isImagePairActive(pair_idx) )
+      if( !calib.isCheckerboardActive(pair_idx) )
       {
         info_01<<" - INACTIVE";
         corners_img_pair *= 0.1;
       }
       
-      info_11<<"# used for calibartion : "<<calib.numActiveImagePairs()
+      info_11<<"# used for calibartion : "<<calib.numActiveCheckerboards()
              <<"; global epipolar error : "<<epi_error;
 
       writeTextBlock(corners_img_pair, quick_guide_01, text_org_guide_01);
@@ -199,7 +197,7 @@ int main(int argc, char **argv)
     {
       case 'n':
       case 'N':
-        if( ++pair_idx >= calib.numImagePairs() )
+        if( ++pair_idx >= calib.numCheckerboards() )
           pair_idx = 0;
         update_img = true;
         break;
@@ -207,11 +205,11 @@ int main(int argc, char **argv)
       case 'p':
       case 'P':
         if( --pair_idx < 0 ) 
-          pair_idx = calib.numImagePairs() - 1;
+          pair_idx = calib.numCheckerboards() - 1;
         update_img = true;
         break;
       case ' ':
-        calib.setImagePairActive( pair_idx, !calib.isImagePairActive(pair_idx) );
+        calib.setCheckerboardActive( pair_idx, !calib.isCheckerboardActive(pair_idx) );
         update_img = true;
         break;
       case 'c':
@@ -275,7 +273,7 @@ int main(int argc, char **argv)
       {
        case 'n':
        case 'N':
-         if( ++pair_idx >= calib.numImagePairs() )
+         if( ++pair_idx >= calib.numCheckerboards() )
            pair_idx = 0;
          update_img = true;
          break;
@@ -283,7 +281,7 @@ int main(int argc, char **argv)
         case 'p':
         case 'P':
           if( --pair_idx < 0 ) 
-            pair_idx = calib.numImagePairs() - 1;
+            pair_idx = calib.numCheckerboards() - 1;
           update_img = true;
           break;
         case 27:

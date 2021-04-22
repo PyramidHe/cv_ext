@@ -59,14 +59,10 @@ TEST (CameraCalibrationTest, SingleCameraTest)
 
   cv_ext::CameraCalibration calib_ideal, calib;
 
-  calib_ideal.setBoardSize(board_size);
-  calib_ideal.setSquareSize(s_len);
-  calib_ideal.setUseCheckerboardWhiteCircle(true);
+  calib_ideal.setBoardData(board_size, s_len, true);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setBoardSize(board_size);
-  calib.setSquareSize(s_len);
-  calib.setUseCheckerboardWhiteCircle(true);
+  calib.setBoardData(board_size, s_len, true);
   calib.setMaxNumIter(100);
 
   double t_std_dev = 0.2, r_std_dev = 0.1;
@@ -91,7 +87,7 @@ TEST (CameraCalibrationTest, SingleCameraTest)
     calib.addImage(cb_img);
   }
 
-  ASSERT_TRUE(calib_ideal.numImages() > 0);
+  ASSERT_TRUE(calib_ideal.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
   GTEST_COUT<< "...done! RMS Error : "<<calib_ideal.calibrate()<<std::endl;
@@ -109,7 +105,7 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   ASSERT_TRUE( fabs( est_cam_model.distPx() - cam_model.distPx()) < .001 );
   ASSERT_TRUE( fabs( est_cam_model.distPy() - cam_model.distPy()) < .001 );
 
-  ASSERT_TRUE(calib.numImages() > 0);
+  ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
   GTEST_COUT<< "...done! RMS Error : "<<calib.calibrate()<<std::endl;
@@ -155,15 +151,11 @@ TEST (CameraCalibrationTest, StereoCameraTest)
 
   cv_ext::StereoCameraCalibration calib_ideal, calib;
 
-  calib_ideal.setUseCheckerboardWhiteCircle(true);
-  calib_ideal.setBoardSize(board_size);
-  calib_ideal.setSquareSize(s_len);
+  calib_ideal.setBoardData(board_size, s_len, true);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(board_size);
-  calib.setSquareSize(s_len);
+  calib.setBoardData(board_size, s_len, true);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -204,7 +196,7 @@ TEST (CameraCalibrationTest, StereoCameraTest)
     calib.addImagePair(cb_imgs);
   }
 
-  ASSERT_TRUE(calib_ideal.numImagePairs() > 0);
+  ASSERT_TRUE(calib_ideal.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib_ideal.calibrate()<<std::endl;
@@ -223,7 +215,7 @@ TEST (CameraCalibrationTest, StereoCameraTest)
   ASSERT_TRUE( t_dist < 1e-6 );
 
 
-  ASSERT_TRUE(calib.numImagePairs() > 0);
+  ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib.calibrate()<<std::endl;
@@ -278,15 +270,11 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
 
   cv_ext::MultiStereoCameraCalibration calib_ideal(2), calib(2);
 
-  calib_ideal.setUseCheckerboardWhiteCircle(true);
-  calib_ideal.setBoardSize(board_size);
-  calib_ideal.setSquareSize(s_len);
+  calib_ideal.setBoardData(board_size, s_len, true);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(board_size);
-  calib.setSquareSize(s_len);
+  calib.setBoardData(board_size, s_len, true);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -326,7 +314,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
     calib.addImageTuple(cb_imgs);
   }
 
-  ASSERT_TRUE(calib_ideal.numImageTuples() > 0);
+  ASSERT_TRUE(calib_ideal.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib_ideal.calibrate()<<std::endl;
@@ -345,7 +333,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
   ASSERT_TRUE( t_dist < 1e-6 );
 
 
-  ASSERT_TRUE(calib.numImageTuples() > 0);
+  ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib.calibrate()<<std::endl;
@@ -377,15 +365,11 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
 
   cv_ext::MultiStereoCameraCalibration calib_ideal(num_cameras), calib(num_cameras);
 
-  calib_ideal.setUseCheckerboardWhiteCircle(true);
-  calib_ideal.setBoardSize(board_size);
-  calib_ideal.setSquareSize(s_len);
+  calib_ideal.setBoardData(board_size, s_len, true);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(board_size);
-  calib.setSquareSize(s_len);
+  calib.setBoardData(board_size, s_len, true);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -440,7 +424,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
     calib.addImageTuple(cb_imgs);
   }
 
-  ASSERT_TRUE(calib_ideal.numImageTuples() > 0);
+  ASSERT_TRUE(calib_ideal.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib_ideal.calibrate()<<std::endl;
@@ -460,7 +444,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
     ASSERT_TRUE( t_dist < 1e-6 );
   }
 
-  ASSERT_TRUE(calib.numImageTuples() > 0);
+  ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
   GTEST_COUT<< "...done! Error : "<<calib.calibrate()<<std::endl;
