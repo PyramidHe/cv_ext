@@ -56,7 +56,7 @@ cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size, bool no_distort
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
                                                       const cv::Size &board_size, float square_len,
                                                       const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec,
-                                                      bool has_white_circle, bool create_new_image )
+                                                      cv::Mat pattern_mask, bool create_new_image )
 {
   cv::Size actual_size = board_size;
   actual_size.width += 2;
@@ -108,23 +108,42 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
     }
   }
 
-  if( has_white_circle )
+  if( !pattern_mask.empty() )
   {
     corners.resize(4);
     float orig_x = -square_len*(actual_size.width - 1)/2 + 4*square_len/3,
-          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3;
+          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3,
+          offset_x = 0, offset_y = 0;
+
     corners[0].x = orig_x; corners[0].y = orig_y;
     corners[1].x = orig_x + square_len/3; corners[1].y = orig_y;
     corners[2].x = orig_x + square_len/3; corners[2].y = orig_y + square_len/3;
     corners[3].x = orig_x; corners[3].y = orig_y + square_len/3;
 
-    scene_proj.projectPoints(corners, proj_corners);
+    cv::Point3f pattern_offset(0,0,0);
 
-    std::vector< cv::Point > poly_pts(4);
-    for( int i = 0; i < 4; i++ )
-      poly_pts[i] = cv::Point(cvRound(proj_corners[i].x), cvRound(proj_corners[i].y));
+    std::vector<cv::Point3f> pattern_corners(4);
+    for (int r = 0; r < pattern_mask.rows; r++, pattern_offset.y += square_len )
+    {
+      pattern_offset.x = 0;
+      const uchar *m = pattern_mask.ptr<const uchar>(r);
+      for (int c = 0; c < pattern_mask.cols; c++, m++, pattern_offset.x += square_len )
+      {
+        if(*m)
+        {
+          for( int i = 0; i < 4; i++ )
+            pattern_corners[i] = corners[i] + pattern_offset;
 
-    cv::fillConvexPoly(cb_img, poly_pts, cv::Scalar(255) );
+          scene_proj.projectPoints(pattern_corners, proj_corners);
+
+          std::vector< cv::Point > poly_pts(4);
+          for( int i = 0; i < 4; i++ )
+            poly_pts[i] = cv::Point(cvRound(proj_corners[i].x), cvRound(proj_corners[i].y));
+
+          cv::fillConvexPoly(cb_img, poly_pts, (*m == 1)?cv::Scalar(255):cv::Scalar(0) );
+        }
+      }
+    }
   }
 
   std::vector<cv::Point2f> proj_internal_corners;
