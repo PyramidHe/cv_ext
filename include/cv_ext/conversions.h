@@ -38,8 +38,9 @@
 
 namespace cv_ext
 {
-template <typename _T, int _ROWS, int _COLS> inline void openCv2Eigen( const cv::Mat_<_T> &cv_mat,
-                                                   Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat )
+template <typename _T, int _ROWS, int _COLS>
+inline void openCv2Eigen( const cv::Mat_<_T> &cv_mat,
+                          Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat )
 {
   cv_ext_assert( cv_mat.rows == _ROWS && cv_mat.cols == _COLS);
 
@@ -48,8 +49,9 @@ template <typename _T, int _ROWS, int _COLS> inline void openCv2Eigen( const cv:
       eigen_mat(r,c) = cv_mat(r,c);
 }
 
-template <typename _T, int _ROWS, int _COLS> inline void eigen2openCv( const Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat,
-                                                   cv::Mat_<_T> &cv_mat )
+template <typename _T, int _ROWS, int _COLS>
+inline void eigen2openCv( const Eigen::Matrix<_T, _ROWS, _COLS> &eigen_mat,
+                          cv::Mat_<_T> &cv_mat )
 {
   cv_mat = cv::Mat_<_T>(_ROWS,_COLS);
 
@@ -58,7 +60,8 @@ template <typename _T, int _ROWS, int _COLS> inline void eigen2openCv( const Eig
       cv_mat(r,c) = eigen_mat(r,c);
 }
 
-template <typename _T> inline void angleAxis2RotMat( const cv::Mat &r_vec, cv::Mat &r_mat )
+template <typename _T>
+inline void angleAxis2RotMat( const cv::Mat &r_vec, cv::Mat &r_mat )
 {
   cv_ext_assert( r_vec.rows == 3 );
 
@@ -66,13 +69,15 @@ template <typename _T> inline void angleAxis2RotMat( const cv::Mat &r_vec, cv::M
   cv::Rodrigues(tmp_r_vec, r_mat );
 }
 
-template <typename _T> inline void angleAxis2RotMat( const cv::Vec<_T, 3> &r_vec, cv::Mat &r_mat )
+template <typename _T>
+inline void angleAxis2RotMat( const cv::Vec<_T, 3> &r_vec, cv::Mat &r_mat )
 {
   cv::Mat_<_T>tmp_r_vec(r_vec);
   cv::Rodrigues(tmp_r_vec, r_mat );
 }
 
-template <typename _T> inline void angleAxis2RotMat( const cv::Mat &r_vec, Eigen::Matrix<_T, 3, 3> &r_mat )
+template <typename _T>
+inline void angleAxis2RotMat( const cv::Mat &r_vec, Eigen::Matrix<_T, 3, 3> &r_mat )
 {
   cv_ext_assert( r_vec.rows == 3 );
 
@@ -81,14 +86,16 @@ template <typename _T> inline void angleAxis2RotMat( const cv::Mat &r_vec, Eigen
   openCv2Eigen<_T, 3, 3>( tmp_r_mat, r_mat );
 }
 
-template <typename _T> inline void angleAxis2RotMat( const cv::Vec<_T, 3> &r_vec, Eigen::Matrix<_T, 3, 3> &r_mat)
+template <typename _T>
+inline void angleAxis2RotMat( const cv::Vec<_T, 3> &r_vec, Eigen::Matrix<_T, 3, 3> &r_mat)
 {
   cv::Mat_<_T>tmp_r_vec(r_vec), tmp_r_mat;
   cv::Rodrigues(tmp_r_vec, tmp_r_mat );
   openCv2Eigen<_T, 3, 3>( tmp_r_mat, r_mat );
 }
 
-template <typename _T> inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::Mat &r_vec )
+template <typename _T>
+inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::Mat &r_vec )
 {
   cv_ext_assert( r_mat.rows == 3 && r_mat.cols == 3);
 
@@ -96,7 +103,8 @@ template <typename _T> inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::M
   cv::Rodrigues(tmp_r_mat, r_vec );
 }
 
-template <typename _T> inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::Vec<_T, 3> &r_vec )
+template <typename _T>
+inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::Vec<_T, 3> &r_vec )
 {
   cv_ext_assert( r_mat.rows == 3 && r_mat.cols == 3);
 
@@ -105,21 +113,24 @@ template <typename _T> inline void rotMat2AngleAxis( const cv::Mat &r_mat, cv::V
   r_vec[0] = tmp_r_vec(0); r_vec[1] = tmp_r_vec(1); r_vec[2] = tmp_r_vec(2);
 }
 
-template <typename _T> inline void rotMat2AngleAxis( const Eigen::Matrix<_T, 3, 3> &r_mat, cv::Mat &r_vec )
+template <typename _T>
+inline void rotMat2AngleAxis( const Eigen::Matrix<_T, 3, 3> &r_mat, cv::Mat &r_vec )
 {
   cv::Mat_<_T> tmp_r_mat;
   eigen2openCv<_T, 3, 3>(r_mat, tmp_r_mat);
   cv::Rodrigues(tmp_r_mat, r_vec );
 }
 
-template <typename _T> inline void rotMat2AngleAxis( const Eigen::Matrix<_T, 3, 3> &r_mat, cv::Vec<_T, 3> &r_vec )
+template <typename _T>
+inline void rotMat2AngleAxis( const Eigen::Matrix<_T, 3, 3> &r_mat, cv::Vec<_T, 3> &r_vec )
 {
   cv::Mat_<_T> tmp_r_vec;
   rotMat2AngleAxis<_T>( r_mat, tmp_r_vec );
   r_vec[0] = tmp_r_vec(0); r_vec[1] = tmp_r_vec(1); r_vec[2] = tmp_r_vec(2);
 }
 
-template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, const cv::Mat &t_vec, cv::Mat &g_mat )
+template <typename _T>
+inline void exp2TransfMat( const cv::Mat &r_vec, const cv::Mat &t_vec, cv::Mat &g_mat )
 {
   cv_ext_assert( r_vec.rows == 3 && t_vec.rows == 3);
 
@@ -133,14 +144,16 @@ template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, const cv
       0,          0,          0,          1);
 }
 
-template <typename _T> inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, const cv::Vec<_T, 3> &t_vec, cv::Mat &g_mat )
+template <typename _T>
+inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, const cv::Vec<_T, 3> &t_vec, cv::Mat &g_mat )
 {
   cv::Mat_<_T> tmp_r_vec(r_vec), tmp_t_vec(t_vec);
   exp2TransfMat<_T>( tmp_r_vec, tmp_t_vec, g_mat );
 }
 
-template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, const cv::Mat &t_vec,
-                                Eigen::Matrix<_T, 4, 4> &g_mat )
+template <typename _T>
+inline void exp2TransfMat( const cv::Mat &r_vec, const cv::Mat &t_vec,
+                           Eigen::Matrix<_T, 4, 4> &g_mat )
 {
   cv_ext_assert( r_vec.rows == 3 && t_vec.rows == 3);
 
@@ -153,14 +166,16 @@ template <typename _T> inline void exp2TransfMat( const cv::Mat &r_vec, const cv
       0,          0,          0,          1;
 }
 
-template <typename _T> inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, const cv::Vec<_T, 3> &t_vec,
-                                Eigen::Matrix<_T, 4, 4> &g_mat )
+template <typename _T>
+inline void exp2TransfMat( const cv::Vec<_T, 3> &r_vec, const cv::Vec<_T, 3> &t_vec,
+                           Eigen::Matrix<_T, 4, 4> &g_mat )
 {
   cv::Mat_<_T>tmp_r_vec(r_vec), tmp_t_vec(t_vec);
   exp2TransfMat<_T>( tmp_r_vec, tmp_t_vec, g_mat );
 }
 
-template <typename _T> inline void transfMat2Exp( const cv::Mat &g_mat, cv::Mat &r_vec, cv::Mat &t_vec )
+template <typename _T>
+inline void transfMat2Exp( const cv::Mat &g_mat, cv::Mat &r_vec, cv::Mat &t_vec )
 {
   cv_ext_assert( g_mat.rows == 4 && g_mat.cols == 4);
 
@@ -174,8 +189,8 @@ template <typename _T> inline void transfMat2Exp( const cv::Mat &g_mat, cv::Mat 
   t_vec = (cv::Mat_< _T >(3, 1)<<tmp_g_mat(0,3), tmp_g_mat(1,3), tmp_g_mat(2,3));
 }
 
-template <typename _T> inline void transfMat2Exp( const cv::Mat &g_mat,
-                                cv::Vec<_T, 3> &r_vec, cv::Vec<_T, 3> &t_vec )
+template <typename _T>
+inline void transfMat2Exp( const cv::Mat &g_mat, cv::Vec<_T, 3> &r_vec, cv::Vec<_T, 3> &t_vec )
 {
   cv_ext_assert( g_mat.rows == 4 && g_mat.cols == 4);
 
@@ -185,8 +200,8 @@ template <typename _T> inline void transfMat2Exp( const cv::Mat &g_mat,
   t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
 }
 
-template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat,
-                                cv::Mat &r_vec, cv::Mat &t_vec )
+template <typename _T>
+inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat, cv::Mat &r_vec, cv::Mat &t_vec )
 {
   cv::Mat_< _T > r_mat = (cv::Mat_< _T >(3, 3)
       << g_mat(0,0), g_mat(0,1), g_mat(0,2),
@@ -197,8 +212,9 @@ template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4> 
   t_vec = (cv::Mat_< _T >(3, 1)<<g_mat(0,3), g_mat(1,3), g_mat(2,3));
 }
 
-template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat,
-                                cv::Vec<_T, 3> &r_vec, cv::Vec<_T, 3> &t_vec )
+template <typename _T>
+inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4>  &g_mat,
+                           cv::Vec<_T, 3> &r_vec, cv::Vec<_T, 3> &t_vec )
 {
   cv::Mat_<_T> tmp_r_vec, tmp_t_vec;
   transfMat2Exp<_T>( g_mat, tmp_r_vec, tmp_t_vec );
@@ -206,7 +222,8 @@ template <typename _T> inline void transfMat2Exp( const Eigen::Matrix<_T, 4, 4> 
   t_vec[0] = tmp_t_vec(0); t_vec[1] = tmp_t_vec(1); t_vec[2] = tmp_t_vec(2);
 }
 
-template <typename _T> inline void eigenQuat2Quat( const Eigen::Quaternion< _T > &eigen_r_quat, _T r_quat[4] )
+template <typename _T>
+inline void eigenQuat2Quat( const Eigen::Quaternion< _T > &eigen_r_quat, _T r_quat[4] )
 {
   _T normalizer = eigen_r_quat.norm();
   normalizer = _T(1) / normalizer;
@@ -217,7 +234,8 @@ template <typename _T> inline void eigenQuat2Quat( const Eigen::Quaternion< _T >
   r_quat[3] = normalizer*eigen_r_quat.z();
 }
 
-template <typename _T> inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
+template <typename _T>
+inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
 {
   _T normalizer = std::sqrt(r_quat[0]*r_quat[0] + r_quat[1]*r_quat[1] + r_quat[2]*r_quat[2] + r_quat[3]*r_quat[3]);
   normalizer = _T(1) / normalizer;

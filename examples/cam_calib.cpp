@@ -16,8 +16,8 @@ namespace po = boost::program_options;
 void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar color = Scalar(0,255,0),
                      double font_size = 1.5 )
 {
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
 }
 
 int main(int argc, char **argv)
@@ -78,9 +78,7 @@ int main(int argc, char **argv)
   }
 
   cv_ext::CameraCalibration calib;
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(Size(8,6));
-  calib.setSquareSize(0.04);
+  calib.setBoardData(Size(8,6), 0.04, true);
   calib.setPyramidNumLevels(2);
   
   cout << "Loading images and extracting corners ..."<<endl;
@@ -88,7 +86,7 @@ int main(int argc, char **argv)
     calib.addImageFile (f);
   cout << "...done"<<endl;
   
-  if( !calib.numImages() )
+  if( !calib.numCheckerboards() )
   {
     std::cerr<<"Unable to load images or to extract corners, exiting"<<endl;
     exit(EXIT_FAILURE);
@@ -120,16 +118,16 @@ int main(int argc, char **argv)
       calib.getCornersImage(img_idx,corners_img, scale_factor);      
       
       stringstream info_01, info_11;
-      info_01<<"Image "<<img_idx<<"/"<<calib.numImages()<<"; reprojection error : "
+      info_01<<"Image "<<img_idx<<"/"<<calib.numCheckerboards()<<"; reprojection error : "
              <<calib.getReprojectionError(img_idx);
       
-      if( !calib.isImageActive(img_idx) )
+      if( !calib.isCheckerboardActive(img_idx) )
       {
         info_01<<" - INACTIVE";
         corners_img *= 0.1;
       }
       
-      info_11<<"# used for calibartion : "<<calib.numActiveImages()
+      info_11<<"# used for calibartion : "<<calib.numActiveCheckerboards()
              <<"; global reprojection error : "<<rep_error;
       writeTextBlock(corners_img, quick_guide_01, text_org_guide_01);
       writeTextBlock(corners_img, quick_guide_11, text_org_guide_11);
@@ -150,7 +148,7 @@ int main(int argc, char **argv)
     {
       case 'n':
       case 'N':
-        if( ++img_idx >= calib.numImages() )
+        if( ++img_idx >= calib.numCheckerboards() )
           img_idx = 0;
         update_img = true;
         break;
@@ -158,11 +156,11 @@ int main(int argc, char **argv)
       case 'p':
       case 'P':
         if( --img_idx < 0 ) 
-          img_idx = calib.numImages() - 1;
+          img_idx = calib.numCheckerboards() - 1;
         update_img = true;
         break;
       case ' ':
-        calib.setImageActive( img_idx, !calib.isImageActive(img_idx) );
+        calib.setCheckerboardActive( img_idx, !calib.isCheckerboardActive(img_idx) );
         update_img = true;
         break;
       case 'c':
@@ -210,7 +208,7 @@ int main(int argc, char **argv)
       {
        case 'n':
        case 'N':
-         if( ++img_idx >= calib.numImages() )
+         if( ++img_idx >= calib.numCheckerboards() )
            img_idx = 0;
          update_img = true;
          break;
@@ -218,7 +216,7 @@ int main(int argc, char **argv)
         case 'p':
         case 'P':
           if( --img_idx < 0 ) 
-            img_idx = calib.numImages() - 1;
+            img_idx = calib.numCheckerboards() - 1;
           update_img = true;
           break;
         case 27:

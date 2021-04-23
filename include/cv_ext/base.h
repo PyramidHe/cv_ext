@@ -56,6 +56,20 @@ static inline double sampleGaussian( double mean, double stddev )
 }
 
 /**
+ * @brief Draw a value from a uniform probability density
+ *
+ * @param[in] min Minimum value of the uniform distribution
+ * @param[in] max Maximum value of the uniform distribution
+ *
+ * @return The sampled value
+ * */
+static inline double sampleUniform( double min, double max )
+{
+  std::uniform_real_distribution<> unif_distrib(min, max); ;
+  return unif_distrib(engine);
+}
+
+/**
  * @brief Simple but efficient function to round a positive real value to nearest integer value
  *
  * @tparam _T Data type (e.g., float, double, ...)

@@ -1,6 +1,13 @@
 #include "cv_ext/aligned_mat.h"
 #include "cv_ext/memory.h"
 
+#include <opencv2/core/types_c.h>
+
+// Maintain backwards compatibility with opencv 3
+#ifdef CV_EXT_USING_OPENCV3
+#define AccessFlag int
+#endif
+
 using namespace cv;
 using namespace cv_ext;
 
@@ -12,7 +19,7 @@ public:
   
   // Code modified from OpenCV cv::StdMatAllocator
   UMatData* allocate ( int dims, const int* sizes, int type,
-                       void* data0, size_t* step, int /*flags*/, UMatUsageFlags /*usageFlags*/ ) const
+                       void* data0, size_t* step, AccessFlag /*flags*/, UMatUsageFlags /*usageFlags*/ ) const override
   {
     
     size_t total = CV_ELEM_SIZE ( type );
@@ -20,7 +27,7 @@ public:
     {
       if ( step )
       {
-        if ( data0 && step[i] != CV_AUTOSTEP )
+        if ( data0 && step[i] != CV_AUTO_STEP )
         {
           CV_Assert ( total <= step[i] );
           total = step[i];
@@ -52,7 +59,7 @@ public:
     return u;
   }
 
-  bool allocate ( UMatData* u, int /*accessFlags*/, UMatUsageFlags /*usageFlags*/ ) const
+  bool allocate ( UMatData* u, AccessFlag /*accessFlags*/, UMatUsageFlags /*usageFlags*/ ) const override
   {
     if ( !u )
     {
@@ -61,7 +68,7 @@ public:
     return true;
   }
 
-  void deallocate ( UMatData* u ) const
+  void deallocate ( UMatData* u ) const override
   {
     if ( !u )
     {
@@ -217,3 +224,6 @@ template < MemoryAlignment _align >
   }
 }
 
+#ifdef CV_EXT_USING_OPENCV3
+#undef AccessFlag
+#endif

@@ -16,8 +16,8 @@ namespace po = boost::program_options;
 void writeTextBlock( Mat &img, const string &text, const Point &pos, Scalar color = Scalar(0,255,0),
                      double font_size = 1.5 )
 {
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
-  putText(img, text, pos, CV_FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, Scalar(0,0,0), 2, 8);
+  putText(img, text, pos, cv::FONT_HERSHEY_PLAIN, font_size, color, 1, 8);
 }
 
 int main(int argc, char **argv)
@@ -109,9 +109,7 @@ int main(int argc, char **argv)
   }
 
   cv_ext::MultiStereoCameraCalibration calib(num_cameras);
-  calib.setUseCheckerboardWhiteCircle(true);
-  calib.setBoardSize(Size(8,6));
-  calib.setSquareSize(0.04);
+  calib.setBoardData(Size(8,6), 0.04, true);
   calib.setPyramidNumLevels(2);
 
   std::vector < cv_ext::PinholeCameraModel > cam_models(num_cameras);
@@ -134,7 +132,7 @@ int main(int argc, char **argv)
 
   cout << "...done"<<endl;
 
-  if( !calib.numImageTuples() )
+  if( !calib.numCheckerboards() )
   {
     cerr<<"Unable to load images or to extract corners, exiting"<<endl;
     exit(EXIT_FAILURE);
@@ -178,16 +176,16 @@ int main(int argc, char **argv)
     {
       calib.getCornersImageTuple(tuple_idx, corners_img, scale_factor);
       stringstream info_01, info_11;
-      info_01<<"Tuple "<<tuple_idx<<"/"<<calib.numImageTuples()<<"; epipolar RMSE : "
+      info_01<<"Tuple "<<tuple_idx<<"/"<<calib.numCheckerboards()<<"; epipolar RMSE : "
              <<calib.getEpipolarError(tuple_idx);
 
-      if( !calib.isImageTupleActive(tuple_idx) )
+      if( !calib.isCheckerboardActive(tuple_idx) )
       {
         info_01<<" - INACTIVE";
         corners_img_grid *= 0.1;
       }
 
-      info_11<<"# used for calibartion : "<<calib.numActiveImageTuples()
+      info_11<<"# used for calibartion : "<<calib.numActiveCheckerboards()
              <<"; global epipolar RMSE : "<<epi_rmse;
 
       writeTextBlock(corners_img_grid, quick_guide_01, text_org_guide_01);
@@ -211,7 +209,7 @@ int main(int argc, char **argv)
     {
       case 'n':
       case 'N':
-        if( ++tuple_idx >= calib.numImageTuples() )
+        if( ++tuple_idx >= calib.numCheckerboards() )
           tuple_idx = 0;
         update_img = true;
         break;
@@ -219,11 +217,11 @@ int main(int argc, char **argv)
       case 'p':
       case 'P':
         if( --tuple_idx < 0 )
-          tuple_idx = calib.numImageTuples() - 1;
+          tuple_idx = calib.numCheckerboards() - 1;
         update_img = true;
         break;
       case ' ':
-        calib.setImageTupleActive( tuple_idx, !calib.isImageTupleActive(tuple_idx) );
+        calib.setCheckerboardActive( tuple_idx, !calib.isCheckerboardActive(tuple_idx) );
         update_img = true;
         break;
       case 'c':

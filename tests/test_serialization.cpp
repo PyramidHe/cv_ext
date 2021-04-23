@@ -1,5 +1,6 @@
 #include "cv_ext/serialization.h"
 
+#include <fstream>
 #include <gtest/gtest.h>
 
 TEST (SerializationTest, WriteRead3DTransfToFileTest)

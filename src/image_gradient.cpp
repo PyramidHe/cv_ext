@@ -15,7 +15,13 @@ using namespace cv_ext;
 
 #if defined(CV_EXT_USE_SSE) || defined(CV_EXT_USE_AVX)
 #include <immintrin.h>
-#include "opencv2/core/hal/intrin.hpp"
+
+#ifdef CV_EXT_USING_OPENCV4
+#include <opencv2/core/cv_cpu_helper.h>
+#endif
+
+#include <opencv2/core/hal/intrin.hpp>
+
 #elif defined(CV_EXT_USE_NEON)
 #include <arm_neon.h>
 #endif
