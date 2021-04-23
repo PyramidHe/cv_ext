@@ -116,7 +116,7 @@ endif()
 
 find_package( Eigen3 REQUIRED )
 
-find_package( PCL 1.7 REQUIRED )
+find_package( PCL REQUIRED )
 add_definitions(${PCL_DEFINITIONS})
 
 # Workaround to avoit a QT5 bug: https://gitlab.kitware.com/cmake/cmake/issues/16915
