@@ -9,46 +9,6 @@
 
 #include "tests_utils.h"
 
-bool findCheckerboardCornersPyr ( cv::Mat img, cv::Size board_size, std::vector<cv::Point2f> &img_pts )
-{
-  cv::Mat meta;
-//  if( cv::findChessboardCornersSB ( img, board_size, img_pts,
-//                                    cv::CALIB_CB_NORMALIZE_IMAGE | cv::CALIB_CB_EXHAUSTIVE | cv::CALIB_CB_LARGER, meta )
-  std::vector< cv::Rect > rois;
-  rois.push_back(cv::Rect(0,0, img.cols, img.rows));
-  rois.push_back(cv::Rect(0,0, img.cols/2, img.rows));
-  rois.push_back(cv::Rect(img.cols/2,0, img.cols - img.cols/2, img.rows));
-  rois.push_back(cv::Rect(0,0, img.cols, img.rows/2));
-  rois.push_back(cv::Rect(0,img.rows/2, img.cols, img.rows - img.rows/2));
-  rois.push_back(cv::Rect(0,0, img.cols/3, img.rows));
-  rois.push_back(cv::Rect(img.cols/3,0,img.cols - 2*img.cols/3, img.rows));
-  rois.push_back(cv::Rect(2*img.cols/3,0,img.cols - 2*img.cols/3, img.rows));
-
-  for( auto &r : rois )
-  {
-
-    if( cv::findChessboardCorners ( img(r), board_size, img_pts,
-                                    cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_FAST_CHECK | cv::CALIB_CB_NORMALIZE_IMAGE  ) )
-    {
-      cv::Point2f offset(r.x, r.y);
-      for( auto &p : img_pts )
-        p += offset;
-
-      cv::cornerSubPix ( img, img_pts, cv::Size ( 11,11 ), cv::Size ( -1,-1 ),
-                         cv::TermCriteria ( cv::TermCriteria::EPS+cv::TermCriteria::COUNT, 30, 0.1 ) );
-      return true;
-    }
-  }
-//  if( cv::findChessboardCorners ( img, board_size, img_pts,
-//                                  cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_FAST_CHECK | cv::CALIB_CB_NORMALIZE_IMAGE  ) )
-//  {
-//    cv::cornerSubPix ( img, img_pts, cv::Size ( 11,11 ), cv::Size ( -1,-1 ),
-//                       cv::TermCriteria ( cv::TermCriteria::EPS+cv::TermCriteria::COUNT, 30, 0.1 ) );
-//    return true;
-//  }
-  return false;
-}
-
 TEST (CameraCalibrationTest, SingleCameraTest)
 {
   const cv::Size img_size(1024, 768);

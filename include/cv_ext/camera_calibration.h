@@ -33,7 +33,6 @@
 #include <vector>
 #include <utility>
 #include <list>
-#include <armadillo>
 
 #include "cv_ext/pinhole_camera_model.h"
 #include "cv_ext/stereo_camera.h"

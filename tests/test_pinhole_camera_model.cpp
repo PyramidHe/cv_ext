@@ -9,7 +9,7 @@
 
 #include <boost/filesystem.hpp>
 
-// TODO Missing tests: normalize() method, setSizeScaleFactor(), ...
+// TODO Missing tests: normalize() method, setSizeScaleFactor(), clear(), ...
 
 static void compareCameras( const cv_ext::PinholeCameraModel &cam0,
                             const cv_ext::PinholeCameraModel &cam1,
