@@ -490,12 +490,12 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
 //  }
 }
 
-TEST (CameraCalibrationTest, MultiStereoCameraTestAutoCalib)
+TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
 {
   const cv::Size img_size(1024, 768);
   const cv::Size board_size(7, 13);
   const float s_len = 0.034;
-  const int num_views = 5;
+  const int num_views = 10;
   const int num_cameras = 8;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
@@ -530,8 +530,6 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestAutoCalib)
   calib.setMultipleBoardsData(board_size, s_len, pattern_masks);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
-
-
 
   std::vector<cv::Mat_<double> > rig_r_vec(num_cameras), rig_r_mat(num_cameras), rig_t_vec(num_cameras);
 
@@ -596,9 +594,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestAutoCalib)
       cb_imgs[j].setTo(cv::Scalar(128));
     }
 
-
-
-    std::vector< std::vector< cv::Point2f > > corners(num_cameras);
+    std::vector< std::vector< std::vector< cv::Point2f > > >tmp_corners(c_pattern_n_boards);
     cv::Mat_<double> cam_r_mat(3, 3), cam_r_vec(3, 1), cam_t_vec(3, 1);
     for (int j = 0; j < num_cameras; j++)
     {
@@ -607,76 +603,73 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestAutoCalib)
         cam_r_mat = rig_r_mat[j] * boards_r_mat[k];
         cv_ext::rotMat2AngleAxis<double>(cam_r_mat, cam_r_vec);
         cam_t_vec = rig_r_mat[j] * boards_t_vec[k] + rig_t_vec[j];
-        corners[j] =
-            generateCheckerboardImage(cb_imgs[j], cam_models[j], board_size, s_len, cam_r_vec, cam_t_vec, pattern_masks[k], false);
+        tmp_corners[k].emplace_back(generateCheckerboardImage(cb_imgs[j], cam_models[j], board_size, s_len,
+                                                              cam_r_vec, cam_t_vec, pattern_masks[k], false));
       }
     }
 
+    std::vector< std::vector< cv::Point2f > > corners;
+    for (int k = 0; k < c_pattern_n_boards; k++)
+    {
+      int valid_cams = 0;
+      for (int j = 0; j < num_cameras; j++)
+        valid_cams += static_cast<int>( tmp_corners[k][j].size() ) != 0;
 
-//    cv::Mat dbg_img;
-//    cv::cvtColor( cb_imgs[j],dbg_img, cv::COLOR_GRAY2BGR );
-//    cv::resize(dbg_img, display_imgs[j], display_imgs[j].size());
-//
-//
-//    cv_ext::showImage(rig_display_imgs, "", false);
-//
+      if( valid_cams > 1 )
+        corners.insert(corners.begin(), tmp_corners[k].begin(), tmp_corners[k].end());
+    }
 
-    int valid_cams = 0;
-    for( int k = 0; k < num_cameras; k++ )
-      valid_cams += static_cast<int>( corners[k].size() ) != 0;
-
-    if( valid_cams > 1 )
+    if( corners.size() )
       calib_ideal.addImageTuple(cb_imgs, corners);
 
     calib.addImageTuple(cb_imgs);
   }
 
-  for(int i = 0; i < calib_ideal.numCheckerboards(); i++)
-  {
-    std::vector <cv::Mat> cb_imgs;
-    calib_ideal.getCornersImageTuple(i, cb_imgs);
-    for( int j = 0; j < num_cameras; j++ )
-      cv::resize(cb_imgs[j], display_imgs[j], display_imgs[j].size());
+  ASSERT_TRUE(calib_ideal.numCheckerboards() > 0);
 
-    cv_ext::showImage(rig_display_imgs, "", false);
+  GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
+  GTEST_COUT<< "...done! Error : "<<calib_ideal.calibrate()<<std::endl;
+
+  std::vector<cv::Mat> est_r_mats, est_t_vecs;
+
+  calib_ideal.getExtrinsicsParameters(est_r_mats, est_t_vecs );
+
+  for (int i = 0; i < num_cameras; i++)
+  {
+    double r_dist = cv_ext::rotationDist(rig_r_mat[i], est_r_mats[i]);
+    double t_dist = cv::norm(rig_t_vec[i], est_t_vecs[i]);
+
+//    std::cout<<r_dist<<" "<<t_dist<<std::endl;
+
+    ASSERT_TRUE( r_dist < 1e-6 );
+    ASSERT_TRUE( t_dist < 1e-6 );
   }
 
-//  ASSERT_TRUE(calib_ideal.numImageTuples() > 0);
-//
-//  GTEST_COUT<< "Calibrating with ideal corners..."<<std::endl;
-//  GTEST_COUT<< "...done! Error : "<<calib_ideal.calibrate()<<std::endl;
-//
-//  std::vector<cv::Mat> est_r_mats, est_t_vecs;
-//
-//  calib_ideal.getExtrinsicsParameters(est_r_mats, est_t_vecs );
-//
-//  for (int i = 0; i < num_cameras; i++)
+  ASSERT_TRUE(calib.numCheckerboards() > 0);
+
+  GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
+  GTEST_COUT<< "...done! Error : "<<calib.calibrate()<<std::endl;
+
+  calib.getExtrinsicsParameters(est_r_mats, est_t_vecs );
+
+  for (int i = 0; i < num_cameras; i++)
+  {
+    double r_dist = cv_ext::rotationDist(rig_r_mat[i], est_r_mats[i]);
+    double t_dist = cv::norm(rig_t_vec[i], est_t_vecs[i]);
+
+//    std::cout<<r_dist<<" "<<t_dist<<std::endl;
+
+    ASSERT_TRUE( r_dist < 0.002 );
+    ASSERT_TRUE( t_dist < 0.002 );
+  }
+
+//  for(int i = 0; i < calib.numCheckerboards(); i++)
 //  {
-//    double r_dist = cv_ext::rotationDist(rig_r_mat[i], est_r_mats[i]);
-//    double t_dist = cv::norm(rig_t_vec[i], est_t_vecs[i]);
+//    std::vector <cv::Mat> cb_imgs;
+//    calib.getCornersImageTuple(i, cb_imgs);
+//    for( int j = 0; j < num_cameras; j++ )
+//      cv::resize(cb_imgs[j], display_imgs[j], display_imgs[j].size());
 //
-////    std::cout<<r_dist<<" "<<t_dist<<std::endl;
-//
-//    ASSERT_TRUE( r_dist < 1e-6 );
-//    ASSERT_TRUE( t_dist < 1e-6 );
+//    cv_ext::showImage(rig_display_imgs, "", false);
 //  }
-//
-//  ASSERT_TRUE(calib.numImageTuples() > 0);
-//
-//  GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
-//  GTEST_COUT<< "...done! Error : "<<calib.calibrate()<<std::endl;
-//
-//  calib.getExtrinsicsParameters(est_r_mats, est_t_vecs );
-//
-//  for (int i = 0; i < num_cameras; i++)
-//  {
-//    double r_dist = cv_ext::rotationDist(rig_r_mat[i], est_r_mats[i]);
-//    double t_dist = cv::norm(rig_t_vec[i], est_t_vecs[i]);
-//
-////    std::cout<<r_dist<<" "<<t_dist<<std::endl;
-//
-//    ASSERT_TRUE( r_dist < 0.002 );
-//    ASSERT_TRUE( t_dist < 0.002 );
-
-
 }
