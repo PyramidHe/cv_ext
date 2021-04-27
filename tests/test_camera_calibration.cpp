@@ -14,7 +14,7 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   const cv::Size img_size(1024, 768);
   const cv::Size board_size(9,7);
   const float s_len = 0.05;
-  const int num_boards = 50;
+  const int num_boards = 100   ;
   cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
   pattern_mask.at<uchar>(0,0) = 1;
 
@@ -462,7 +462,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
   const cv::Size img_size(1024, 768);
   const cv::Size board_size(7, 13);
   const float s_len = 0.034;
-  const int num_views = 10;
+  const int num_views = 50;
   const int num_cameras = 8;
   cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
   pattern_mask.at<uchar>(0,0) = 1;
@@ -477,7 +477,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
 
   for (int k = 0; k < c_pattern_n_boards; k++)
   {
-    pattern_masks[k] = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
+    pattern_masks[k] = cv_ext::getStandardPatternMask(board_size);
     pattern_masks[k].at<uchar>(0,0) = 1;
   }
 
@@ -514,15 +514,6 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
 
     rig_t_vec[i] = -rig_r_mat[i] * ref_t_vec + ref_t_vec;
   }
-
-  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
-  std::vector<cv::Mat> display_imgs(8);
-  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
-  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
-  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
-
 
   const double y_pattern_rot = M_PI/8, x_translation =.3, z_translation = .05;
   std::vector< cv::Mat_<double> > boards_init_r_mat(c_pattern_n_boards),
@@ -613,7 +604,8 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
     ASSERT_TRUE( r_dist < 1e-6 );
     ASSERT_TRUE( t_dist < 1e-6 );
   }
-// TODO YOU ARE HERE
+
+
   ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
@@ -632,6 +624,14 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
     ASSERT_TRUE( t_dist < 0.002 );
   }
 
+//  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
+//  std::vector<cv::Mat> display_imgs(8);
+//  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
+//  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
+//    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
+//  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
+//    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
+//
 //  for(int i = 0; i < calib.numCheckerboards(); i++)
 //  {
 //    std::vector <cv::Mat> cb_imgs;

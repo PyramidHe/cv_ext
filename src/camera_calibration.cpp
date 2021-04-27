@@ -467,15 +467,14 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::P
   return pattern_founds > 0;
 }
 
-void CameraCalibrationBase::getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, const cv::Mat &dst_img,
+void CameraCalibrationBase::getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, cv::Mat &dst_img,
                                               cv::Size size, float scale_factor )
 {
   Mat img = cacheGetImage ( cached_image_idx );
-
   if( size == cv::Size(0,0) && scale_factor <= 1 )
   {
     if ( img.channels() < 3 )
-      cvtColor ( img, dst_img, COLOR_GRAY2BGR );
+      cvtColor ( img, dst_img, cv::COLOR_GRAY2BGR );
     else
       img.copyTo(dst_img);
 
@@ -501,7 +500,7 @@ void CameraCalibrationBase::getCornersImage ( int cached_image_idx, const std::v
     }
 
     if ( img.channels() < 3 )
-      cvtColor ( img, img, COLOR_GRAY2BGR );
+      cvtColor ( img, img, cv::COLOR_GRAY2BGR );
 
     cv::resize ( img, dst_img, size );
     drawChessboardCorners ( dst_img, board_size_, Mat ( img_pts ), true );

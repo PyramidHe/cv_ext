@@ -193,7 +193,7 @@ protected:
   //! Extract corners from an image, in case multiple checkerboards are used
   bool findCorners ( const cv::Mat &img, std::vector< std::vector<cv::Point2f> > &img_pts_vec );
 
-  void getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, const cv::Mat &dst_img,
+  void getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, cv::Mat &dst_img,
                          cv::Size size, float scale_factor );
   void getCornersDistribution ( const std::vector< std::vector<cv::Point2f> > &corners,
                                 const std::vector<bool> &masks,
