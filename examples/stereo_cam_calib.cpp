@@ -100,9 +100,15 @@ int main(int argc, char **argv)
   {
     cerr<<"Images folder should contain the same number of images, in the same order"<<endl;
     exit(EXIT_FAILURE);      
-  } 
+  }
+
   cv_ext::StereoCameraCalibration calib;
-  calib.setBoardData(Size(8,6), 0.04, true);
+
+  Size board_size(8,6);
+  cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
+  pattern_mask.at<uchar>(0,6) = 1;
+  calib.setBoardData(board_size, 0.04, pattern_mask);
   calib.setPyramidNumLevels(2);
   if( precomputed_intrinsics )
   {
@@ -162,7 +168,7 @@ int main(int argc, char **argv)
   {
     if( update_img )
     {
-      calib.getCornersImagePair(pair_idx, corners_img, scale_factor);
+      calib.getCornersImagePair(pair_idx, corners_img, corners_img[0].size());
       stringstream info_01, info_11;
       info_01<<"Pair "<<pair_idx<<"/"<<calib.numCheckerboards()<<"; epipolar error : "
              <<calib.getEpipolarError(pair_idx);
@@ -182,7 +188,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_pair, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_pair);
 
-      calib.getCornersDistribution( 30, corner_dist, scale_factor);
+      calib.getCornersDistribution( 30, corner_dist, corner_dist[0].size());
       for( int k = 0; k < 2; k++ )
       {
         double min_val, max_val;
@@ -262,7 +268,7 @@ int main(int argc, char **argv)
       if(update_img)
       {
         Mat und_img;
-        calib.rectifyImagePair(pair_idx,rect_img,scale_factor);
+        calib.getRectifiedImagePair(pair_idx,rect_img,rect_img[0].size());
         for( int j = 0; j < rect_img_pair.rows; j += 16 )
           line(rect_img_pair, Point(0, j), Point(rect_img_pair.cols, j), Scalar(0, 255, 0), 1, 8);
         writeTextBlock(rect_img_pair, quick_guide_01, text_org_guide_01);
