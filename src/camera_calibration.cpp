@@ -424,20 +424,22 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::P
 
       if( pattern_idx >= 0 )
       {
+        // Mask out the found checkerboard
+        mask_pts[0] = cv::Point(img_pts[0]);
+        mask_pts[1] = cv::Point(img_pts[board_size_.width-1]);
+        mask_pts[2] = cv::Point(img_pts[board_size_.width*board_size_.height - 1]);
+        mask_pts[3] = cv::Point(img_pts[board_size_.width*(board_size_.height-1)]);
+
+        cv::fillConvexPoly(search_img, cv::Mat(mask_pts), cv::Scalar(0, 0, 255), 8, 0);
+
+
         refineCorners(img_pyr, img_pts);
         img_pts_vec[pattern_idx] = img_pts;
         pattern_founds++;
       }
-
-      // Mask out the found checkerboard
-      mask_pts[0] = cv::Point(img_pts[0]);
-      mask_pts[1] = cv::Point(img_pts[board_size_.width-1]);
-      mask_pts[2] = cv::Point(img_pts[board_size_.width*board_size_.height - 1]);
-      mask_pts[3] = cv::Point(img_pts[board_size_.width*(board_size_.height-1)]);
-
-      cv::fillConvexPoly(search_img, cv::Mat(mask_pts), cv::Scalar(0, 0, 255), 8, 0);
+      else
+        corners_found = false;
     }
-
   }while ( corners_found );
 
   return pattern_founds > 0;
@@ -458,7 +460,7 @@ int CameraCalibrationBase::matchCirclesPatterns(const Mat &img, vector<Point2f> 
   }
 
   // ... binarize the sampled values by using the Otsu method ...
-  cv::threshold	(	circles_val, binarized_circles_val[0], 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU );
+  cv::threshold	(	circles_val, binarized_circles_val[0], 0, 1, cv::THRESH_BINARY | cv::THRESH_OTSU );
   // ...and get also the flipped (i.e., the rotated) version
   cv::flip	(	binarized_circles_val[0], binarized_circles_val[1], -1 );
 
@@ -471,10 +473,10 @@ int CameraCalibrationBase::matchCirclesPatterns(const Mat &img, vector<Point2f> 
       for (int r = 0; r < rows; r++)
       {
         const uchar *m = pattern_masks_[i].ptr<const uchar>(r),
-            *v = binarized_circles_val[j].ptr<const uchar>(r);
+                    *v = binarized_circles_val[j].ptr<const uchar>(r);
         for (int c = 0; c < cols; c++, m++, v++)
         {
-          if ((*m == 1 && *v == 0) || (*m == 2 && *v == 255))
+          if ( *m != *v )
           {
             good_match = false;
             break;
@@ -485,6 +487,15 @@ int CameraCalibrationBase::matchCirclesPatterns(const Mat &img, vector<Point2f> 
 
       if (good_match)
       {
+//        std::cout<<i<<", "<<j<<std::endl;
+//        cv::Mat dbg_img1 = img.clone(), dbg_img2, dbg_img3;
+//        drawChessboardCorners ( dbg_img1, board_size_, Mat ( img_pts ), true );
+//        cv::resize(binarized_circles_val[j],dbg_img2,cv::Size(0,0), 16,16, cv::INTER_NEAREST);
+//        cv::resize(pattern_masks_[i],dbg_img3,cv::Size(0,0), 16,16, cv::INTER_NEAREST);
+//        cv_ext::showImage(dbg_img1,"dbg_img1",true, 1);
+//        cv_ext::showImage(dbg_img2,"dbg_img2",true, 1);
+//        cv_ext::showImage(dbg_img3,"dbg_img3");
+
         // The pattern is matched with the checkerboard rotated by 180 degrees: fix it
         if(j) std::reverse(img_pts.begin(), img_pts.end());
         return i;
@@ -582,12 +593,15 @@ void CameraCalibration::addImage(const Mat &img, const vector<std::vector<cv::Po
   // Store extracted corners
   for( auto &pts : corners_pts )
   {
-    cb_corners_.push_back (pts );
-    cb_masks_.push_back ( true );
-    cb_errors_.push_back (std::numeric_limits<double>::infinity() );
-    num_cb_++;
-    num_active_cb_++;
-    cb_img_map_.push_back(num_images_);
+    if(static_cast<int>(pts.size()) == board_size_.width*board_size_.height )
+    {
+      cb_corners_.push_back (pts );
+      cb_masks_.push_back ( true );
+      cb_errors_.push_back (std::numeric_limits<double>::infinity() );
+      num_cb_++;
+      num_active_cb_++;
+      cb_img_map_.push_back(num_images_);
+    }
   }
 
   // First image? Set image size and type
