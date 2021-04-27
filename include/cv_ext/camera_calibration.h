@@ -44,6 +44,8 @@
 
 namespace cv_ext
 {
+// TODO Add documentation
+cv::Mat getStandardPatternMask(cv::Size board_size, bool origin_black = true );
 
 /** @brief Abstract base class for calibration objects */       
 class CameraCalibrationBase
@@ -66,6 +68,8 @@ public:
    */
   virtual ~CameraCalibrationBase() = 0;
 
+  // TODO Update this documentation
+  void setBoardData( const cv::Size &board_size, double square_size );
   /** @brief Set the size of the checkerboard and the size of its squares if a single board is used
    *
    * @param[in] board_size Internal corners size (width X height)
@@ -81,7 +85,7 @@ public:
    * a white circle in the internal black square corresponding to the origin of their reference frame.
    * @note This method is mutually exclusive with respect to setMultipleBoardsData().
    **/
-  void setBoardData( const cv::Size &board_size, double square_size, bool origin_white_circle = false );
+  void setBoardData( const cv::Size &board_size, double square_size, const cv::Mat &pattern_mask );
 
   /** @brief Set the size of the checkerboard(s), the size of its squares and the pattern masks
    *
@@ -117,7 +121,7 @@ public:
   /** @brief Provides the vector of matrices, one for board, representing unique patterns of white or black circles
    *
    * Checkerboards can be characterized by an unique pattern of white or black circles drawn inside
-   * specific black or white (interla) squares, respectively. This method returns all the matrices that represent
+   * specific black or white (internal) squares, respectively. This method returns all the matrices that represent
    * such patterns (see setMultipleBoardsData()).
    * @note This method returns an empty vector when using a single checkerboard without any pattern, see the
    * setBoardData() method.
@@ -188,6 +192,12 @@ protected:
   bool findCorners ( const cv::Mat &img, std::vector<cv::Point2f> &img_pts );
   //! Extract corners from an image, in case multiple checkerboards are used
   bool findCorners ( const cv::Mat &img, std::vector< std::vector<cv::Point2f> > &img_pts_vec );
+
+  void getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, cv::Mat &dst_img,
+                         cv::Size size, float scale_factor );
+  void getCornersDistribution ( const std::vector< std::vector<cv::Point2f> > &corners,
+                                const std::vector<bool> &masks,
+                                float kernel_stdev, cv::Mat &dst_img, cv::Size size, float scale_factor );
 
   cv::Size board_size_ = cv::Size(-1,-1);
   double square_size_ = 0.0f;
@@ -391,9 +401,10 @@ public:
    * 
    * @param[in] i Index of the checkerboard, from 0 to numCheckerboards() - 1
    * @param[out] corners_img Output image with represented the extracted corners
-   * @param[in] scale_factor The output image scale factor, it should be >= 1 
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
+   * @param[in] scale_factor The output image scale factor, used if size is zero; it should be >= 1
    */  
-  void getCornersImage( int i, cv::Mat &corners_img, float scale_factor = 1.0f );
+  void getCornersImage( int i, cv::Mat &corners_img, cv::Size size = cv::Size(0,0), float scale_factor = 1.0f );
 
   /** @brief Provides a possibly scaled image that depicts a qualitative representation of the
    *  non-normalized density of the checkerboard corners
@@ -401,6 +412,7 @@ public:
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density 
    *                         estimation
    * @param[out] corner_dist Output corner distribution image  (one channel, depth CV_32F)
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    * 
    * getCornersDistribution() considers the corners extracted from each checkerboard (see addImage() and
@@ -409,15 +421,18 @@ public:
    * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1) 
    * with standard deviation kernel_stdev.
    */  
-  void getCornersDistribution( float kernel_stdev, cv::Mat &corner_dist, float scale_factor = 1.0f );
+  void getCornersDistribution( float kernel_stdev, cv::Mat &corner_dist, cv::Size size = cv::Size(0,0),
+                               float scale_factor = 1.0f );
   
   /** @brief Provides a possibly scaled image of checkerboad, undistorted using the current calibration parameters
    * 
    * @param[in] i Index of the image, from 0 to numImages() - 1
    * @param[out] und_img Output undistorted image
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    */
-  void getUndistortedImage( int i, cv::Mat &und_img, float scale_factor = 1.0f );
+  void getUndistortedImage( int i, cv::Mat &und_img, cv::Size size = cv::Size(0,0),
+                            float scale_factor = 1.0f );
 
   /** @brief Clear all the loaded images and the chache **/
   void clear();
@@ -648,9 +663,11 @@ public:
    * 
    * @param[in] i Index of the checkerboard, from 0 to numCheckerboards() - 1
    * @param[out] corners_img Output image pair with represented the extracted corners
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1 
    */  
-  void getCornersImagePair( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
+  void getCornersImagePair( int i, std::vector< cv::Mat > &corners_imgs, cv::Size size = cv::Size(0,0),
+                            float scale_factor = 1.0f );
   
   /** @brief Provides a pair of possibly scaled images that depicts a qualitative representation of the
    *  non-normalized density of the checkerboard corners
@@ -658,6 +675,7 @@ public:
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density 
    *                         estimation
    * @param[out] corner_dists Output corner distribution images (one channel, depth CV_32F)
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    * 
    * getCornersDistribution() considers the corners extracted from each added image pair
@@ -666,18 +684,21 @@ public:
    * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1) 
    * with standard deviation kernel_stdev
    */  
-  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, float scale_factor = 1.0f );
+  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists,
+                               cv::Size size = cv::Size(0,0), float scale_factor = 1.0f );
   
   /** @brief Provides a pair of possibly scaled rectified images
    * 
    * @param[in] i Index of the image pair to be rectified, from 0 to numImagePairs() - 1
    * @param[out] corners_img Output rectified image pair
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor
    *
    * This method internally uses the StereoRectification() object, can can be called only after calibrate(),
    * otherwise two empty images will be returned.
    */  
-  void rectifyImagePair( int i, std::vector< cv::Mat > &rect_imgs, float scale_factor = 1.0f );
+  void getRectifiedImagePair( int i, std::vector< cv::Mat > &rect_imgs, cv::Size size = cv::Size(0,0),
+                              float scale_factor = 1.0f );
 
   /** @brief Clear all the loaded images and the chache **/
   void clear();
@@ -853,9 +874,11 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    *
    * @param[in] i Index of the image pair, from 0 to numImageTuples() - 1
    * @param[out] corners_img Output image tuple with represented the extracted corners
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    */
-  void getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor = 1.0f );
+  void getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs, cv::Size size = cv::Size(0,0),
+                             float scale_factor = 1.0f );
 
   /** @brief Provides a tuple of possibly scaled images that depicts a qualitative representation of the
    *  non-normalized density of the checkerboard corners
@@ -863,6 +886,7 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    * @param[in] kernel_stdev Standard deviation of the Gaussian kernel used in the density
    *                         estimation
    * @param[out] corner_dists Output corner distribution images (one channel, depth CV_32F)
+   * @param[in] size Size of the output image; if zero, the image is scaled according to the scale factor parameter
    * @param[in] scale_factor The output image scale factor, it should be >= 1
    *
    * getCornersDistribution() considers the corners extracted from each checkerboard
@@ -871,7 +895,8 @@ class MultiStereoCameraCalibration : public CameraCalibrationBase
    * of the Parzen–Rosenblatt window method, using a non-normalized Gaussian kernel (kernel(0,0) = 1)
    * with standard deviation kernel_stdev
    */
-  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, float scale_factor = 1.0f );
+  void getCornersDistribution( float kernel_stdev, std::vector< cv::Mat > &corner_dists, cv::Size size = cv::Size(0,0),
+                               float scale_factor = 1.0f );
 
   /** @brief Clear all the loaded images and the chache **/
   void clear();

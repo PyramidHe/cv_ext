@@ -180,6 +180,28 @@ static inline double computeEpipolarSquareDistance ( const Eigen::Matrix3d &ess_
     return 0.0;
 }
 
+
+cv::Mat cv_ext::getStandardPatternMask(cv::Size board_size, bool origin_black)
+{
+  board_size.width -= 1;
+  board_size.height -= 1;
+  cv::Mat pattern_mask( board_size, cv::DataType<unsigned char>::type );
+  unsigned char origin_val = origin_black?0:1, val;
+  for( int r = 0; r < board_size.height; r++ )
+  {
+    unsigned char *p = pattern_mask.ptr<unsigned char>(r);
+    val =  origin_val;
+    for( int c = 0; c < board_size.width; c++, p++ )
+    {
+      *p = val;
+      val = !val;
+    }
+    origin_val = !origin_val;
+  }
+  return pattern_mask;
+}
+
+
 // CameraCalibrationBase implementation
 
 CameraCalibrationBase::CameraCalibrationBase ( int cache_max_size, const std::string &tmp_folder ) :
@@ -305,38 +327,38 @@ string CameraCalibrationBase::getCacheFilename ( int i )
 
   return cf_path.string();
 }
-void CameraCalibrationBase::setBoardData( const cv::Size &board_size, double square_size,
-                                          bool origin_white_circle )
+
+void CameraCalibrationBase::setBoardData( const cv::Size &board_size, double square_size  )
 {
   cv_ext_assert( board_size.width > 0 && board_size.height > 0 && board_size.width != board_size.height );
   cv_ext_assert( square_size > 0 );
   board_size_ = board_size;
   square_size_ = square_size;
-
-  if( origin_white_circle )
-  {
-    pattern_masks_.clear();
-    // Add one pattern mask with a white circle in suqare (0,0)
-    pattern_masks_.emplace_back( cv::Mat( cv::Size( board_size_.width - 1, board_size_.height - 1 ),
-                                          cv::DataType<uchar>::type ) );
-    pattern_masks_.back().at<uchar>(0,0) = 1;
-
-    patternMasksSetup();
-  }
 }
-void CameraCalibrationBase::setMultipleBoardsData(const Size &board_size,
-                                                  double square_size,
+
+void CameraCalibrationBase::setBoardData(const Size &board_size, double square_size, const cv::Mat &pattern_mask)
+{
+  setBoardData(board_size, square_size);
+  pattern_masks_.push_back(pattern_mask);
+  patternMasksSetup();
+}
+
+void CameraCalibrationBase::setMultipleBoardsData(const Size &board_size, double square_size,
                                                   const vector<cv::Mat> &pattern_masks)
 {
   cv_ext_assert( pattern_masks.size() );
-  setBoardData(board_size, square_size, false);
+  setBoardData(board_size, square_size);
   pattern_masks_ = pattern_masks;
-
   patternMasksSetup();
 }
 
 void CameraCalibrationBase::patternMasksSetup()
 {
+  for( auto &patt : pattern_masks_ )
+  {
+    cv_ext_assert(patt.cols == board_size_.width -1 && patt.rows == board_size_.height - 1);
+    cv_ext_assert(patt.type() == cv::DataType<uchar>::type );
+  }
   square_corners_.resize(4);
   test_pts_.resize(5);
 
@@ -444,6 +466,101 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::P
 
   return pattern_founds > 0;
 }
+
+void CameraCalibrationBase::getCornersImage ( int cached_image_idx, const std::vector<cv::Point2f> &corners, cv::Mat &dst_img,
+                                              cv::Size size, float scale_factor )
+{
+  Mat img = cacheGetImage ( cached_image_idx );
+  if( size == cv::Size(0,0) && scale_factor <= 1 )
+  {
+    if ( img.channels() < 3 )
+      cvtColor ( img, dst_img, cv::COLOR_GRAY2BGR );
+    else
+      img.copyTo(dst_img);
+
+    drawChessboardCorners (dst_img, board_size_, Mat (corners ), true );
+  }
+  else
+  {
+    std::vector<cv::Point2f> img_pts;
+    if( size == cv::Size(0,0) )
+    {
+      float scale = 1.0f/scale_factor;
+      for ( auto &p : corners )
+        img_pts.push_back ( scale*p );
+      size = Size(round(scale*img.cols), round(scale*img.rows));
+    }
+    else
+    {
+      float scale_x = static_cast<double>(size.width)/img.cols,
+            scale_y = static_cast<double>(size.height)/img.rows;
+
+      for ( auto &p : corners )
+        img_pts.push_back ( cv::Point2f(scale_x*p.x, scale_y*p.y) );
+    }
+
+    if ( img.channels() < 3 )
+      cvtColor ( img, img, cv::COLOR_GRAY2BGR );
+
+    cv::resize ( img, dst_img, size );
+    drawChessboardCorners ( dst_img, board_size_, Mat ( img_pts ), true );
+  }
+}
+
+void CameraCalibrationBase::getCornersDistribution( const std::vector< std::vector<cv::Point2f> > &corners,
+                                                    const std::vector<bool> &masks,
+                                                    float kernel_stdev, Mat &dst_img, cv::Size size, float scale_factor )
+{
+  if ( scale_factor < 1 )
+    scale_factor = 1.0f;
+
+  float scale_x = 1.0f, scale_y = 1.0f;
+  if( size == cv::Size(0,0) )
+  {
+    scale_x = scale_y = 1.0f/scale_factor;
+    size = Size(round(scale_x*image_size_.width), round(scale_y*image_size_.height));
+  }
+  else
+  {
+    scale_x = static_cast<double>(size.width)/image_size_.width;
+    scale_y = static_cast<double>(size.height)/image_size_.height;
+  }
+
+  Mat accumulator = Mat::zeros ( size, cv::DataType<float>::type );
+
+  if( dst_img.type() != accumulator.type() || dst_img.size() != accumulator.size() )
+    dst_img.create(accumulator.size(), accumulator.type() );
+
+  if( scale_x != 1.0f || scale_y != 1.0f )
+  {
+    for (int i = 0; i < int (corners.size() ); i++ )
+    {
+      if ( masks[i] )
+      {
+        for ( auto &p : corners[i] )
+          accumulator.at<float> ( scale_x*p.y, scale_y*p.x ) += 1.0f;
+      }
+    }
+  }
+  else
+  {
+    for (int i = 0; i < int (corners.size() ); i++ )
+    {
+      if ( masks[i] )
+      {
+        for ( auto &p : corners[i] )
+          accumulator.at<float> ( p.y, p.x ) += 1.0f;
+      }
+    }
+  }
+
+  kernel_stdev *= (scale_x+scale_y)/2.0;
+  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
+  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
+  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
+  cv::sepFilter2D ( accumulator, dst_img, -1, kernel1D, kernel1D );
+}
+
 
 int CameraCalibrationBase::matchCirclesPatterns(const Mat &img, vector<Point2f> &img_pts)
 {
@@ -724,92 +841,40 @@ std::vector<cv::Point2f>  CameraCalibration::getCorners( int i )
   return cb_corners_[i];
 }
 
-void CameraCalibration::getCornersImage ( int i, cv::Mat &corners_img, float scale_factor )
+void CameraCalibration::getCornersImage ( int i, cv::Mat &corners_img, cv::Size size, float scale_factor )
 {
-  Mat img = cacheGetImage ( cb_img_map_[i] );
-
-  if ( scale_factor > 1 )
-  {
-    float scale = 1.0f/scale_factor;
-    std::vector<cv::Point2f> img_pts;
-    for ( auto &p : cb_corners_[i] )
-      img_pts.push_back ( scale*p );
-
-    if ( img.channels() < 3 )
-      cvtColor ( img, img, COLOR_GRAY2BGR );
-    
-    cv::resize ( img, corners_img, cv::Size(), scale, scale );
-    drawChessboardCorners ( corners_img, board_size_, Mat ( img_pts ), true );
-  }
-  else
-  {
-    if ( img.channels() < 3 )
-      cvtColor ( img, corners_img, COLOR_GRAY2BGR );
-    else
-      img.copyTo(corners_img);
-
-    drawChessboardCorners (corners_img, board_size_, Mat (cb_corners_[i] ), true );
-  }
+  CameraCalibrationBase::getCornersImage(cb_img_map_[i], cb_corners_[i], corners_img, size, scale_factor );
 }
 
-void CameraCalibration::getUndistortedImage ( int i, cv::Mat &und_img, float scale_factor )
+void CameraCalibration::getUndistortedImage ( int i, cv::Mat &und_img,  cv::Size size, float scale_factor )
 {
   if ( camera_matrix_.empty() || dist_coeffs_.empty() )
     return;
 
   Mat img = cacheGetImage ( i );
 
-  if ( scale_factor > 1 )
+  if( size == cv::Size(0,0) && scale_factor <= 1 )
+  {
+    cv::undistort ( img, und_img, camera_matrix_, dist_coeffs_ );
+  }
+  else
   {
     Mat tmp_und_img;
     cv::undistort ( img, tmp_und_img, camera_matrix_, dist_coeffs_ );
-    float scale = 1.0f/scale_factor;
-    cv::resize ( tmp_und_img, und_img, cv::Size(), scale, scale );
+    if( size == cv::Size(0,0) )
+    {
+      float scale = 1.0f/scale_factor;
+      size = Size(round(scale*img.cols), round(scale*img.rows));
+    }
+
+    cv::resize ( tmp_und_img, und_img, size );
   }
-  else
-    cv::undistort ( img, und_img, camera_matrix_, dist_coeffs_ );
 }
 
-void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &corner_dist, float scale_factor )
+void CameraCalibration::getCornersDistribution ( float kernel_stdev, cv::Mat &corner_dist, cv::Size size,
+                                                 float scale_factor )
 {
-  if ( scale_factor < 1 )
-    scale_factor = 1.0f;
-
-  float scale = 1.0f/scale_factor;
-  Mat accumulator = Mat::zeros ( Size ( scale*image_size_.width, scale*image_size_.height ),
-                                 cv::DataType<float>::type );
-
-  if( corner_dist.type() != accumulator.type() || corner_dist.size() != accumulator.size() )
-    corner_dist.create(accumulator.size(), accumulator.type() );
-
-  if( scale_factor > 1 )
-  {
-    for (int i = 0; i < int (cb_corners_.size() ); i++ )
-    {
-      if ( cb_masks_[i] )
-      {
-        for ( auto &p : cb_corners_[i] )
-          accumulator.at<float> ( scale*p.y, scale*p.x ) += 1.0f;
-      }
-    }
-  }
-  else
-  {
-    for (int i = 0; i < int (cb_corners_.size() ); i++ )
-    {
-      if ( cb_masks_[i] )
-      {
-        for ( auto &p : cb_corners_[i] )
-          accumulator.at<float> ( p.y, p.x ) += 1.0f;
-      }
-    }    
-  }
-
-  kernel_stdev *= scale;
-  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
-  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
-  cv::sepFilter2D ( accumulator, corner_dist, -1, kernel1D, kernel1D );
+  CameraCalibrationBase::getCornersDistribution(cb_corners_, cb_masks_, kernel_stdev, corner_dist, size, scale_factor );
 }
 
 void CameraCalibration::clear() 
@@ -1119,105 +1184,47 @@ std::vector< std::vector< cv::Point2f > > StereoCameraCalibration::getCornersPai
   return corners;
 }
 
-void StereoCameraCalibration::getCornersImagePair ( int i, std::vector< cv::Mat > &corners_imgs, float scale_factor )
+void StereoCameraCalibration::getCornersImagePair ( int i, std::vector< cv::Mat > &corners_imgs, cv::Size size,
+                                                    float scale_factor )
 {
   corners_imgs.resize(2);
   for( int k = 0; k < 2; k++ )
-  {
-    Mat img = cacheGetImage ( 2*cb_img_map_[i] + k );
-    
-    if ( scale_factor > 1 )
-    {
-      float scale = 1.0f/scale_factor;
-      std::vector<cv::Point2f> img_pts;
-      for ( auto &p : cb_corners_[k][i] )
-        img_pts.push_back ( scale*p );
-      
-      if ( img.channels() < 3 )
-        cvtColor ( img, img, COLOR_GRAY2BGR );
-      
-      cv::resize ( img, corners_imgs[k], cv::Size(), scale, scale );
-      drawChessboardCorners ( corners_imgs[k], board_size_, Mat ( img_pts ), true );
-    }
-    else
-    {
-      if ( img.channels() < 3 )
-        cvtColor ( img, corners_imgs[k], COLOR_GRAY2BGR );
-      else
-        img.copyTo(corners_imgs[k]);
-
-      drawChessboardCorners (corners_imgs[k], board_size_, Mat (cb_corners_[k][i] ), true );
-    }
-  }
+    CameraCalibrationBase::getCornersImage(2*cb_img_map_[i] + k, cb_corners_[k][i], corners_imgs[k], size, scale_factor );
 }
 
 void StereoCameraCalibration::getCornersDistribution ( float kernel_stdev, std::vector< cv::Mat > &corner_dists,
-                                                       float scale_factor )
+                                                       cv::Size size, float scale_factor )
 {
   corner_dists.resize(2);
-
-  if ( scale_factor < 1 )
-    scale_factor = 1.0f;
-
-  float scale = 1.0f/scale_factor;
-  
-  kernel_stdev *= scale;
-  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
-  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
-  
-  
   for( int k = 0; k < 2; k++ )
-  {
-    Mat accumulator = Mat::zeros ( Size ( scale*image_size_.width, scale*image_size_.height ),
-                                  cv::DataType<float>::type );
-
-    if( scale_factor > 1 )
-    {
-      for (int i = 0; i < int (cb_corners_[k].size() ); i++ )
-      {
-        if ( cb_masks_[i] )
-        {
-          for ( auto &p : cb_corners_[k][i] )
-            accumulator.at<float> ( scale*p.y, scale*p.x ) += 1.0f;
-        }
-      }
-    }
-    else
-    {
-      for (int i = 0; i < int (cb_corners_[k].size() ); i++ )
-      {
-        if ( cb_masks_[i] )
-        {
-          for ( auto &p : cb_corners_[k][i] )
-            accumulator.at<float> ( p.y, p.x ) += 1.0f;
-        }
-      }
-    }
-    cv::sepFilter2D ( accumulator, corner_dists[k], -1, kernel1D, kernel1D );
-  }
+    CameraCalibrationBase::getCornersDistribution(cb_corners_[k], cb_masks_, kernel_stdev, corner_dists[k], size, scale_factor );
 }
 
-void StereoCameraCalibration::rectifyImagePair ( int i, std::vector< cv::Mat > &rect_imgs, float scale_factor )
+void StereoCameraCalibration::getRectifiedImagePair ( int i, std::vector< cv::Mat > &rect_imgs, cv::Size size,
+                                                      float scale_factor )
 {
   std::vector< cv::Mat > imgs(2);
   rect_imgs.resize(2);
 
   for( int k = 0; k < 2; k++ )
     imgs[k] = cacheGetImage ( 2*i + k );
-  
-  if ( scale_factor > 1 )
-  {
-    float scale = 1.0f/scale_factor;
-    std::vector < Mat > tmp_rect_imgs;
-    stereo_rect_.rectifyImagePair( imgs, tmp_rect_imgs );
 
-    for( int k = 0; k < 2; k++ )
-      cv::resize ( tmp_rect_imgs[k], rect_imgs[k], cv::Size(), scale, scale );
+  if( size == cv::Size(0,0) && scale_factor <= 1 )
+  {
+    stereo_rect_.rectifyImagePair( imgs, rect_imgs );
   }
   else
   {
-    stereo_rect_.rectifyImagePair( imgs, rect_imgs );
+    std::vector < Mat > tmp_rect_imgs;
+    stereo_rect_.rectifyImagePair( imgs, tmp_rect_imgs );
+
+    if( size == cv::Size(0,0) )
+    {
+      float scale = 1.0f/scale_factor;
+      size = Size(round(scale*imgs[0].cols), round(scale*imgs[0].rows));
+    }
+    for( int k = 0; k < 2; k++ )
+      cv::resize ( tmp_rect_imgs[k], rect_imgs[k], size );
   }
 }
 
@@ -1733,85 +1740,20 @@ double MultiStereoCameraCalibration::calibrate()
 }
 
 void MultiStereoCameraCalibration::getCornersImageTuple( int i, std::vector< cv::Mat > &corners_imgs,
-                                                         float scale_factor)
+                                                         cv::Size size, float scale_factor)
 {
   corners_imgs.resize(num_cameras_);
   for( int k = 0; k < num_cameras_; k++ )
-  {
-    Mat img = cacheGetImage ( num_cameras_*cb_img_map_[i] + k );
-
-    if ( scale_factor > 1 )
-    {
-      float scale = 1.0f/scale_factor;
-      if ( img.channels() < 3 )
-        cvtColor ( img, img, COLOR_GRAY2BGR );
-      cv::resize ( img, corners_imgs[k], cv::Size(), scale, scale );
-
-      if(cb_corners_[k][i].size())
-      {
-        std::vector<cv::Point2f> img_pts;
-        for ( auto &p : cb_corners_[k][i] )
-          img_pts.push_back ( scale*p );
-
-        drawChessboardCorners ( corners_imgs[k], board_size_, Mat ( img_pts ), true );
-      }
-    }
-    else
-    {
-      if ( img.channels() < 3 )
-        cvtColor ( img, corners_imgs[k], COLOR_GRAY2BGR );
-      else
-        img.copyTo(corners_imgs[k]);
-      if(cb_corners_[k][i].size())
-        drawChessboardCorners (corners_imgs[k], board_size_, Mat (cb_corners_[k][i] ), true );
-    }
-  }
+    CameraCalibrationBase::getCornersImage(num_cameras_*cb_img_map_[i] + k, cb_corners_[k][i], corners_imgs[k], size, scale_factor );
 }
 
 void MultiStereoCameraCalibration::getCornersDistribution( float kernel_stdev, std::vector<cv::Mat> &corner_dists,
-                                                           float scale_factor)
+                                                           cv::Size size, float scale_factor)
 {
   corner_dists.resize(num_cameras_);
-
-  if ( scale_factor < 1 )
-    scale_factor = 1.0f;
-
-  float scale = 1.0f/scale_factor;
-
-  kernel_stdev *= scale;
-  int kernel_size = cvRound ( kernel_stdev*4*2 + 1 ) |1;
-  Mat kernel1D = cv::getGaussianKernel ( kernel_size, kernel_stdev, CV_32F );
-  cv::normalize ( kernel1D,kernel1D, 0.0, 1.0, cv::NORM_MINMAX, cv::DataType<float>::type );
-
   for( int k = 0; k < num_cameras_; k++ )
-  {
-    Mat accumulator = Mat::zeros ( Size ( scale*image_size_.width, scale*image_size_.height ),
-                                   cv::DataType<float>::type );
-
-    if( scale_factor > 1 )
-    {
-      for (int i = 0; i < int (cb_corners_[k].size() ); i++ )
-      {
-        if ( cb_masks_[i] )
-        {
-          for ( auto &p : cb_corners_[k][i] )
-            accumulator.at<float> ( scale*p.y, scale*p.x ) += 1.0f;
-        }
-      }
-    }
-    else
-    {
-      for (int i = 0; i < int (cb_corners_[k].size() ); i++ )
-      {
-        if ( cb_masks_[i] )
-        {
-          for ( auto &p : cb_corners_[k][i] )
-            accumulator.at<float> ( p.y, p.x ) += 1.0f;
-        }
-      }
-    }
-    cv::sepFilter2D ( accumulator, corner_dists[k], -1, kernel1D, kernel1D );
-  }
+    CameraCalibrationBase::getCornersDistribution( cb_corners_[k], cb_masks_, kernel_stdev,
+                                                   corner_dists[k], size, scale_factor );
 }
 
 void MultiStereoCameraCalibration::clear()
