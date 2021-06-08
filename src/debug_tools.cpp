@@ -4,7 +4,7 @@
 
 #include <stdexcept>
 
-#include <pcl/visualization/cloud_viewer.h>
+//#include <pcl/visualization/cloud_viewer.h>
 
 int cv_ext::waitKeyboard( int delay )
 {
@@ -93,7 +93,7 @@ void cv_ext::showImage( const cv::Mat &img, const std::string &win_name,
     while ( cv_ext::waitKeyboard() != 27);
 }
 
-
+/*
 template <typename _TPoint3D> 
   void cv_ext::show3DPoints( const std::vector<_TPoint3D> &points, 
                              const std::string &win_name, bool show_axes, 
@@ -137,7 +137,7 @@ template <typename _TPoint3D>
   
   return;
 }
-
+*/
 cv::Mat cv_ext::createImageGrid(cv::Size grid_size, cv::Size cell_size, int type, std::vector< cv::Mat > &cells )
 {
   cv_ext_assert( grid_size.width >= 1 && grid_size.height >= 1 &&
@@ -165,7 +165,7 @@ template cv::Vec3b cv_ext::mapValue2RGB( _T val, _T max_val );
 #define CV_EXT_INSTANTIATE_mapMat2RGB(_T) \
 template void cv_ext::mapMat2RGB<_T>( const cv::Mat &src_mat, cv::Mat &dst_img, double max_val );
 
-CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )
+//CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )
 CV_EXT_INSTANTIATE( mapValue2RGB, CV_EXT_REAL_TYPES )
 CV_EXT_INSTANTIATE( mapValue2RGB, CV_EXT_UINT_TYPES )
 CV_EXT_INSTANTIATE( mapMat2RGB, CV_EXT_REAL_TYPES )

@@ -32,7 +32,7 @@ else(NOT CMAKE_BUILD_TYPE)
     endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif(NOT CMAKE_BUILD_TYPE)
 
-option(BUILD_TESTS "Build tests" ON)
+option(BUILD_TESTS "Build tests" OFF)
 option(BUILD_EXAMPLES "Build examples" OFF)
 option(GENERATE_DOCS "Generate documentation" OFF)
 
@@ -131,6 +131,7 @@ if(NOT "${PCL_LIBRARIES}" STREQUAL "")
 endif()
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
+message(Boost_LIBRARIES: ${Boost_LIBRARIES})
 find_package( Ceres REQUIRED)
 find_library( LIBUUID_LIBRARIES uuid)
 
@@ -162,7 +163,7 @@ target_include_directories( ${PROJECT_NAME} PUBLIC
 set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
 
 if( BUILD_TESTS )
-    add_subdirectory(tests)
+#    add_subdirectory(tests)
 endif( BUILD_TESTS )
 
 if( BUILD_EXAMPLES )
