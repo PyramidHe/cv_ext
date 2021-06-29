@@ -32,14 +32,21 @@ else(NOT CMAKE_BUILD_TYPE)
     endif(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif(NOT CMAKE_BUILD_TYPE)
 
-option(BUILD_TESTS "Build tests" OFF)
+option(BUILD_TESTS "Build tests" ON)
 option(BUILD_EXAMPLES "Build examples" OFF)
 option(GENERATE_DOCS "Generate documentation" OFF)
+
+option(USE_PCL "Build with PCL (Point Cloud Library) support" OFF)
 
 option(USE_SSE "Build with SSE4+ support" ON)
 option(USE_AVX "Build with AVX/AVX2 support" OFF)
 option(USE_NEON "Build with NEON support" OFF)
 option(USE_CUDA "Build with CUDA support" OFF)
+
+if(USE_PCL)
+    target_compile_definitions(${PROJECT_NAME} PUBLIC CV_EXT_USE_PCL)
+endif()
+
 
 if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(X86)|(amd64)|(AMD64)")
     message("Compiling for x86 / x86_64 architectures")
@@ -116,22 +123,23 @@ endif()
 
 find_package( Eigen3 REQUIRED )
 
-find_package( PCL REQUIRED )
-add_definitions(${PCL_DEFINITIONS})
+if(USE_PCL)
+    find_package( PCL REQUIRED )
+    add_definitions(${PCL_DEFINITIONS})
 
-# Workaround to avoit a QT5 bug: https://gitlab.kitware.com/cmake/cmake/issues/16915
-if(NOT "${PCL_LIBRARIES}" STREQUAL "")
-    list(REMOVE_ITEM PCL_LIBRARIES
-            "vtkGUISupportQt"
-            "vtkGUISupportQtOpenGL"
-            "vtkGUISupportQtSQL"
-            "vtkGUISupportQtWebkit"
-            "vtkViewsQt"
-            "vtkRenderingQt")
+    # Workaround to avoit a QT5 bug: https://gitlab.kitware.com/cmake/cmake/issues/16915
+    if(NOT "${PCL_LIBRARIES}" STREQUAL "")
+        list(REMOVE_ITEM PCL_LIBRARIES
+                "vtkGUISupportQt"
+                "vtkGUISupportQtOpenGL"
+                "vtkGUISupportQtSQL"
+                "vtkGUISupportQtWebkit"
+                "vtkViewsQt"
+                "vtkRenderingQt")
+    endif()
 endif()
 
 find_package( Boost COMPONENTS program_options filesystem system REQUIRED )
-message(Boost_LIBRARIES: ${Boost_LIBRARIES})
 find_package( Ceres REQUIRED)
 find_library( LIBUUID_LIBRARIES uuid)
 
@@ -146,24 +154,29 @@ target_link_libraries( ${PROJECT_NAME} PUBLIC
         ${OpenMP_CXX_LIBRARIES}
         ${Boost_LIBRARIES}
         ${OpenCV_LIBS}
-        ${PCL_LIBRARIES}
         ${CERES_LIBRARIES}
         ${LIBUUID_LIBRARIES}
         ${YAML_CPP_LIBRARIES})
 
+
 target_include_directories( ${PROJECT_NAME} PUBLIC
         $<INSTALL_INTERFACE:include>
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-        ${PCL_INCLUDE_DIRS}
         ${CERES_INCLUDE_DIRS}
         ${OpenCV_INCLUDE_DIRS}
         ${Boost_INCLUDE_DIRS}
         ${EIGEN3_INCLUDE_DIR}
         ${YAML_CPP_INCLUDE_DIR})
+
+if(USE_PCL)
+    target_link_libraries( ${PROJECT_NAME} PUBLIC ${PCL_LIBRARIES})
+    target_include_directories( ${PROJECT_NAME} PUBLIC ${PCL_INCLUDE_DIRS})
+endif()
+
 set_target_properties(${PROJECT_NAME} PROPERTIES ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY})
 
 if( BUILD_TESTS )
-#    add_subdirectory(tests)
+    add_subdirectory(tests)
 endif( BUILD_TESTS )
 
 if( BUILD_EXAMPLES )

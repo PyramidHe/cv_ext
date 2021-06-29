@@ -4,7 +4,9 @@
 
 #include <stdexcept>
 
-//#include <pcl/visualization/cloud_viewer.h>
+#ifdef CV_EXT_USE_PCL
+#include <pcl/visualization/cloud_viewer.h>
+#endif
 
 int cv_ext::waitKeyboard( int delay )
 {
@@ -93,7 +95,8 @@ void cv_ext::showImage( const cv::Mat &img, const std::string &win_name,
     while ( cv_ext::waitKeyboard() != 27);
 }
 
-/*
+#ifdef CV_EXT_USE_PCL
+
 template <typename _TPoint3D> 
   void cv_ext::show3DPoints( const std::vector<_TPoint3D> &points, 
                              const std::string &win_name, bool show_axes, 
@@ -137,7 +140,9 @@ template <typename _TPoint3D>
   
   return;
 }
-*/
+
+#endif
+
 cv::Mat cv_ext::createImageGrid(cv::Size grid_size, cv::Size cell_size, int type, std::vector< cv::Mat > &cells )
 {
   cv_ext_assert( grid_size.width >= 1 && grid_size.height >= 1 &&
@@ -156,17 +161,22 @@ cv::Mat cv_ext::createImageGrid(cv::Size grid_size, cv::Size cell_size, int type
   return image_grid;
 }
 
-#define CV_EXT_INSTANTIATE_show3DPoints(_T) \
-template void cv_ext::show3DPoints( const std::vector< _T > &points, \
-                                    const std::string &win_name, \
-                                    bool show_axes, const cv_ext::vector_Isometry3d &axes_transf );
 #define CV_EXT_INSTANTIATE_mapValue2RGB(_T) \
 template cv::Vec3b cv_ext::mapValue2RGB( _T val, _T max_val );
 #define CV_EXT_INSTANTIATE_mapMat2RGB(_T) \
 template void cv_ext::mapMat2RGB<_T>( const cv::Mat &src_mat, cv::Mat &dst_img, double max_val );
 
-//CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )
+
 CV_EXT_INSTANTIATE( mapValue2RGB, CV_EXT_REAL_TYPES )
 CV_EXT_INSTANTIATE( mapValue2RGB, CV_EXT_UINT_TYPES )
 CV_EXT_INSTANTIATE( mapMat2RGB, CV_EXT_REAL_TYPES )
 CV_EXT_INSTANTIATE( mapMat2RGB, CV_EXT_UINT_TYPES )
+
+#ifdef CV_EXT_USE_PCL
+#define CV_EXT_INSTANTIATE_show3DPoints(_T) \
+template void cv_ext::show3DPoints( const std::vector< _T > &points, \
+const std::string &win_name, \
+bool show_axes, const cv_ext::vector_Isometry3d &axes_transf );
+
+CV_EXT_INSTANTIATE( show3DPoints, CV_EXT_3D_POINT_TYPES )
+#endif
