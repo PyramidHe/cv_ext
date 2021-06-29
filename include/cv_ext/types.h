@@ -34,9 +34,11 @@
 #include <boost/preprocessor/cat.hpp>
 #include <boost/preprocessor/seq/for_each.hpp>
 #include <Eigen/Geometry>
-
-#include <pcl/point_types.h>
 #include <opencv2/opencv.hpp>
+
+#ifdef CV_EXT_USE_PCL
+#include <pcl/point_types.h>
+#endif
 
 #define CV_EXT_REAL_TYPES \
   (double)                \
@@ -56,10 +58,16 @@
   (cv::Point2f)                    \
   (cv::Point2d)
 
+#ifdef CV_EXT_USE_PCL
 #define CV_EXT_3D_REAL_POINT_TYPES \
 (cv::Point3f)                    \
-(cv::Point3d)                    \
+(cv::Point3d)                      \
 PCL_XYZ_POINT_TYPES
+#else
+#define CV_EXT_3D_REAL_POINT_TYPES \
+(cv::Point3f)                    \
+(cv::Point3d)
+#endif
 
 #define CV_EXT_2D_INT_POINT_TYPES \
   (cv::Point2i)
