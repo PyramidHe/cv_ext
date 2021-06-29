@@ -78,7 +78,12 @@ int main(int argc, char **argv)
   }
 
   cv_ext::CameraCalibration calib;
-  calib.setBoardData(Size(8,6), 0.04, true);
+
+  Size board_size(8,6);
+  cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
+  pattern_mask.at<uchar>(0,6) = 1;
+  calib.setBoardData(board_size, 0.04, pattern_mask);
   calib.setPyramidNumLevels(2);
   
   cout << "Loading images and extracting corners ..."<<endl;
@@ -115,7 +120,7 @@ int main(int argc, char **argv)
   {
     if( update_img )
     {
-      calib.getCornersImage(img_idx,corners_img, scale_factor);      
+      calib.getCornersImage(img_idx,corners_img, corners_img.size());
       
       stringstream info_01, info_11;
       info_01<<"Image "<<img_idx<<"/"<<calib.numCheckerboards()<<"; reprojection error : "
@@ -135,7 +140,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img);
       
-      calib.getCornersDistribution(30, corner_dist, scale_factor);
+      calib.getCornersDistribution(30, corner_dist, corner_dist.size());
       double min_val, max_val;
       cv::minMaxLoc(corner_dist, &min_val, &max_val );
       cv_ext::mapMat2RGB<float>(corner_dist, corner_dist_rgb, max_val );
@@ -199,7 +204,7 @@ int main(int argc, char **argv)
       if(update_img)
       {
         
-        calib.getUndistortedImage(img_idx,und_img,scale_factor);
+        calib.getUndistortedImage(img_idx,und_img,und_img.size());
         writeTextBlock(und_img, quick_guide_01, text_org_guide_01);
         imshow("Undistorted image", und_img);
       }

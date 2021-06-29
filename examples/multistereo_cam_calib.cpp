@@ -109,7 +109,12 @@ int main(int argc, char **argv)
   }
 
   cv_ext::MultiStereoCameraCalibration calib(num_cameras);
-  calib.setBoardData(Size(8,6), 0.04, true);
+
+  Size board_size(8,6);
+  cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
+  pattern_mask.at<uchar>(0,6) = 1;
+  calib.setBoardData(board_size, 0.04, pattern_mask);
   calib.setPyramidNumLevels(2);
 
   std::vector < cv_ext::PinholeCameraModel > cam_models(num_cameras);
@@ -160,8 +165,8 @@ int main(int argc, char **argv)
   }
   else
   {
-    grid_size.width = ceil(sqrt(num_cameras*16.0/9.0));
-    grid_size.height = round(num_cameras/grid_size.width);
+    grid_size.width = ceil(sqrt(num_cameras));
+    grid_size.height = ceil(num_cameras/grid_size.width);
   }
 
   cv::Size cell_size(round(scale*img_size.width), round(scale*img_size.height));
@@ -174,7 +179,7 @@ int main(int argc, char **argv)
   {
     if( update_img )
     {
-      calib.getCornersImageTuple(tuple_idx, corners_img, scale_factor);
+      calib.getCornersImageTuple(tuple_idx, corners_img, cell_size);
       stringstream info_01, info_11;
       info_01<<"Tuple "<<tuple_idx<<"/"<<calib.numCheckerboards()<<"; epipolar RMSE : "
              <<calib.getEpipolarError(tuple_idx);
@@ -194,7 +199,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_grid, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_grid);
 
-      calib.getCornersDistribution( 30, corner_dist, scale_factor);
+      calib.getCornersDistribution( 30, corner_dist, cell_size);
       for( int k = 0; k < num_cameras; k++ )
       {
         double min_val, max_val;

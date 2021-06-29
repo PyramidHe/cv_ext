@@ -14,15 +14,18 @@ TEST (CameraCalibrationTest, SingleCameraTest)
   const cv::Size img_size(1024, 768);
   const cv::Size board_size(9,7);
   const float s_len = 0.05;
-  const int num_boards = 50;
+  const int num_boards = 100   ;
+  cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
+
   const cv_ext::PinholeCameraModel cam_model = sampleCameraModel( img_size );
 
   cv_ext::CameraCalibration calib_ideal, calib;
 
-  calib_ideal.setBoardData(board_size, s_len, true);
+  calib_ideal.setBoardData(board_size, s_len, pattern_mask);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setBoardData(board_size, s_len, true);
+  calib.setBoardData(board_size, s_len, pattern_mask);
   calib.setMaxNumIter(100);
 
   double t_std_dev = 0.2, r_std_dev = 0.1;
@@ -39,8 +42,6 @@ TEST (CameraCalibrationTest, SingleCameraTest)
     t_vec(1) = cv_ext::sampleGaussian( 0, t_std_dev );
     t_vec(2) = cv_ext::sampleGaussian( 1.0, t_std_dev );
 
-    cv::Mat pattern_mask = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
-    pattern_mask.at<uchar>(0,0) = 1;
     auto corner_pts = generateCheckerboardImage(cb_img, cam_model, board_size, s_len, r_vec, t_vec, pattern_mask );
 
     if( corner_pts.size() )
@@ -93,6 +94,8 @@ TEST (CameraCalibrationTest, StereoCameraTest)
   const cv::Size board_size(9,7);
   const float s_len = 0.05;
   const int num_boards = 100;
+  cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(2);
@@ -113,11 +116,11 @@ TEST (CameraCalibrationTest, StereoCameraTest)
 
   cv_ext::StereoCameraCalibration calib_ideal, calib;
 
-  calib_ideal.setBoardData(board_size, s_len, true);
+  calib_ideal.setBoardData(board_size, s_len, pattern_mask);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setBoardData(board_size, s_len, true);
+  calib.setBoardData(board_size, s_len, pattern_mask);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -137,7 +140,7 @@ TEST (CameraCalibrationTest, StereoCameraTest)
     t_vec(1) = cv_ext::sampleGaussian( 0, t_std_dev );
     t_vec(2) = cv_ext::sampleGaussian( 1.0, t_std_dev );
 
-    cv::Mat pattern_mask = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
+    cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
     pattern_mask.at<uchar>(0,0) = 1;
     corners[0] = generateCheckerboardImage(cb_imgs[0], cam_models[0], board_size, s_len, r_vec, t_vec, pattern_mask );
 
@@ -215,6 +218,8 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
   const cv::Size board_size(9,7);
   const float s_len = 0.05;
   const int num_boards = 100;
+  cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(2);
@@ -234,11 +239,11 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
 
   cv_ext::MultiStereoCameraCalibration calib_ideal(2), calib(2);
 
-  calib_ideal.setBoardData(board_size, s_len, true);
+  calib_ideal.setBoardData(board_size, s_len, pattern_mask);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setBoardData(board_size, s_len, true);
+  calib.setBoardData(board_size, s_len, pattern_mask);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -257,7 +262,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestPair)
     t_vec(1) = cv_ext::sampleGaussian( 0, t_std_dev );
     t_vec(2) = cv_ext::sampleGaussian( 1.0, t_std_dev );
 
-    cv::Mat pattern_mask = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
+    cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
     pattern_mask.at<uchar>(0,0) = 1;
     corners[0] = generateCheckerboardImage(cb_imgs[0], cam_models[0], board_size, s_len, r_vec, t_vec, pattern_mask );
 
@@ -323,6 +328,8 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
   const float s_len = 0.05;
   const int num_boards = 100;
   const int num_cameras = 8;
+  cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(num_cameras);
@@ -331,11 +338,11 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
 
   cv_ext::MultiStereoCameraCalibration calib_ideal(num_cameras), calib(num_cameras);
 
-  calib_ideal.setBoardData(board_size, s_len, true);
+  calib_ideal.setBoardData(board_size, s_len, pattern_mask);
   calib_ideal.setCamModels(cam_models);
   calib_ideal.setMaxNumIter(100);
 
-  calib.setBoardData(board_size, s_len, true);
+  calib.setBoardData(board_size, s_len, pattern_mask);
   calib.setCamModels(cam_models);
   calib.setMaxNumIter(100);
 
@@ -369,7 +376,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRig)
     t_vec(1) = cv_ext::sampleGaussian(0, 0.1);
     t_vec(2) = cv_ext::sampleGaussian(1.0, 0.05);
 
-    cv::Mat pattern_mask = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
+    cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
     pattern_mask.at<uchar>(0,0) = 1;
 
     std::vector< cv::Mat > cb_imgs(num_cameras);
@@ -455,8 +462,10 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
   const cv::Size img_size(1024, 768);
   const cv::Size board_size(7, 13);
   const float s_len = 0.034;
-  const int num_views = 10;
+  const int num_views = 50;
   const int num_cameras = 8;
+  cv::Mat pattern_mask = cv_ext::getStandardPatternMask(board_size);
+  pattern_mask.at<uchar>(0,0) = 1;
 
   std::vector<cv_ext::PinholeCameraModel> cam_models;
   cam_models.reserve(num_cameras);
@@ -468,7 +477,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
 
   for (int k = 0; k < c_pattern_n_boards; k++)
   {
-    pattern_masks[k] = cv::Mat::zeros(board_size.height - 1, board_size.width - 1, cv::DataType<uchar>::type );
+    pattern_masks[k] = cv_ext::getStandardPatternMask(board_size);
     pattern_masks[k].at<uchar>(0,0) = 1;
   }
 
@@ -505,15 +514,6 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
 
     rig_t_vec[i] = -rig_r_mat[i] * ref_t_vec + ref_t_vec;
   }
-
-  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
-  std::vector<cv::Mat> display_imgs(8);
-  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
-  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
-  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
-    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
-
 
   const double y_pattern_rot = M_PI/8, x_translation =.3, z_translation = .05;
   std::vector< cv::Mat_<double> > boards_init_r_mat(c_pattern_n_boards),
@@ -605,6 +605,7 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
     ASSERT_TRUE( t_dist < 1e-6 );
   }
 
+
   ASSERT_TRUE(calib.numCheckerboards() > 0);
 
   GTEST_COUT<< "Calibrating with extracted corners..."<<std::endl;
@@ -623,6 +624,14 @@ TEST (CameraCalibrationTest, MultiStereoCameraTestRigMultiBoard)
     ASSERT_TRUE( t_dist < 0.002 );
   }
 
+//  cv::Mat_<cv::Vec3b> rig_display_imgs(cam_models[0].imgHeight() / 2, cam_models[0].imgWidth());
+//  std::vector<cv::Mat> display_imgs(8);
+//  int step_x = cam_models[0].imgWidth() / 4, step_y = cam_models[0].imgHeight() / 4;
+//  for (int i = 0, start_x = 0; i < 4; i++, start_x += step_x)
+//    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, 0, step_x, step_y));
+//  for (int i = 4, start_x = 0; i < 8; i++, start_x += step_x)
+//    display_imgs[i] = rig_display_imgs(cv::Rect(start_x, step_y, step_x, step_y));
+//
 //  for(int i = 0; i < calib.numCheckerboards(); i++)
 //  {
 //    std::vector <cv::Mat> cb_imgs;
