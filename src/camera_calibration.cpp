@@ -354,11 +354,14 @@ void CameraCalibrationBase::setMultipleBoardsData(const Size &board_size, double
 
 void CameraCalibrationBase::patternMasksSetup()
 {
+#ifdef CV_EXT_NO_DEBUG
   for( auto &patt : pattern_masks_ )
   {
     cv_ext_assert(patt.cols == board_size_.width -1 && patt.rows == board_size_.height - 1);
     cv_ext_assert(patt.type() == cv::DataType<uchar>::type );
   }
+#endif
+
   square_corners_.resize(4);
   test_pts_.resize(5);
 
