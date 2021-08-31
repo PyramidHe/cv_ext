@@ -109,7 +109,6 @@ public:
   {
     if( l.orig_img_width_ != r.orig_img_width_ ||
         l.orig_img_height_ != r.orig_img_height_ ||
-        l.has_dist_coeff_ != r.has_dist_coeff_ ||
         l.orig_fx_ != r.orig_fx_ ||
         l.orig_fy_ != r.orig_fy_ ||
         l.orig_cx_ != r.orig_cx_ ||
@@ -182,8 +181,15 @@ public:
    */
   bool writeToFile( const std::string &filename ) const;
 
-  //! @brief True if distortion coefficients are not zero
-  inline bool hasDistCoeff() const { return has_dist_coeff_; };
+  //! @brief True if not all distortion coefficients are zero
+  inline bool hasDistortion() const { return dist_px_ != 0.0 ||
+                                             dist_py_ != 0.0 ||
+                                             dist_k0_ != 0.0 ||
+                                             dist_k1_ != 0.0 ||
+                                             dist_k2_ != 0.0 ||
+                                             dist_k3_ != 0.0 ||
+                                             dist_k4_ != 0.0 ||
+                                             dist_k5_ != 0.0; };
 
   /**
    * @brief Provide the original image width
@@ -824,7 +830,7 @@ private:
       img_width_ = 1.0, img_height_ = 1.0;
   double size_scale_factor_ = 1.0;
   cv::Rect orig_roi_= cv::Rect(0,0,1,1), roi_= cv::Rect(0,0,1,1);
-  bool has_dist_coeff_ = false, roi_enabled_ = false;
+  bool roi_enabled_ = false;
   double orig_fx_ = 1.0, orig_fy_ = 1.0, orig_cx_ = 0.0, orig_cy_ = 0.0, 
          fx_ = 1.0, fy_ = 1.0, inv_fx_ = 1.0, inv_fy_ = 1.0, cx_ = 0.0, cy_ = 0.0;
   double dist_px_ = 0.0, dist_py_ = 0.0, 
