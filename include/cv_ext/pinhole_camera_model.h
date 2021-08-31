@@ -182,14 +182,8 @@ public:
   bool writeToFile( const std::string &filename ) const;
 
   //! @brief True if not all distortion coefficients are zero
-  inline bool hasDistortion() const { return dist_px_ != 0.0 ||
-                                             dist_py_ != 0.0 ||
-                                             dist_k0_ != 0.0 ||
-                                             dist_k1_ != 0.0 ||
-                                             dist_k2_ != 0.0 ||
-                                             dist_k3_ != 0.0 ||
-                                             dist_k4_ != 0.0 ||
-                                             dist_k5_ != 0.0; };
+  inline bool hasDistortion() const { return dist_k0_ || dist_k1_ || dist_k2_ || dist_k3_ ||
+                                             dist_k4_ || dist_k5_ || dist_px_ || dist_py_; };
 
   /**
    * @brief Provide the original image width

@@ -218,7 +218,6 @@ void PinholeCameraModel::reset()
   orig_roi_ = Rect(0,0,orig_img_width_,orig_img_height_);
   roi_enabled_ = false;
   term_epsilon_ = 1e-7;
-  has_dist_coeff_ = dist_k0_ || dist_k1_ || dist_k2_ || dist_k3_ || dist_k4_ || dist_k5_ || dist_px_ || dist_py_;
 
   updateCurrentParamters();
 }

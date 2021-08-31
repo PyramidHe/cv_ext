@@ -273,7 +273,7 @@ template < typename _TPoint2D > void PinholeSceneProjector::
   int pts_size = dist_pts.size();
   norm_pts.resize(pts_size);
     
-  if( cam_model_.hasDistCoeff() )
+  if( cam_model_.hasDistortion() )
   {    
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
@@ -303,7 +303,7 @@ template < typename _TPoint2D > void PinholeSceneProjector::
   int pts_size = norm_pts.size();
   dist_pts.resize(pts_size);
     
-  if( cam_model_.hasDistCoeff() )
+  if( cam_model_.hasDistortion() )
   {    
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
@@ -355,7 +355,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
     std::vector<double> scene_pts_z;
     scene_pts_z.resize(pts_size);
 
-    if( cam_model_.hasDistCoeff() )
+    if( cam_model_.hasDistortion() )
     {
       #pragma omp parallel for if( parallelism_enabled_ )
       for( int i = 0; i < pts_size; i++)
@@ -411,7 +411,7 @@ template < typename _TPoint3D, typename _TPoint2D > void PinholeSceneProjector::
   }
   else
   {
-    if( cam_model_.hasDistCoeff() )
+    if( cam_model_.hasDistortion() )
     {
       #pragma omp parallel for if( parallelism_enabled_ )
       for( int i = 0; i < pts_size; i++)
@@ -443,7 +443,7 @@ template < typename _TSeg3D, typename _TSeg2D >
   int segs_size = scene_segs.size();
   img_segs.resize(segs_size);
   
-  if( cam_model_.hasDistCoeff() )
+  if( cam_model_.hasDistortion() )
   {    
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < segs_size; i++)
@@ -484,7 +484,7 @@ template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSce
   int pts_size = img_pts.size();
   scene_pts.resize(pts_size);
     
-  if( cam_model_.hasDistCoeff() )
+  if( cam_model_.hasDistortion() )
   {    
     #pragma omp parallel for if( parallelism_enabled_ )
     for( int i = 0; i < pts_size; i++)
