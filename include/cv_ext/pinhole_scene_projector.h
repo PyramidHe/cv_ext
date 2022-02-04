@@ -491,7 +491,7 @@ template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSce
     {
       const double img_pt[2] = { img_pts[i].x, img_pts[i].y };
       double scene_pt[3];
-      cam_model_.unproject( img_pt, double(depths[i]), scene_pt );
+      cam_model_.backProject(img_pt, double(depths[i]), scene_pt);
       scene_pts[i] = _TPoint3D( scene_pt[0], scene_pt[1], scene_pt[2]);
 
     }
@@ -503,7 +503,7 @@ template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSce
     {
       const double img_pt[2] = { img_pts[i].x, img_pts[i].y };
       double scene_pt[3];
-      cam_model_.unprojectWithoutDistortion( img_pt, double(depths[i]), scene_pt );
+      cam_model_.backProjectWithoutDistortion(img_pt, double(depths[i]), scene_pt);
       scene_pts[i] = _TPoint3D( scene_pt[0], scene_pt[1], scene_pt[2]);
     }
   }  
