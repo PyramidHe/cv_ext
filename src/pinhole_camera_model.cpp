@@ -7,6 +7,19 @@ using namespace std;
 using namespace cv;
 using namespace cv_ext;
 
+PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double cy, int img_width, int img_height ) :
+    orig_img_width_(img_width),
+    orig_img_height_(img_height),
+    orig_fx_(fx),
+    orig_fy_(fy),
+    orig_cx_(cx),
+    orig_cy_(cy)
+{
+  cv_ext_assert(img_width > 0 && img_height > 0 );
+
+  reset();
+}
+
 PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width, int img_height,
                                         const Mat &dist_coeff ) :
   orig_img_width_(img_width), 
@@ -26,8 +39,6 @@ PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width,
   orig_fy_ = tmp_cam_mat(1,1);
   orig_cx_ = tmp_cam_mat(0,2); 
   orig_cy_ = tmp_cam_mat(1,2);
-
-  dist_px_ = dist_py_ = dist_k0_ = dist_k1_ = dist_k2_ = dist_k3_ = dist_k4_ = dist_k5_ = 0;
 
   if( !dist_coeff.empty() )
   {

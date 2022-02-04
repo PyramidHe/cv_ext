@@ -58,6 +58,22 @@ public:
   /**
    * @brief Constructor: just checks and stores inputs
    *
+   * @param[in] fx Focal lenght in pixels in the x direction
+   * @param[in] fy Focal lenght in pixels in the x direction
+   * @param[in] cx X coordinate of the camera principal point in pixel
+   * @param[in] cy Y coordinate of the camera principal point in pixel
+   * @param[in] img_width Width in pixel of the original (unscaled) image
+   * @param[in] img_height Height in pixel of the original (unscaled) image
+   *
+   * All the distortion coefficients are set to zero.
+   * The scale factor, the region of interest and the accuracy used in the termination criteria
+   * are set to their default values (see reset()).
+   */
+  PinholeCameraModel( double fx, double fy, double cx, double cy, int img_width, int img_height );
+
+  /**
+   * @brief Constructor: just checks and stores inputs
+   *
    * @param[in] camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
    * @param[in] img_width Width in pixel of the original (unscaled) image
    * @param[in] img_height Height in pixel of the original (unscaled) image
