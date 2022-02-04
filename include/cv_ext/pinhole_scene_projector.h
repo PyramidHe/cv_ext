@@ -232,7 +232,7 @@ public:
                           std::vector< _TSeg2D > &img_segs ) const ;
                           
   /**
-   * @brief Unprojects a vector of image points along with their depths
+   * @brief Back projects a vector of image points along with their depths
    *        into a vector of 3D scene points, assuming the points are in the camera reference frame.
    * 
    * @tparam _TPoint3D The 3D scene points type (e.g., cv::Point3d ). It should have x, y and z fields, and a basic 
@@ -246,9 +246,9 @@ public:
    * @param[out] scene_pt Output 3D scene points
    */
   template < typename _TPoint2D, typename _TPoint3D, typename _T > 
-    void unprojectPoints( const std::vector< _TPoint2D > &img_pts,
-                          const std::vector< _T > &depths,
-                          std::vector< _TPoint3D > &scene_pts ) const;
+    void backProjectPoints(const std::vector<_TPoint2D > &img_pts,
+                           const std::vector< _T > &depths,
+                           std::vector< _TPoint3D > &scene_pts ) const;
                         
 private:
 
@@ -474,9 +474,9 @@ template < typename _TSeg3D, typename _TSeg2D >
 }
 
 template < typename _TPoint2D, typename _TPoint3D, typename _T > void PinholeSceneProjector::
-  unprojectPoints( const std::vector< _TPoint2D > &img_pts,
-                   const std::vector< _T > &depths,
-                   std::vector< _TPoint3D > &scene_pts ) const
+  backProjectPoints(const std::vector<_TPoint2D > &img_pts,
+                    const std::vector< _T > &depths,
+                    std::vector< _TPoint3D > &scene_pts ) const
 {
   if( img_pts.size() != depths.size() )
     throw std::invalid_argument("Image points and depth vectors should have the same size");  
