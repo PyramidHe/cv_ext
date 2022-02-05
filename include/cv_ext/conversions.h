@@ -245,6 +245,36 @@ inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r
 }
 
 
+template <typename _T>
+inline void transf2EigenRt( const Eigen::Quaternion< _T > src_r_quat, const Eigen::Matrix< _T, 3, 1> &src_t_vec,
+                            Eigen::Matrix< _T, 3, 3 > &dst_r_mat, Eigen::Matrix< _T, 3, 1> &dst_t_vec )
+{
+  dst_r_mat = src_r_quat.toRotationMatrix();
+  dst_t_vec = src_t_vec;
+};
+
+template <typename _T>
+inline void transf2EigenRt( const _T src_r_quat[4], const _T src_t_vec[3],
+                            Eigen::Matrix< _T, 3, 3 > &dst_r_mat, Eigen::Matrix< _T, 3, 1> &dst_t_vec )
+{
+  Eigen::Quaternion< _T > eigen_r_quat;
+  quat2EigenQuat(src_r_quat, eigen_r_quat);
+  dst_r_mat = eigen_r_quat.toRotationMatrix();
+  for( int i = 0; i < 3; i++ )
+    dst_t_vec[i] = src_t_vec[i];
+};
+
+template <typename _T>
+inline void transf2EigenRt( const const cv::Mat_<_T> &src_r_vec, const const cv::Mat_<_T> & src_t_vec,
+                            Eigen::Matrix< _T, 3, 3 > &dst_r_mat, Eigen::Matrix< _T, 3, 1> &dst_t_vec )
+{
+  cv_ext_assert( r_vec.channels() == 1 && r_vec.rows == 3 && r_vec.cols == 1 );
+  cv_ext_assert( t_vec.channels() == 1 && t_vec.rows == 3 && t_vec.cols == 1 );
+
+  ceres::AngleAxisToRotationMatrix(reinterpret_cast<const _T *>(src_r_vec.data), dst_r_mat.data());
+  dst_t_vec = Eigen::Map< Eigen::Matrix< _T, 3, 1> >(reinterpret_cast<const _T *>(src_t_vec.data));
+};
+
 // Deprecated functions
 
 

@@ -112,8 +112,7 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   {
     corners.resize(4);
     float orig_x = -square_len*(actual_size.width - 1)/2 + 4*square_len/3,
-          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3,
-          offset_x = 0, offset_y = 0;
+          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3;
 
     corners[0].x = orig_x; corners[0].y = orig_y;
     corners[1].x = orig_x + square_len/3; corners[1].y = orig_y;
