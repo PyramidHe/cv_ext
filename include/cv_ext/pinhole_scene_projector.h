@@ -115,8 +115,8 @@ class PinholeSceneProjector
    * If check_occlusions is set to true, the coordinates of points occluded by other points are set to (-1, -1)
  */
   template<typename _TPoint3D, typename _TPoint2D>
-  void projectPoints_(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
-                      bool check_occlusions = false) const;
+  void projectPoints(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
+                     bool check_occlusions = false) const;
 
   /**
    * @brief Projects a vector of 3D points in the image plane, assuming the point in the camera reference frame.
@@ -132,8 +132,8 @@ class PinholeSceneProjector
    * The coordinates of occluded points are set to (-1, -1)
    */
   template<typename _TPoint3D, typename _TPoint2D>
-  void projectPoints_(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
-                      cv::Mat &occ_mask) const;
+  void projectPoints(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
+                     cv::Mat &occ_mask) const;
 
   /**
    * @brief Transform and projects a vector of 3D points in the image plane
@@ -190,7 +190,7 @@ class PinholeSceneProjector
    * @param[out] img_segs Output 2D image segments, represented by theirs start and end points
    */
   template<typename _TSeg3D, typename _TSeg2D>
-  void projectSegments_(const std::vector<_TSeg3D> &scene_segs, std::vector<_TSeg2D> &img_segs) const;
+  void projectSegments(const std::vector<_TSeg3D> &scene_segs, std::vector<_TSeg2D> &img_segs) const;
 
   /**
    * @brief Transform and projects a vector of 3D segments in the image plane
@@ -313,16 +313,16 @@ void PinholeSceneProjector::denormalizePoints(const std::vector<_TPoint2D> &norm
 }
 
 template<typename _TPoint3D, typename _TPoint2D>
-void PinholeSceneProjector::projectPoints_(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
-                                           bool check_occlusions) const
+void PinholeSceneProjector::projectPoints(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
+                                          bool check_occlusions) const
 {
   projectPoints(scene_pts, img_pts, check_occlusions, cv::Mat());
 
 }
 
 template<typename _TPoint3D, typename _TPoint2D>
-void PinholeSceneProjector::projectPoints_(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
-                                           cv::Mat &occ_mask) const
+void PinholeSceneProjector::projectPoints(const std::vector<_TPoint3D> &scene_pts, std::vector<_TPoint2D> &img_pts,
+                                          cv::Mat &occ_mask) const
 {
   occ_mask = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
   pProjectPoints(scene_pts, img_pts, true, occ_mask);
@@ -347,8 +347,8 @@ void PinholeSceneProjector::rTProjectPoints(const Eigen::Matrix<_T, 3, 3> &r_mat
 }
 
 template<typename _TSeg3D, typename _TSeg2D>
-void PinholeSceneProjector::projectSegments_( const std::vector<_TSeg3D> &scene_segs,
-                                              std::vector<_TSeg2D> &img_segs) const
+void PinholeSceneProjector::projectSegments(const std::vector<_TSeg3D> &scene_segs,
+                                            std::vector<_TSeg2D> &img_segs) const
 {
   typedef typename std::remove_const<typename std::remove_reference<decltype(scene_segs[0][0])>::type>::type _COMMON_T;
 
