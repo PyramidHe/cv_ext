@@ -25,6 +25,6 @@ cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size = cv::Size(1024,
                                               bool no_distortion = false );
 
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
-                                                      const cv::Size &board_size, float square_len,
+                                                      const cv::Size &board_size, double square_len,
                                                       const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec,
                                                       cv::Mat pattern_mask = cv::Mat(), bool create_new_image = true );

@@ -964,16 +964,14 @@ inline void PinholeCameraModel::denormalize( const _T src_pt[2],
 }
 
 template < typename _T >
-inline void PinholeCameraModel::denormalizeWithoutDistortion( const _T src_pt[2],
-                                                              _T dest_pt[2] ) const
+inline void PinholeCameraModel::denormalizeWithoutDistortion( const _T src_pt[2], _T dest_pt[2] ) const
 {
   dest_pt[0] = src_pt[0] * fx_ + cx_;
   dest_pt[1] = src_pt[1] * fy_ + cy_;
 }
 
 template < typename _T >
-inline void PinholeCameraModel::normalize( const _T src_pt[2],
-                                             _T dest_pt[2] )  const
+inline void PinholeCameraModel::normalize( const _T src_pt[2], _T dest_pt[2] )  const
 {
   _T dist_pt[2], prev_pt[2], f[2], j[4];
 
@@ -1011,8 +1009,7 @@ inline void PinholeCameraModel::normalize( const _T src_pt[2],
 }
 
 template < typename _T >
-inline void PinholeCameraModel::normalizeWithoutDistortion( const _T src_pt[2],
-                                                            _T dest_pt[2] )  const
+inline void PinholeCameraModel::normalizeWithoutDistortion( const _T src_pt[2], _T dest_pt[2] )  const
 {
   dest_pt[0] = ( src_pt[0] - cx_ ) * inv_fx_;
   dest_pt[1] = ( src_pt[1] - cy_ ) * inv_fy_;
@@ -1045,8 +1042,7 @@ inline void PinholeCameraModel::project( const _T scene_pt[3],
 }
 
 template< typename _T >
-inline void PinholeCameraModel::projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2],
-                                                          _T &depth ) const
+inline void PinholeCameraModel::projectWithoutDistortion( const _T scene_pt[3], _T img_pt[2], _T &depth ) const
 {
   depth = scene_pt[2];
   projectWithoutDistortion( scene_pt, img_pt );
@@ -1245,8 +1241,7 @@ inline void PinholeCameraModel::invertMat2X2( _T m[4] ) const
 }
 
 template< typename _T >
-inline void PinholeCameraModel::backProject(const _T img_pt[2], const _T &depth,
-                                            _T scene_pt[3] ) const
+inline void PinholeCameraModel::backProject(const _T img_pt[2], const _T &depth, _T scene_pt[3] ) const
 {
   _T norm_img_pt[2];
   normalize( img_pt, norm_img_pt );
@@ -1256,8 +1251,8 @@ inline void PinholeCameraModel::backProject(const _T img_pt[2], const _T &depth,
 }
 
 template< typename _T >
-inline void PinholeCameraModel::backProjectWithoutDistortion(const _T img_pt[2], const _T &depth,
-                                                             _T scene_pt[3] ) const
+inline void PinholeCameraModel::backProjectWithoutDistortion( const _T img_pt[2], const _T &depth,
+                                                              _T scene_pt[3] ) const
 {
   _T norm_img_pt[2];
   normalizeWithoutDistortion( img_pt, norm_img_pt );

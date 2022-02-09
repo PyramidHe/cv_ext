@@ -35,6 +35,7 @@
 #include <opencv2/opencv.hpp>
 #include <stdexcept>
 #include <boost/concept_check.hpp>
+#include <ceres/rotation.h>
 
 namespace cv_ext
 {
@@ -235,13 +236,19 @@ inline void eigenQuat2Quat( const Eigen::Quaternion< _T > &eigen_r_quat, _T r_qu
 }
 
 template <typename _T>
-inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
+inline Eigen::Quaternion< _T > quat2EigenQuat( const _T r_quat[4] )
 {
   _T normalizer = std::sqrt(r_quat[0]*r_quat[0] + r_quat[1]*r_quat[1] + r_quat[2]*r_quat[2] + r_quat[3]*r_quat[3]);
   normalizer = _T(1) / normalizer;
 
-  eigen_r_quat = Eigen::Quaternion< _T >( r_quat[0]*normalizer, r_quat[1]*normalizer,
-                                          r_quat[2]*normalizer, r_quat[3]*normalizer );
+  return Eigen::Quaternion< _T >( r_quat[0]*normalizer, r_quat[1]*normalizer,
+                                  r_quat[2]*normalizer, r_quat[3]*normalizer );
+}
+
+template <typename _T>
+inline void quat2EigenQuat( const _T r_quat[4], Eigen::Quaternion< _T > &eigen_r_quat )
+{
+  eigen_r_quat = quat2EigenQuat( r_quat );
 }
 
 
@@ -251,7 +258,7 @@ inline void transf2EigenRt( const Eigen::Quaternion< _T > src_r_quat, const Eige
 {
   dst_r_mat = src_r_quat.toRotationMatrix();
   dst_t_vec = src_t_vec;
-};
+}
 
 template <typename _T>
 inline void transf2EigenRt( const _T src_r_quat[4], const _T src_t_vec[3],
@@ -262,18 +269,19 @@ inline void transf2EigenRt( const _T src_r_quat[4], const _T src_t_vec[3],
   dst_r_mat = eigen_r_quat.toRotationMatrix();
   for( int i = 0; i < 3; i++ )
     dst_t_vec[i] = src_t_vec[i];
-};
+}
 
 template <typename _T>
-inline void transf2EigenRt( const const cv::Mat_<_T> &src_r_vec, const const cv::Mat_<_T> & src_t_vec,
+inline void transf2EigenRt( const cv::Mat_<_T> &src_r_vec, const cv::Mat_<_T> & src_t_vec,
                             Eigen::Matrix< _T, 3, 3 > &dst_r_mat, Eigen::Matrix< _T, 3, 1> &dst_t_vec )
 {
-  cv_ext_assert( r_vec.channels() == 1 && r_vec.rows == 3 && r_vec.cols == 1 );
-  cv_ext_assert( t_vec.channels() == 1 && t_vec.rows == 3 && t_vec.cols == 1 );
+  cv_ext_assert( src_r_vec.channels() == 1 && src_r_vec.rows == 3 && src_r_vec.cols == 1 );
+  cv_ext_assert( src_t_vec.channels() == 1 && src_t_vec.rows == 3 && src_t_vec.cols == 1 );
 
-  ceres::AngleAxisToRotationMatrix(reinterpret_cast<const _T *>(src_r_vec.data), dst_r_mat.data());
-  dst_t_vec = Eigen::Map< Eigen::Matrix< _T, 3, 1> >(reinterpret_cast<const _T *>(src_t_vec.data));
-};
+  ceres::AngleAxisToRotationMatrix(reinterpret_cast<const _T *>(src_r_vec.data),
+                                   ceres::ColumnMajorAdapter3x3(dst_r_mat.data()));
+  dst_t_vec = Eigen::Map< const Eigen::Matrix< _T, 3, 1> >(reinterpret_cast<const _T *>(src_t_vec.data));
+}
 
 // Deprecated functions
 

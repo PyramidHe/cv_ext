@@ -42,13 +42,9 @@ public:
   void constrainsTranslationComponent(int index, double value );
   void removeConstraints();
 
-  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts, 
-                double r_quat[4], double t_vec[3] );
-  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts, 
-                Eigen::Quaterniond &r_quat, Eigen::Vector3d &t_vec );
-  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts, 
-                cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec );
-  
+  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts,
+                Eigen::Matrix3d &r_mat, Eigen::Vector3d &t_vec );
+
 private:
   
   void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts );
