@@ -264,8 +264,7 @@ template <typename _T>
 inline void transf2EigenRt( const _T src_r_quat[4], const _T src_t_vec[3],
                             Eigen::Matrix< _T, 3, 3 > &dst_r_mat, Eigen::Matrix< _T, 3, 1> &dst_t_vec )
 {
-  Eigen::Quaternion< _T > eigen_r_quat;
-  quat2EigenQuat(src_r_quat, eigen_r_quat);
+  Eigen::Quaternion< _T > eigen_r_quat = quat2EigenQuat(src_r_quat);
   dst_r_mat = eigen_r_quat.toRotationMatrix();
   for( int i = 0; i < 3; i++ )
     dst_t_vec[i] = src_t_vec[i];
