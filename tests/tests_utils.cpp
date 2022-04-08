@@ -54,7 +54,7 @@ cv_ext::PinholeCameraModel sampleCameraModel( cv::Size img_size, bool no_distort
 
 
 std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_ext::PinholeCameraModel &cam_model,
-                                                      const cv::Size &board_size, float square_len,
+                                                      const cv::Size &board_size, double square_len,
                                                       const cv::Mat_<double> &r_vec, const cv::Mat_<double> &t_vec,
                                                       cv::Mat pattern_mask, bool create_new_image )
 {
@@ -62,8 +62,8 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   actual_size.width += 2;
   actual_size.height += 2;
   int num_corners = actual_size.width*actual_size.height;
-  std::vector<cv::Point3f> corners(num_corners);
-  float x, y = -square_len*(actual_size.height - 1)/2;
+  std::vector<cv::Point3d> corners(num_corners);
+  double x, y = -square_len*(actual_size.height - 1)/2;
   for( int r = 0; r < actual_size.height; r++, y += square_len )
   {
     x = -square_len*(actual_size.width - 1)/2;
@@ -83,10 +83,12 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
     cb_img.setTo(cv::Scalar(128));
   }
 
-  std::vector<cv::Point2f> proj_corners;
+  std::vector<cv::Point2d> proj_corners;
   cv_ext::PinholeSceneProjector scene_proj( cam_model );
-  scene_proj.setTransformation(r_vec, t_vec);
-  scene_proj.projectPoints(corners, proj_corners);
+  Eigen::Matrix3d tmp_r_mat;
+  Eigen::Vector3d tmp_t_vec;
+  cv_ext::transf2EigenRt(r_vec,t_vec, tmp_r_mat, tmp_t_vec );
+  scene_proj.rTProjectPoints(tmp_r_mat, tmp_t_vec, corners, proj_corners);
 
   cv::Mat_<double> r_mat(3,3);
   cv::Mat_<double> z_vec = (cv::Mat_<double>(3,1) << 0,0,1.0);
@@ -111,18 +113,17 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
   if( !pattern_mask.empty() )
   {
     corners.resize(4);
-    float orig_x = -square_len*(actual_size.width - 1)/2 + 4*square_len/3,
-          orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3,
-          offset_x = 0, offset_y = 0;
+    double orig_x = -square_len*(actual_size.width - 1)/2 + 4*square_len/3,
+           orig_y = -square_len*(actual_size.height - 1)/2 + 4*square_len/3;
 
     corners[0].x = orig_x; corners[0].y = orig_y;
     corners[1].x = orig_x + square_len/3; corners[1].y = orig_y;
     corners[2].x = orig_x + square_len/3; corners[2].y = orig_y + square_len/3;
     corners[3].x = orig_x; corners[3].y = orig_y + square_len/3;
 
-    cv::Point3f pattern_offset(0,0,0);
+    cv::Point3d pattern_offset(0,0,0);
 
-    std::vector<cv::Point3f> pattern_corners(4);
+    std::vector<cv::Point3d> pattern_corners(4);
     for (int r = 0; r < pattern_mask.rows; r++, pattern_offset.y += square_len )
     {
       pattern_offset.x = 0;
@@ -134,7 +135,7 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
           for( int i = 0; i < 4; i++ )
             pattern_corners[i] = corners[i] + pattern_offset;
 
-          scene_proj.projectPoints(pattern_corners, proj_corners);
+          scene_proj.rTProjectPoints(tmp_r_mat, tmp_t_vec, pattern_corners, proj_corners);
 
           std::vector< cv::Point > poly_pts(4);
           for( int i = 0; i < 4; i++ )
@@ -173,7 +174,7 @@ std::vector< cv::Point2f > generateCheckerboardImage( cv::Mat &cb_img, const cv_
         for (int c = 1; c < actual_size.width - 1; c++)
         {
           int i = r * actual_size.width + c;
-          proj_internal_corners.push_back(proj_corners[i]);
+          proj_internal_corners.push_back(cv::Point2f(proj_corners[i]));
         }
       }
     }

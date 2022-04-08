@@ -235,48 +235,16 @@ void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::
 }
 
 void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts,
-                            double r_quat[4], double t_vec[3] )
+                            Eigen::Matrix3d &r_mat, Eigen::Vector3d &t_vec )
 {
   compute(obj_pts, proj_pts);
 
-  r_quat[0] = transf_(0,0);
-  r_quat[1] = transf_(1,0);
-  r_quat[2] = transf_(2,0);
-  r_quat[3] = transf_(3,0);
-
-  t_vec[0] = transf_(4,0);
-  t_vec[1] = transf_(5,0);
-  t_vec[2] = transf_(6,0);
+  ceres::QuaternionToRotation(transf_.data(), ceres::ColumnMajorAdapter3x3(r_mat.data()));
+  t_vec[0] = transf_[4];
+  t_vec[1] = transf_[5];
+  t_vec[2] = transf_[6];
 }
 
-void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts,
-                            Eigen::Quaterniond &r_quat, Eigen::Vector3d &t_vec )
-{
-  compute(obj_pts, proj_pts);
-
-  cv_ext::quat2EigenQuat(transf_.data(), r_quat );
-  
-  t_vec( 0,0 ) = transf_(4,0);
-  t_vec( 1,0 ) = transf_(5,0);
-  t_vec( 2,0 ) = transf_(6,0);
-}
-
-void IterativePnP::compute( const std::vector<cv::Point3f> &obj_pts, const std::vector<cv::Point2f> &proj_pts,
-                            cv::Mat_<double> &r_vec, cv::Mat_<double> &t_vec )
-{
-  compute(obj_pts, proj_pts);
-
-  double angle_axis[3];
-  ceres::QuaternionToAngleAxis<double> ( transf_.data(), angle_axis );
-
-  r_vec ( 0,0 ) = angle_axis[0];
-  r_vec ( 1,0 ) = angle_axis[1];
-  r_vec ( 2,0 ) = angle_axis[2];
-
-  t_vec ( 0,0 ) = transf_(4,0);
-  t_vec ( 1,0 ) = transf_(5,0);
-  t_vec ( 2,0 ) = transf_(6,0);
-}
 
 void IterativePnP::constrainsTranslationComponent(int index, double value )
 {
