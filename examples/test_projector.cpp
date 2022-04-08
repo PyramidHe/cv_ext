@@ -21,11 +21,14 @@ int main(int argc, char** argv)
 
   cout<<"Using "<<num_samples<<" sample points, precision 3D: "<<sizeof(point_3Dtype)
            <<" bits, precision 2D: "<<sizeof(point_2Dtype)<<" bits"<<endl;
-  
-  cv::Mat r_vec(cv::Mat_<double>(3,1, 0.0)),
-          t_vec(cv::Mat_<double>(3,1, 0.0));
-  t_vec.at<double>(2) = 1.0;
-  
+
+  Eigen::Matrix3d r_mat = Eigen::Matrix3d::Identity();
+  Eigen::Vector3d t_vec;
+  t_vec<< 0,0,1;
+
+  cv::Mat cv_r_vec(cv::Mat_<double>(3,1, 0.0)), cv_t_vec(cv::Mat_<double>(3,1, 0.0));
+  cv_t_vec.at<double>(2) = 1.0;
+
   //dist_coeff = cv::Mat::zeros(8,1,CV_64F);
   vector< cv::Point3_<point_3Dtype> > sample_pts;
   
@@ -57,22 +60,21 @@ int main(int argc, char** argv)
   cv_ext::PinholeSceneProjector s_proj( cam_model );
   
   s_proj.enableParallelism( true );
-  s_proj.setTransformation(r_vec, t_vec );
   
   timer.reset();
-  s_proj.projectPoints( sample_pts, proj_pts_sp_parallel );
+  s_proj.rTProjectPoints( r_mat, t_vec, sample_pts, proj_pts_sp_parallel );
   cout<<"PinholeSceneProjector projection parallel: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
 
   // PinholeSceneProjector single thread
   s_proj.enableParallelism( false );
   
   timer.reset();
-  s_proj.projectPoints( sample_pts, proj_pts_sp_single );
+  s_proj.rTProjectPoints( r_mat, t_vec, sample_pts, proj_pts_sp_single );
   cout<<"PinholeSceneProjector projection single: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
   
   // Open cv
   timer.reset();
-  cv::projectPoints(sample_pts, r_vec, t_vec, camera_matrix,  dist_coeff, proj_pts_cv );
+  cv::projectPoints(sample_pts, cv_r_vec, cv_t_vec, camera_matrix,  dist_coeff, proj_pts_cv );
   cout<<"OpenCV projection: elapsedTime :"<<timer.elapsedTimeUs()<<" usec\n";
   
   bool test_passed = true;
@@ -125,8 +127,7 @@ int main(int argc, char** argv)
 
   double i_scale_factor = 1.0/scale_factor;
   double acc_threshold = sizeof(point_2Dtype)>4?1e-7:1e-3;
-  scaled_s_proj.setTransformation(r_vec, t_vec );
-  scaled_s_proj.projectPoints( sample_pts, proj_pts_sp_scaled );
+  scaled_s_proj.rTProjectPoints( r_mat, t_vec, sample_pts, proj_pts_sp_scaled );
   for(int i = 0; i < num_samples; i++)
   {
     cv::Point_<point_2Dtype> pt_scaled;;
@@ -212,10 +213,9 @@ int main(int argc, char** argv)
   cout<<"Set region of interest : "<<roi_cam_model.regionOfInterest()<<endl;
     
   cv_ext::PinholeSceneProjector roi_s_proj(roi_cam_model);
-  roi_s_proj.setTransformation(r_vec, t_vec );
-    
+
   vector< cv::Point_<point_2Dtype> > proj_pts_roi; 
-  roi_s_proj.projectPoints( sample_pts, proj_pts_roi );
+  roi_s_proj.rTProjectPoints( r_mat, t_vec, sample_pts, proj_pts_roi );
 
   for(int i = 0; i < num_samples; i++)
   {
