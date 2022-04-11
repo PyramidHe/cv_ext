@@ -74,7 +74,7 @@ public:
   /**
    * @brief Constructor: just checks and stores inputs
    *
-   * @param[in] camera_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
+   * @param[in] intrinsic_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
    * @param[in] img_width Width in pixel of the original (unscaled) image
    * @param[in] img_height Height in pixel of the original (unscaled) image
    * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters
@@ -83,8 +83,8 @@ public:
    * The scale factor, the region of interest and the accuracy used in the termination criteria
    * are set to their default values (see reset()).
    */
-   PinholeCameraModel( const cv::Mat &camera_matrix, int img_width, int img_height,
-                       const cv::Mat &dist_coeff = cv::Mat() );
+   PinholeCameraModel(const cv::Mat &intrinsic_matrix, int img_width, int img_height,
+                      const cv::Mat &dist_coeff = cv::Mat() );
 
   /**
    * @brief Constructor: just checks and stores inputs
@@ -158,7 +158,8 @@ public:
    *
    * @param[in] in The yaml-cpp YAML::Node
    *
-   * The scale factor, the region of interest and the accuracy used in the termination criteria
+   * This is the standard deserialization method for PinholeCameraModel
+   * \note The scale factor, the region of interest and the accuracy used in the termination criteria
    * are set to their default values (see reset()).
    */
   void read(const YAML::Node &in );
@@ -168,8 +169,9 @@ public:
    *
    * @param[in] out The yaml-cpp YAML::Node
    *
+   * This is the standard serialization method for PinholeCameraModel
    * \note The current scale factor, the current region of interest and the accuracy used
-   *       in the termination criteria (see set setTerminationEpsilon()) are not saved
+   * in the termination criteria (see set setTerminationEpsilon()) are not saved
    */
   void write( YAML::Node &out ) const;
 
@@ -180,7 +182,8 @@ public:
    *                     otherwise the extension is automatically added
    * @return true if successful, false otherwise
    *
-   * The scale factor, the region of interest and the accuracy used in the termination criteria 
+   * This is the standard file deserialization method for PinholeCameraModel
+   * \note The scale factor, the region of interest and the accuracy used in the termination criteria
    * are set to their default values (see reset()).
    */
   bool readFromFile( const std::string &filename );
@@ -191,11 +194,43 @@ public:
    * @param[in] filename The filename: the file extension should be "yml" or "yaml",
    *                     otherwise the extension is automatically added
    * @return true if successful, false otherwise
-   * 
+   *
+   * This is the standard file serialization method for PinholeCameraModel
    * \note The current scale factor, the current region of interest and the accuracy used
-   *       in the termination criteria (see set setTerminationEpsilon()) are not saved   
+   * in the termination criteria (see set setTerminationEpsilon()) are not saved
    */
   bool writeToFile( const std::string &filename ) const;
+
+  /**
+ * @brief Read all the PinholeCameraModel object members from a OpenCV YAML file
+ *
+ * @param[in] filename The filename: the file extension should be "yml" or "yaml",
+ *                     otherwise the extension is automatically added
+ * @return true if successful, false otherwise
+ *
+ * This method is provided to allow compatibility with typical calibration files
+ * produced with OpenCV. The input yaml file should include two "width" and "height" fields that hold the
+ * image width and height, respectively, an two "K" and "D" matrix fileds that hold the camera
+ * intrinsic matrix nad the distortion parameters vector, respectively.
+ * The scale factor, the region of interest and the accuracy used in the termination criteria
+ * are set to their default values (see reset()).
+ */
+  bool readFromOpenCVFile( const std::string &filename );
+
+  /**
+   * @brief Write all the PinholeCameraModel object members to a YAML file
+   *
+   * @param[in] filename The filename: the file extension should be "yml" or "yaml",
+   *                     otherwise the extension is automatically added
+   *
+   * This method is provided to allow compatibility with typical calibration files
+   * produced with OpenCV. The produced yaml file will include two "width" and "height" fields that hold the
+   * image width and height, respectively, an two "K" and "D" matrix fileds that hold the camera
+   * intrinsic matrix nad the distortion parameters vector, respectively.
+   * \note The current scale factor, the current region of interest and the accuracy used
+   * in the termination criteria (see set setTerminationEpsilon()) are not saved
+   */
+  void writeToOpenCVFile( const std::string &filename ) const;
 
   //! @brief True if not all distortion coefficients are zero
   inline bool hasDistortion() const { return dist_k0_ || dist_k1_ || dist_k2_ || dist_k3_ ||
@@ -269,9 +304,9 @@ public:
   double terminationEpsilon() const { return term_epsilon_; };
    
   //! @brief Provide the (scaled) X focal lenght 
-  inline const double &fx() const { return fx_; };
+  double fx() const { return fx_; };
   //! @brief Provide the (scaled) Y focal lenght 
-  inline const double &fy() const { return fy_; };
+  double fy() const { return fy_; };
   /**
    * @brief Provide the (scaled) X coordinate of the image projection center
    * 
@@ -279,7 +314,7 @@ public:
    * setRegionOfInterest()) the image projection center will have an offset that depends
    * on the current RoI 
    */
-  inline const double &cx() const { return cx_; };
+  double cx() const { return cx_; };
   /**
    * @brief Provide the (scaled) Y coordinate of the image projection center
    * 
@@ -287,36 +322,36 @@ public:
    * setRegionOfInterest()) the image projection center will have an offset that depends
    * on the current RoI 
    */
-  inline const double &cy() const { return cy_; };
+  double cy() const { return cy_; };
   
   /**
-   * @brief Provide the (scaled) 3 by 3 image camera matrix
+   * @brief Provide the (scaled) 3 by 3 image camera intrinsic matrix
    * 
    * If the region of interest is enabled (see enableRegionOfInterest() and 
    * setRegionOfInterest()) the image projection center (components (0,2) and (1,2) of the
    * camera matrix) will have an offset that depends on the current RoI 
    */
-  cv::Mat_<double> cameraMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_,
-                                                                            0,   fy_, cy_,
-                                                                            0,   0,   1); };
+  cv::Mat_<double> intrinsicMatrix() const { return (cv::Mat_<double>(3,3)  << fx_, 0,   cx_,
+                                                                               0,   fy_, cy_,
+                                                                               0,   0,   1); };
                                                                    
   //! @brief Provide the distortion coefficient Px
-  inline const double &distPx() const { return dist_px_; };
+  double distPx() const { return dist_px_; };
   //! @brief Provide the distortion coefficient Py
-  inline const double &distPy() const { return dist_py_; };
+  double distPy() const { return dist_py_; };
   
   //! @brief Provide the distortion coefficient K0
-  inline const double &distK0() const { return dist_k0_; };
+  double distK0() const { return dist_k0_; };
   //! @brief Provide the distortion coefficient K1
-  inline const double &distK1() const { return dist_k1_; };
+  double distK1() const { return dist_k1_; };
   //! @brief Provide the distortion coefficient K2
-  inline const double &distK2() const { return dist_k2_; };
+  double distK2() const { return dist_k2_; };
   //! @brief Provide the distortion coefficient K3
-  inline const double &distK3() const { return dist_k3_; };
+  double distK3() const { return dist_k3_; };
   //! @brief Provide the distortion coefficient K4
-  inline const double &distK4() const { return dist_k4_; };
+  double distK4() const { return dist_k4_; };
   //! @brief Provide the distortion coefficient K5
-  inline const double &distK5() const { return dist_k5_; };
+  double distK5() const { return dist_k5_; };
   
   //! @brief Provide an 8 by 1 distortion coefficients matrix
   cv::Mat_<double> distorsionCoeff() const
@@ -386,7 +421,7 @@ public:
    void reset();
    
   /**
-   * @brief Computes the real pixel coordinates of an ideal point observed from 
+   * @brief Computes the real pixel coordinates of an ideal point observed from
    *        the normalized (canonical) camera.
    * 
    * @tparam _T Data type (e.g., float, double, ...)
@@ -832,6 +867,21 @@ public:
                                                                   
 private:
 
+  /**
+ * @brief Utility method to set parameters from an intrinsic matrix and a distortion coefficients vector
+ *
+ * @param[in] intrinsic_matrix Linear intrinsic parameters of the camera: it is a 3 by 3 matrix
+ * @param[in] img_width Width in pixel of the original (unscaled) image
+ * @param[in] img_height Height in pixel of the original (unscaled) image
+ * @param[in] dist_coeff Distortion coefficients, i.e. non-linear intrinsic parameters
+ *                       of the camera: it could be a 4 to 8 by 1 matrix
+ *
+ * The scale factor, the region of interest and the accuracy used in the termination criteria
+ * are set to their default values (see reset()).
+ */
+  void setFromKD(const cv::Mat &intrinsic_matrix, int img_width, int img_height,
+                 const cv::Mat &dist_coeff = cv::Mat() );
+
   void updateCurrentParamters();
   template < typename _T > inline void invertMat2X2( _T m[4] ) const;
   template < typename _T > inline void computeNormalizationFunction( const _T dist_pt[2], _T cur_pt[2], _T f[2], _T j[4] ) const;
@@ -872,6 +922,18 @@ inline bool readFromFile( const std::string &filename, PinholeCameraModel &obj )
 inline bool writeToFile( const std::string &filename, const PinholeCameraModel &obj )
 {
   return obj.writeToFile(filename);
+}
+
+/**  Utility function, see PinholeCameraModel::readFromOpenCVFile() */
+inline bool readFromOpenCVFile( const std::string &filename, PinholeCameraModel &obj )
+{
+  return obj.readFromOpenCVFile(filename);
+}
+
+/**  Utility function, see PinholeCameraModel::writeToOpenCVFile() */
+inline void writeToOpenCVFile( const std::string &filename, const PinholeCameraModel &obj )
+{
+  obj.writeToOpenCVFile(filename);
 }
 
 /** Redirect to to an output stream a readable output of an instance of PinholeCameraModel

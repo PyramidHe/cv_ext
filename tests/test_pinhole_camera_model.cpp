@@ -42,7 +42,7 @@ template < typename _T > static void testDenormalization( _T tolerance )
   }
 
   cv_ext::PinholeCameraModel cam_model = sampleCameraModel();
-  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.cameraMatrix() );
+  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.intrinsicMatrix() );
   cv::Mat dist_coeff = cv::Mat_<_T>( cam_model.distorsionCoeff() );
   // Avoid to use calibration parameters with higher precision
   cam_model = cv_ext::PinholeCameraModel(camera_matrix, cam_model.imgWidth(), cam_model.imgHeight(), dist_coeff);
@@ -112,7 +112,7 @@ template < typename _T > static void testProjection( _T tolerance )
   }
 
   cv_ext::PinholeCameraModel cam_model = sampleCameraModel();
-  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.cameraMatrix() );
+  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.intrinsicMatrix() );
   cv::Mat dist_coeff = cv::Mat_<_T>( cam_model.distorsionCoeff() );
   // Avoid to use calibration parameters with higher precision
   cam_model = cv_ext::PinholeCameraModel(camera_matrix, cam_model.imgWidth(), cam_model.imgHeight(), dist_coeff);
@@ -196,7 +196,7 @@ template < typename _T > static void testRTProjection( _T tolerance )
   cv_ext::eigen2openCv(t_vec, t_vec_cv);
 
   cv_ext::PinholeCameraModel cam_model = sampleCameraModel();
-  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.cameraMatrix() );
+  cv::Mat camera_matrix = cv::Mat_<_T>( cam_model.intrinsicMatrix() );
   cv::Mat dist_coeff = cv::Mat_<_T>( cam_model.distorsionCoeff() );
   // Avoid to use calibration parameters with higher precision
   cam_model = cv_ext::PinholeCameraModel(camera_matrix, cam_model.imgWidth(), cam_model.imgHeight(), dist_coeff);

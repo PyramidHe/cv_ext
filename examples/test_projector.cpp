@@ -48,7 +48,7 @@ int main(int argc, char** argv)
   cv_ext::PinholeCameraModel cam_model;
   cam_model.readFromFile("test_camera_calib.yml"); 
     
-  cv::Mat camera_matrix = cam_model.cameraMatrix();
+  cv::Mat camera_matrix = cam_model.intrinsicMatrix();
   cv::Mat dist_coeff = cam_model.distorsionCoeff();
   
   cv::Mat_<cv::Vec3b> dbg_img(cam_model.imgSize());

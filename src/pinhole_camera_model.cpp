@@ -20,48 +20,10 @@ PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double 
   reset();
 }
 
-PinholeCameraModel::PinholeCameraModel( const Mat &camera_matrix, int img_width, int img_height,
-                                        const Mat &dist_coeff ) :
-  orig_img_width_(img_width), 
-  orig_img_height_(img_height)
+PinholeCameraModel::PinholeCameraModel(const Mat &intrinsic_matrix, int img_width, int img_height,
+                                       const Mat &dist_coeff )
 {
-  cv_ext_assert(img_width > 0 && img_height > 0 );
-  cv_ext_assert( camera_matrix.channels() == 1 );
-  cv_ext_assert( camera_matrix.rows == 3 && camera_matrix.cols == 3 );
-  cv_ext_assert( camera_matrix.rows == 3 && camera_matrix.cols == 3 );
-  cv_ext_assert( dist_coeff.empty() || ( dist_coeff.channels() == 1 &&
-                 ( ( dist_coeff.rows > 3 && dist_coeff.cols == 1 ) ||
-                   ( dist_coeff.rows == 1 && dist_coeff.cols > 3 ) ) ) );
-
-  Mat_<double>tmp_cam_mat(camera_matrix);
-  
-  orig_fx_ = tmp_cam_mat(0,0); 
-  orig_fy_ = tmp_cam_mat(1,1);
-  orig_cx_ = tmp_cam_mat(0,2); 
-  orig_cy_ = tmp_cam_mat(1,2);
-
-  if( !dist_coeff.empty() )
-  {
-    Mat_<double>tmp_dist_coeff(dist_coeff);
-    if( tmp_dist_coeff.rows < tmp_dist_coeff.cols )
-      cv::transpose(tmp_dist_coeff, tmp_dist_coeff);
-
-    dist_k0_ = tmp_dist_coeff(0,0);
-    dist_k1_ = tmp_dist_coeff(1,0); 
-    dist_px_ = tmp_dist_coeff(2,0);
-    dist_py_ = tmp_dist_coeff(3,0);
-    
-    if( tmp_dist_coeff.rows > 4 )
-      dist_k2_ = tmp_dist_coeff(4,0);
-    if( tmp_dist_coeff.rows > 5 )
-      dist_k3_ = tmp_dist_coeff(5,0);
-    if( tmp_dist_coeff.rows > 6 )
-      dist_k4_ = tmp_dist_coeff(6,0);
-    if( tmp_dist_coeff.rows > 7 )
-      dist_k5_ = tmp_dist_coeff(7,0);      
-  }
-  
-  reset();
+  setFromKD(intrinsic_matrix, img_width, img_height, dist_coeff );
 }
 
 PinholeCameraModel::PinholeCameraModel( double fx, double fy, double cx, double cy, int img_width, int img_height,
@@ -130,6 +92,31 @@ bool PinholeCameraModel::readFromFile ( const string &filename )
   return true;
 }
 
+bool PinholeCameraModel::readFromOpenCVFile( const std::string &filename )
+{
+  string yml_filename = generateYAMLFilename(filename);
+
+  cv::FileStorage fs(yml_filename, cv::FileStorage::READ);
+
+  if( !fs.isOpened() )
+    return false;
+
+  cv::Size image_size;
+  cv::Mat intrinsic_matrix, dist_coeffs;
+
+  fs["width"]>>image_size.width;
+  fs["height"]>>image_size.height;
+
+  fs["K"]>>intrinsic_matrix;
+  fs["D"]>>dist_coeffs;
+
+  fs.release();
+
+  setFromKD( intrinsic_matrix, image_size.width, image_size.height, dist_coeffs );
+
+  return true;
+}
+
 void PinholeCameraModel::write( YAML::Node &out ) const
 {
   out["img_width"] = orig_img_width_;
@@ -171,6 +158,20 @@ bool PinholeCameraModel::writeToFile ( const string &filename ) const
   return true;
 }
 
+void PinholeCameraModel::writeToOpenCVFile( const std::string &filename ) const
+{
+  string yml_filename = generateYAMLFilename(filename);
+
+  cv::FileStorage fs(yml_filename, cv::FileStorage::WRITE);
+
+  fs << "width" << orig_img_width_;
+  fs << "height" <<  orig_img_height_;
+  fs << "K" << intrinsicMatrix();
+  fs << "D" << distorsionCoeff();
+
+  fs.release();
+}
+
 void PinholeCameraModel::setSizeScaleFactor ( double scale_factor ) 
 {
   cv_ext_assert( scale_factor > 0);
@@ -192,6 +193,51 @@ void PinholeCameraModel::enableRegionOfInterest ( bool enable )
 {
   roi_enabled_ = enable;
   updateCurrentParamters();
+}
+
+void PinholeCameraModel::setFromKD(const cv::Mat &intrinsic_matrix, int img_width, int img_height,
+                                   const cv::Mat &dist_coeff )
+{
+  cv_ext_assert(img_width > 0 && img_height > 0 );
+  cv_ext_assert(intrinsic_matrix.channels() == 1 );
+  cv_ext_assert(intrinsic_matrix.rows == 3 && intrinsic_matrix.cols == 3 );
+  cv_ext_assert(intrinsic_matrix.rows == 3 && intrinsic_matrix.cols == 3 );
+  cv_ext_assert( dist_coeff.empty() || ( dist_coeff.channels() == 1 &&
+      ( ( dist_coeff.rows > 3 && dist_coeff.cols == 1 ) ||
+          ( dist_coeff.rows == 1 && dist_coeff.cols > 3 ) ) ) );
+
+  orig_img_width_ = img_width;
+  orig_img_height_ = img_height;
+
+  Mat_<double>tmp_cam_mat(intrinsic_matrix);
+
+  orig_fx_ = tmp_cam_mat(0,0);
+  orig_fy_ = tmp_cam_mat(1,1);
+  orig_cx_ = tmp_cam_mat(0,2);
+  orig_cy_ = tmp_cam_mat(1,2);
+
+  if( !dist_coeff.empty() )
+  {
+    Mat_<double>tmp_dist_coeff(dist_coeff);
+    if( tmp_dist_coeff.rows < tmp_dist_coeff.cols )
+      cv::transpose(tmp_dist_coeff, tmp_dist_coeff);
+
+    dist_k0_ = tmp_dist_coeff(0,0);
+    dist_k1_ = tmp_dist_coeff(1,0);
+    dist_px_ = tmp_dist_coeff(2,0);
+    dist_py_ = tmp_dist_coeff(3,0);
+
+    if( tmp_dist_coeff.rows > 4 )
+      dist_k2_ = tmp_dist_coeff(4,0);
+    if( tmp_dist_coeff.rows > 5 )
+      dist_k3_ = tmp_dist_coeff(5,0);
+    if( tmp_dist_coeff.rows > 6 )
+      dist_k4_ = tmp_dist_coeff(6,0);
+    if( tmp_dist_coeff.rows > 7 )
+      dist_k5_ = tmp_dist_coeff(7,0);
+  }
+
+  reset();
 }
 
 void PinholeCameraModel::updateCurrentParamters() 
