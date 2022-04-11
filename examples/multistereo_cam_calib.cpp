@@ -24,21 +24,34 @@ int main(int argc, char **argv)
 {
   int num_cameras;
   string app_name( argv[0] ), imgs_folder_basename, camera_model_basename,  output_basename;
-  float scale_factor = 1.0f;
+  Size board_size;
+  int pyr_num_levels = 2;
+  double square_size, scale_factor = 1.0;
+  bool white_circles_mask = false;
 
   po::options_description desc ( "OPTIONS" );
   desc.add_options()
-      ( "help,h", "Print this help messages" )
-      ( "num_cameras,n", po::value<int> ( &num_cameras )->required(),
-        "Num cameras og the stereo rig" )
-      ( "imgs_folders,f", po::value<string > ( &imgs_folder_basename )->required(),
-        "Input images folders path basename. Folder names are composed as: <imgs_folders>X/, X=0,..,num_cameras - 1" )
-      ( "camera_models,c", po::value<string > ( &camera_model_basename ),
-        "Camera models basename. Model filenames are composed as: <camera_models>X.yml, X=0,..,num_cameras - 1" )
-      ( "output_basename,o", po::value<string > ( &output_basename )->required(),
-        "Output extrinsics parameters basic filename" )
-      ( "scale_factor,s", po::value<float> ( &scale_factor),
-        "Optional scale factor used to scale the output images [Default: 1.0]"  );
+  ( "help,h", "Print this help messages" )
+  ( "num_cameras,n", po::value<int> ( &num_cameras )->required(),
+    "Num cameras og the stereo rig" )
+  ( "imgs_folders,f", po::value<string > ( &imgs_folder_basename )->required(),
+    "Input images folders path basename. Folder names are composed as: <imgs_folders>X/, X=0,..,num_cameras - 1" )
+  ( "camera_models,c", po::value<string > ( &camera_model_basename ),
+    "Camera models basename. Model filenames are composed as: <camera_models>X.yml, X=0,..,num_cameras - 1" )
+  ( "output_basename,o", po::value<string > ( &output_basename )->required(),
+    "Output extrinsics parameters basic filename" )
+  ( "bw", po::value<int> ( &board_size.width )->required(),
+    "Width of the checkerboard (internal corners)" )
+  ( "bh", po::value<int> ( &board_size.height )->required(),
+    "Height of the checkerboard (internal corners)" )
+  ( "square_size,q", po::value<double> ( &square_size )->required(),
+    "Size of each square of the checkerboard (in meters)" )
+  ( "pyr_num_levels,l", po::value<int> ( &pyr_num_levels ),
+    "Number of levels of the gaussian image pyramid used to extract corners [Default: 2]" )
+  ( "white_circles_mask,k",
+    "Use a special checkerboard with two white circles in the top-left and top right squares" )
+  ( "scale_factor,s", po::value<double> ( &scale_factor),
+    "Optional scale factor used to scale the output images [Default: 1.0]"  );
 
   po::variables_map vm;
   try
@@ -51,6 +64,9 @@ int main(int argc, char **argv)
            << endl << endl<<desc;
       return 0;
     }
+
+    if ( vm.count ( "white_circles_mask" ) )
+      white_circles_mask = true;
 
     po::notify ( vm );
   }
@@ -110,12 +126,14 @@ int main(int argc, char **argv)
 
   cv_ext::MultiStereoCameraCalibration calib(num_cameras);
 
-  Size board_size(8,6);
   cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
-  pattern_mask.at<uchar>(0,0) = 1;
-  pattern_mask.at<uchar>(0,6) = 1;
-  calib.setBoardData(board_size, 0.04, pattern_mask);
-  calib.setPyramidNumLevels(2);
+  if( white_circles_mask )
+  {
+    pattern_mask.at<uchar>(0,0) = 1;
+    pattern_mask.at<uchar>(0,6) = 1;
+  }
+  calib.setBoardData(board_size, square_size, pattern_mask);
+  calib.setPyramidNumLevels(pyr_num_levels);
 
   std::vector < cv_ext::PinholeCameraModel > cam_models(num_cameras);
   for( int k = 0; k < num_cameras; k++ )
@@ -154,7 +172,7 @@ int main(int argc, char **argv)
 
   double epi_rmse = numeric_limits<double>::infinity();
 
-  float scale = 1.0f/scale_factor;
+  double scale = 1.0/scale_factor;
   Size img_size = calib.imagesSize();
 
   cv::Size grid_size;
@@ -199,7 +217,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_grid, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_grid);
 
-      calib.getCornersDistribution( 30, corner_dist, cell_size);
+      calib.getCornersDistribution( img_size.width/100.0, corner_dist, cell_size);
       for( int k = 0; k < num_cameras; k++ )
       {
         double min_val, max_val;

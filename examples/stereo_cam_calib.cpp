@@ -24,8 +24,10 @@ int main(int argc, char **argv)
 {
 
   string app_name( argv[0] ), imgs_folder_name[2], camera_filename[2],  output_filename;
-  bool show_rectified = false, precomputed_intrinsics = true;
-  float scale_factor = 1.0f;
+  Size board_size;
+  int pyr_num_levels = 2;
+  double square_size, scale_factor = 1.0;
+  bool white_circles_mask = false, show_rectified = false, precomputed_intrinsics = true;
   
   po::options_description desc ( "OPTIONS" );
   desc.add_options()
@@ -40,8 +42,18 @@ int main(int argc, char **argv)
     "Camera 1 model filename" )
   ( "output_filename,o", po::value<string > ( &output_filename )->required(),
     "Output stereo extrinsics parameters basic filename" )
-  ( "scale_factor,s", po::value<float> ( &scale_factor),
-     "Optional scale factor used to scale the output images [Default: 1.0]"  )
+  ( "bw", po::value<int> ( &board_size.width )->required(),
+    "Width of the checkerboard (internal corners)" )
+  ( "bh", po::value<int> ( &board_size.height )->required(),
+    "Height of the checkerboard (internal corners)" )
+  ( "square_size,q", po::value<double> ( &square_size )->required(),
+    "Size of each square of the checkerboard (in meters)" )
+  ( "pyr_num_levels,l", po::value<int> ( &pyr_num_levels ),
+    "Number of levels of the gaussian image pyramid used to extract corners [Default: 2]" )
+  ( "white_circles_mask,k",
+    "Use a special checkerboard with two white circles in the top-left and top right squares" )
+  ( "scale_factor,s", po::value<double> ( &scale_factor),
+     "Optional scale factor used to scale the output images [Default: 1.0]" )
   ( "show_rectified,r", "Show rectified pairs" );
 
   po::variables_map vm;
@@ -58,7 +70,10 @@ int main(int argc, char **argv)
 
     if( !vm.count ( "c0" ) || !vm.count ( "c1" ) )
       precomputed_intrinsics = false;
-    
+
+    if ( vm.count ( "white_circles_mask" ) )
+      white_circles_mask = true;
+
     if ( vm.count ( "show_rectified" ) )
       show_rectified = true;
 
@@ -104,12 +119,14 @@ int main(int argc, char **argv)
 
   cv_ext::StereoCameraCalibration calib;
 
-  Size board_size(8,6);
   cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
-  pattern_mask.at<uchar>(0,0) = 1;
-  pattern_mask.at<uchar>(0,6) = 1;
-  calib.setBoardData(board_size, 0.04, pattern_mask);
-  calib.setPyramidNumLevels(2);
+  if( white_circles_mask )
+  {
+    pattern_mask.at<uchar>(0,0) = 1;
+    pattern_mask.at<uchar>(0,6) = 1;
+  }
+  calib.setBoardData(board_size, square_size, pattern_mask);
+  calib.setPyramidNumLevels(pyr_num_levels);
   if( precomputed_intrinsics )
   {
     std::vector < cv_ext::PinholeCameraModel > cam_models(2);
@@ -148,7 +165,7 @@ int main(int argc, char **argv)
 
   double epi_error = numeric_limits<double>::infinity();
   
-  float scale = 1.0f/scale_factor;
+  double scale = 1.0/scale_factor;
   Size img_size = calib.imagesSize();
   // Pre-alloc all the display images (just to avoid to reallocate at each iteration )
   Mat corners_img_pair(Size(2*round(scale*img_size.width), round(scale*img_size.height)), cv::DataType<Vec3b>::type ),
@@ -188,7 +205,7 @@ int main(int argc, char **argv)
       writeTextBlock(corners_img_pair, info_11.str(), text_org_info_11, Scalar(0,0,255));
       imshow("Current corners", corners_img_pair);
 
-      calib.getCornersDistribution( 30, corner_dist, corner_dist[0].size());
+      calib.getCornersDistribution( img_size.width/100.0, corner_dist, corner_dist[0].size());
       for( int k = 0; k < 2; k++ )
       {
         double min_val, max_val;

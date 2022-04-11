@@ -834,7 +834,7 @@ PinholeCameraModel CameraCalibration::getCamModel()
 
 void CameraCalibration::setCamModel ( const cv_ext::PinholeCameraModel &model )
 {
-  camera_matrix_ = model.cameraMatrix();
+  camera_matrix_ = model.intrinsicMatrix();
   dist_coeffs_ = model.distorsionCoeff();
   image_size_ = model.imgSize();
 }
@@ -909,7 +909,7 @@ void StereoCameraCalibration::setCamModels ( const std::vector < PinholeCameraMo
   image_size_ = cam_models[0].imgSize();
   for ( int k = 0; k < 2; k++ )
   {
-    camera_matrices_[k] = cam_models[k].cameraMatrix();
+    camera_matrices_[k] = cam_models[k].intrinsicMatrix();
     dist_coeffs_[k] = cam_models[k].distorsionCoeff();
   }
 }
@@ -1459,7 +1459,7 @@ double MultiStereoCameraCalibration::calibrate()
       {
         if( cb_corners_[c][i].size() )
         {
-          cv::solvePnP(corners, cb_corners_[c][i], cam_models_[c].cameraMatrix(), cam_models_[c].distorsionCoeff(),
+          cv::solvePnP(corners, cb_corners_[c][i], cam_models_[c].intrinsicMatrix(), cam_models_[c].distorsionCoeff(),
                        rel_ptn_r_vecs[t][c], rel_ptn_t_vecs[t][c] );
         }
       }
@@ -1680,7 +1680,7 @@ double MultiStereoCameraCalibration::calibrate()
                                                             -t[1], t[0],  0  );
 
       ess_mat = skew_t*r_mat_ij;
-      fund_mat = (cam_models_[i].cameraMatrix().inv().t()) * ess_mat * (cam_models_[j].cameraMatrix().inv());
+      fund_mat = (cam_models_[i].intrinsicMatrix().inv().t()) * ess_mat * (cam_models_[j].intrinsicMatrix().inv());
 
       if( fabs( fund_mat(2,2) ) > 0 )
         fund_mat *= 1./fund_mat(2,2);
@@ -1706,15 +1706,15 @@ double MultiStereoCameraCalibration::calibrate()
       {
         if( cb_corners_[ci][i].size() )
         {
-          cv::undistortPoints(cb_corners_[ci][i], img_pts[0], cam_models_[ci].cameraMatrix(),
-                              cam_models_[ci].distorsionCoeff(), Mat(), cam_models_[ci].cameraMatrix());
+          cv::undistortPoints(cb_corners_[ci][i], img_pts[0], cam_models_[ci].intrinsicMatrix(),
+                              cam_models_[ci].distorsionCoeff(), Mat(), cam_models_[ci].intrinsicMatrix());
 
           for (int cj = ci + 1; cj < num_cameras_; cj++)
           {
             if( cb_corners_[cj][i].size() )
             {
-              cv::undistortPoints(cb_corners_[cj][i], img_pts[1], cam_models_[cj].cameraMatrix(),
-                                  cam_models_[cj].distorsionCoeff(), Mat(), cam_models_[cj].cameraMatrix());
+              cv::undistortPoints(cb_corners_[cj][i], img_pts[1], cam_models_[cj].intrinsicMatrix(),
+                                  cam_models_[cj].distorsionCoeff(), Mat(), cam_models_[cj].intrinsicMatrix());
 
               // Errors in camera j
               for ( int j = 0; j < static_cast<int>(img_pts[0].size()); j++ )

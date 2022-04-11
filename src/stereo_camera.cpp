@@ -16,7 +16,7 @@ void StereoRectification::setCameraParameters ( const std::vector < PinholeCamer
 
   for ( int k = 0; k < 2; k++ )
   {
-    camera_matrices_[k] = cam_models[k].cameraMatrix();
+    camera_matrices_[k] = cam_models[k].intrinsicMatrix();
     dist_coeffs_[k] = cam_models[k].distorsionCoeff();
   }
   if ( cam_models[0].imgSize() != cam_models[1].imgSize() )
