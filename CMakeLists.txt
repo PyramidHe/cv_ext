@@ -19,8 +19,8 @@ SET(CXX "g++")
 aux_source_directory( src CV_EXT_SRC )
 add_library(${PROJECT_NAME} STATIC ${CV_EXT_SRC})
 
-list( APPEND CXX_CUSTOM_FLAGS -std=c++11 -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC )
-list( APPEND CUDA_CUSTOM_FLAGS -std=c++11 --use_fast_math --relocatable-device-code=true )
+list( APPEND CXX_CUSTOM_FLAGS -std=c++14 -Wall -Wpedantic -Wno-narrowing -Wno-deprecated -O3 -ffast-math -fPIC )
+list( APPEND CUDA_CUSTOM_FLAGS -std=c++14 --use_fast_math --relocatable-device-code=true )
 
 if(NOT CMAKE_BUILD_TYPE)
     message("Build type automatically set to 'Release'")

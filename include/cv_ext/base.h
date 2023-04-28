@@ -256,4 +256,34 @@ static inline double rotationDist( const cv::Mat r_mat0, const cv::Mat r_mat1 )
   return acos( 0.5*( tr - 1.0 ) );
 }
 
+/**
+ * @brief This function converts a 3D vector from cartesian coordinates to spherical coordinates
+ *
+ * @tparam _T Data type (e.g., float, double, ...)
+ * @param[in] v Input vector in cartesian coordinates
+ *
+ * @return The vector converted in spherical coordinates [r, theta, phi]
+ *
+ * The spherical coordinates follow the ISO 80000-2:2019 convention, where:
+ *
+ * r: distance to origin, theta: polar angle (angle with respect to polar axis,  [0,+pi] ), and
+ * phi: azimuthal angle (angle of rotation from the initial meridian plane,  [-pi,+pi] )
+ **/
+template<typename _T> inline
+Eigen::Matrix<_T, 3, 1> cartesian2Spherical( const Eigen::Matrix<_T, 3, 1> &v )
+{
+  _T r = v.norm();
+  if(!r) return Eigen::Matrix<_T, 3, 1>(0,0,0);
+
+  Eigen::Matrix<_T, 3, 1> spherical;
+  spherical(0) = r;
+  spherical(1) = std::acos(v(2)/r);
+  if(!v(0) && !v(1))
+    spherical(2) = 0;
+  else
+    spherical(2)  = std::atan2(v(1), v(0));
+
+  return spherical;
+}
+
 }
