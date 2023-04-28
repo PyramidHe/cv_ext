@@ -28,7 +28,6 @@
 
 #pragma once
 
-#include <stdint.h>
 #include <vector>
 
 #include <boost/preprocessor/cat.hpp>
