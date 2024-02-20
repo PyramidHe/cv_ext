@@ -60,3 +60,28 @@ private:
 public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW  
 };
+
+class IterativeStereoPnP
+{
+public:
+
+  void setCamModel ( const std::vector< cv_ext::PinholeCameraModel >& cam_models, const cv::Vec2f &baseline );
+  void setNumIterations( int n ){ num_iterations_ = n; };
+
+  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector< std::vector<cv::Point2f> > &proj_pts,
+                Eigen::Matrix3d &r_mat, Eigen::Vector3d &t_vec );
+
+private:
+
+  void compute( const std::vector<cv::Point3f> &obj_pts, const std::vector< std::vector<cv::Point2f> > &proj_pts );
+
+  Eigen::Matrix< double, 8, 1> transf_;
+
+  std::vector< cv_ext::PinholeCameraModel> cam_models_;
+  cv::Vec2f baseline_;
+
+  int num_iterations_ = 100;
+
+public:
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+};

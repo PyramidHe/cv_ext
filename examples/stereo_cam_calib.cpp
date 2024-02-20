@@ -5,7 +5,7 @@
 #include <boost/program_options.hpp>
 
 #include <opencv2/opencv.hpp>
-#include <cv_ext/cv_ext.h>
+#include "cv_ext/cv_ext.h"
 
 #include "apps_utils.h"
 
