@@ -114,15 +114,15 @@ std::vector< PinholeCameraModel > StereoRectification::getCamModels()
   return cam_models;
 }
 
-Point2f StereoRectification::getCamDisplacement()
+Vec2f StereoRectification::getCamDisplacement()
 {
-  Point2f cam_shift = Point2f(0,0);
+  Vec2f cam_shift = Vec2f(0,0);
   if ( !proj_mat_[0].empty() && !proj_mat_[1].empty() )
   {
     if( proj_mat_[1].at<double>(0,3) )
-      cam_shift.x = proj_mat_[1].at<double>(0,3)/proj_mat_[1].at<double>(0,0);
+      cam_shift[0] = -proj_mat_[1].at<double>(0,3)/proj_mat_[1].at<double>(0,0);
     if( proj_mat_[1].at<double>(1,3) )
-      cam_shift.y = proj_mat_[1].at<double>(1,3)/proj_mat_[1].at<double>(0,0);      
+      cam_shift[1] = -proj_mat_[1].at<double>(1,3)/proj_mat_[1].at<double>(0,0);
   }
   return cam_shift;
 }

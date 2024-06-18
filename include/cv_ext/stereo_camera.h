@@ -143,7 +143,7 @@ public:
    * @note Call this method after update(), othervise it will
    *       provides just a (0,0) displacement.
    */
-  cv::Point2f getCamDisplacement();
+  cv::Vec2f getCamDisplacement();
   
 private:
   
