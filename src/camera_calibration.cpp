@@ -377,7 +377,7 @@ void CameraCalibrationBase::patternMasksSetup()
   test_pts_[4] = Point2f (0.5f, 0.4f );
 }
 
-bool CameraCalibrationBase::findCorners(const Mat &img, vector<cv::Point2f> &img_pts)
+bool CameraCalibrationBase::findCorners(const Mat &img, vector<cv::Point2f> &img_pts )
 {
   bool corners_found = false;
   ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> img_pyr( img, pyr_num_levels_, -1, false );
@@ -401,7 +401,7 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<cv::Point2f> &img
   return corners_found;
 }
 
-bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::Point2f>> &img_pts_vec)
+bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::Point2f>> &img_pts_vec )
 {
   cv_ext_assert(pattern_masks_.size());
 
