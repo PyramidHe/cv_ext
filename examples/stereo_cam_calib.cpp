@@ -119,13 +119,16 @@ int main(int argc, char **argv)
 
   cv_ext::StereoCameraCalibration calib;
 
-  cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
   if( white_circles_mask )
   {
+    cv::Mat pattern_mask  = cv_ext::getStandardPatternMask (board_size);
     pattern_mask.at<uchar>(0,0) = 1;
-    pattern_mask.at<uchar>(0,6) = 1;
+    pattern_mask.at<uchar>(0,board_size.width - 2) = 1;
+    calib.setBoardData(board_size, square_size, pattern_mask);
   }
-  calib.setBoardData(board_size, square_size, pattern_mask);
+  else
+    calib.setBoardData(board_size, square_size);
+
   calib.setPyramidNumLevels(pyr_num_levels);
   if( precomputed_intrinsics )
   {
@@ -187,7 +190,7 @@ int main(int argc, char **argv)
     {
       calib.getCornersImagePair(pair_idx, corners_img, corners_img[0].size());
       stringstream info_01, info_11;
-      info_01<<"Pair "<<pair_idx<<"/"<<calib.numCheckerboards()<<"; epipolar error : "
+      info_01<<"Pair "<<pair_idx + 1<<"/"<<calib.numCheckerboards()<<"; epipolar error : "
              <<calib.getEpipolarError(pair_idx);
       
       if( !calib.isCheckerboardActive(pair_idx) )

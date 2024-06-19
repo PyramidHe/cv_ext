@@ -328,19 +328,19 @@ string CameraCalibrationBase::getCacheFilename ( int i )
   return cf_path.string();
 }
 
-void CameraCalibrationBase::setBoardData( const cv::Size &board_size, double square_size  )
+void CameraCalibrationBase::setBoardData(const Size &board_size, double square_size, const cv::Mat &pattern_mask)
 {
   cv_ext_assert( board_size.width > 0 && board_size.height > 0 && board_size.width != board_size.height );
   cv_ext_assert( square_size > 0 );
+
   board_size_ = board_size;
   square_size_ = square_size;
-}
 
-void CameraCalibrationBase::setBoardData(const Size &board_size, double square_size, const cv::Mat &pattern_mask)
-{
-  setBoardData(board_size, square_size);
-  pattern_masks_.push_back(pattern_mask);
-  patternMasksSetup();
+  if(!pattern_mask.empty())
+  {
+    pattern_masks_.push_back(pattern_mask);
+    patternMasksSetup();
+  }
 }
 
 void CameraCalibrationBase::setMultipleBoardsData(const Size &board_size, double square_size,
