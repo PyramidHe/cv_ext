@@ -3,7 +3,6 @@
 #include "cv_ext/image_pyramid.h"
 #include "cv_ext/conversions.h"
 #include "cv_ext/debug_tools.h"
-#include "cv_ext/pinhole_scene_projector.h"
 #include "cv_ext/calibration_cost_functions.h"
 
 #include <ceres/rotation.h>
@@ -16,9 +15,6 @@
 #include <stdexcept>
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
-
-#include <array>
-#include <algorithm>
 
 using namespace cv;
 using namespace std;
