@@ -59,10 +59,22 @@ static bool checkConvertImg( const cv::Mat &src, cv::Mat &dst )
 }
 
 // Refine corners position with subpixel accuracy. In case of multiple scales, scale up the coordinates accordingly
-void refineCorners(const ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> &img_pyr, vector<Point2f> &img_pts )
+static void refineCorners(const ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> &img_pyr, vector<Point2f> &img_pts,
+                          int refine_win_size )
 {
   int pyr_num_levels = img_pyr.numLevels();
-  cornerSubPix ( img_pyr[pyr_num_levels - 1], img_pts, Size ( 11,11 ),
+  int win_size;
+  win_size = refine_win_size = std::max(refine_win_size, 3);
+
+  if(pyr_num_levels >= 2)
+  {
+    win_size /= 1<<(pyr_num_levels - 1);
+    if(!(win_size%2)) // even
+      win_size += 1;
+  }
+  if(win_size < 3) win_size = 3;
+
+  cornerSubPix ( img_pyr[pyr_num_levels - 1], img_pts, Size ( win_size/2,win_size/2 ),
                  Size ( -1,-1 ), TermCriteria ( TermCriteria::EPS+TermCriteria::COUNT, 30, 0.1 ) );
 
   for ( int l = pyr_num_levels - 2; l >= 0; l-- )
@@ -71,7 +83,11 @@ void refineCorners(const ImagePyramidBase<cv_ext::MEM_ALIGN_NONE> &img_pyr, vect
     {
       p *= 2.0f;
     }
-    cornerSubPix ( img_pyr[l], img_pts, Size ( 11,11 ),
+    win_size = win_size*2 + 1;
+    if(win_size > refine_win_size)
+      win_size = refine_win_size;
+
+    cornerSubPix ( img_pyr[l], img_pts, Size ( win_size/2,win_size/2 ),
                    Size ( -1,-1 ), TermCriteria ( TermCriteria::EPS+TermCriteria::COUNT, 30, 0.1 ) );
   }
 }
@@ -392,7 +408,7 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<cv::Point2f> &img
   if( !corners_found )
     img_pts.clear();
   else
-    refineCorners(img_pyr, img_pts);
+    refineCorners(img_pyr, img_pts, refine_win_size_);
 
   return corners_found;
 }
@@ -454,7 +470,7 @@ bool CameraCalibrationBase::findCorners(const Mat &img, vector<std::vector<cv::P
         cv::fillConvexPoly(search_img, cv::Mat(mask_pts), cv::Scalar(0, 0, 255), 8, 0);
 
 
-        refineCorners(img_pyr, img_pts);
+        refineCorners(img_pyr, img_pts, refine_win_size_);
         img_pts_vec[pattern_idx] = img_pts;
         pattern_founds++;
       }

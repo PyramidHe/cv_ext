@@ -164,11 +164,17 @@ public:
    */
   int imagesType(){ return image_type_; }
 
-  /** @brief Set the the maximum number of iterations of the calibration algorithm */
+  /** @brief Set the maximum number of iterations of the calibration algorithm */
   void setMaxNumIter( int num ){ max_iter_ = num; };
 
-  /** @brief Provides the the maximum number of iterations of the calibration algorithm */
+  /** @brief Provides  maximum number of iterations of the calibration algorithm */
   int maxNumIter(){ return max_iter_; };
+
+  /** @brief Set the size of the search window where to perform sub-pixel corner location refinement */
+  void setCornerRefinementWindowSize( int size ){ refine_win_size_ = size; };
+
+  /** @brief Provides the size of the search window where to perform sub-pixel corner location refinement */
+  int cornerRefinementWindowSize(){ return refine_win_size_; };
 
   /** @brief Pure virtual method that should be overridden in derived classes
    * 
@@ -205,6 +211,7 @@ protected:
   cv::Size board_size_ = cv::Size(-1,-1);
   double square_size_ = 0.0f;
   int max_iter_ = 30;
+  int refine_win_size_ = 11;
 
   cv::Size image_size_ = cv::Size(-1,-1);
   int image_type_;

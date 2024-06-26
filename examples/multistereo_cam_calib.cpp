@@ -25,7 +25,7 @@ int main(int argc, char **argv)
   int num_cameras;
   string app_name( argv[0] ), imgs_folder_basename, camera_model_basename,  output_basename;
   Size board_size;
-  int pyr_num_levels = 2;
+  int pyr_num_levels = 2, refine_win_size = 11;
   double square_size, scale_factor = 1.0;
   bool white_circles_mask = false;
 
@@ -50,6 +50,8 @@ int main(int argc, char **argv)
     "Number of levels of the gaussian image pyramid used to extract corners [Default: 2]" )
   ( "white_circles_mask,k",
     "Use a special checkerboard with two white circles in the top-left and top right squares" )
+  ( "refine_win_size,w", po::value<int> ( &refine_win_size ),
+    "Size of the search window where to perform sub-pixel corner location refinement [Default: 11]" )
   ( "scale_factor,s", po::value<double> ( &scale_factor),
     "Optional scale factor used to scale the output images [Default: 1.0]"  );
 
@@ -137,6 +139,7 @@ int main(int argc, char **argv)
     calib.setBoardData(board_size, square_size);
   
   calib.setPyramidNumLevels(pyr_num_levels);
+  calib.setCornerRefinementWindowSize(refine_win_size);
 
   std::vector < cv_ext::PinholeCameraModel > cam_models(num_cameras);
   for( int k = 0; k < num_cameras; k++ )
