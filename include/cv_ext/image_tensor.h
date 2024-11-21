@@ -66,6 +66,26 @@ public:
   ImageTensorBase(int rows, int cols, int depth, int data_type );
 
   /**
+   * @brief Copy constructor
+   */
+  ImageTensorBase(const ImageTensorBase<_align>& other);
+
+  /**
+   * @brief Move constructor
+   */
+  ImageTensorBase(ImageTensorBase<_align>&& other);
+
+  /**
+   * @brief Copy assignment operator
+   */
+  ImageTensorBase<_align>& operator=(const ImageTensorBase<_align>& other);
+
+  /**
+   * @brief Move assignment operator
+   */
+  ImageTensorBase<_align>& operator=(ImageTensorBase<_align>&& other);
+
+  /**
    * @brief Allocates a new tensor with the size provided in input
    * 
    * @param [in] rows New number of rows
@@ -119,10 +139,12 @@ public:
 private:
     
   void releaseBuf();
+  void dataDeepCopy( const ImageTensorBase<_align> &other );
 
   int rows_ = 0, cols_ = 0;
   std::vector< cv::Mat > data_;
   void *data_buf_ = nullptr;
+  int tensor_data_step_ = 0;
 };
 
 typedef ImageTensorBase<CV_EXT_DEFAULT_ALIGNMENT> ImageTensor;

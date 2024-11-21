@@ -50,7 +50,7 @@ int main(int argc, char **argv)
       "Size of the search window where to perform sub-pixel corner location refinement [Default: 11]" )
   ( "scale_factor,s", po::value<double> ( &scale_factor),
     "Optional scale factor used to scale the output images [Default: 1.0]" )
-  ( "opencv_format", "Use OpenCV format for output file" )
+  ( "opencv_format", "Use OpenCV format for output file (i.e., save calibration parameters as a K matrix and a D vector)" )
   ( "show_undistorted,u", "Show undistorted images" );
 
   po::variables_map vm;
