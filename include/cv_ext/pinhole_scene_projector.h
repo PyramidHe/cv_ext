@@ -325,7 +325,7 @@ void PinholeSceneProjector::projectPoints(const std::vector<_TPoint3D> &scene_pt
                                           cv::Mat &occ_mask) const
 {
   occ_mask = cv::Mat_<uchar>(cam_model_.imgHeight(), cam_model_.imgWidth(), uchar(0));
-  pProjectPoints(scene_pts, img_pts, true, occ_mask);
+  projectPoints(scene_pts, img_pts, true, occ_mask);
 }
 
 template<typename _T, typename _TPoint3D, typename _TPoint2D>
