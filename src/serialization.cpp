@@ -115,7 +115,7 @@ bool cv_ext::write3DTransf( const string &filename, const Mat &rotation,
   }
   catch(std::exception &e)
   {
-    std::cerr << "read3DTransf() failed to write file" << std::endl;
+    std::cerr << "write3DTransf() failed to write file" << std::endl;
     return false;
   }
 

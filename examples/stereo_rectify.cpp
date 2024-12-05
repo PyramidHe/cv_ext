@@ -19,7 +19,7 @@ int main( int argc, char **argv )
 {
   string app_name( argv[0] ), imgs_folder_name[2], camera_filename[2], 
          stereo_transf_filename, output_basename("rect_"), out_folder_name("./");
-  bool show_rectified = false;
+  bool zero_disparity = false, show_rectified = false;
   float scale_factor = 1.0f;
   
   po::options_description desc ( "OPTIONS" );
@@ -35,6 +35,9 @@ int main( int argc, char **argv )
     "Camera 1 model filename" )  
   ( "stereo_transformation,t", po::value<string > ( &stereo_transf_filename )->required(),
     "YAML file that contains the 3D transformation matrix between the Camera 0 and Camera 1" )
+  ( "zero_disparity,z",
+      "If this flag is set, the principal points of each camera will have the same pixel coordinates in the"
+      " rectified views, and both camera will share the same intrinsic parameters, at the cost of a reduced field of view" )
   ( "output_basename,o", po::value<string > ( &output_basename ),
     "Optional output rectified images basic filename [Default: rect_]" )
   ( "fo", po::value<string > ( &out_folder_name ),
@@ -54,6 +57,9 @@ int main( int argc, char **argv )
                 << endl << endl<<desc;
       return 0;
     }
+
+    if ( vm.count ( "zero_disparity" ) )
+      zero_disparity = true;
     
     if ( vm.count ( "show_rectified" ) )
       show_rectified = true;
@@ -104,6 +110,7 @@ int main( int argc, char **argv )
   cv_ext::StereoRectification stereo_rect;
   stereo_rect.setCameraParameters ( cam_models, stereo_r_mat, stereo_t_vec );
   stereo_rect.setImageScaleFacor(scale_factor);
+  stereo_rect.setZeroDisparity(zero_disparity);
   stereo_rect.update();
   
   auto rect_cam_models = stereo_rect.getCamModels();

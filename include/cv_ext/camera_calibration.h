@@ -68,26 +68,30 @@ public:
    */
   virtual ~CameraCalibrationBase() = 0;
 
-  // TODO Update this documentation
-  void setBoardData( const cv::Size &board_size, double square_size );
-  /** @brief Set the size of the checkerboard and the size of its squares if a single board is used
+  /** @brief Set the size of the checkerboard, the size of its squares, and optionally the pattern mask
    *
    * @param[in] board_size Internal corners size (width X height)
    * @param[in] square_size Square size in the defined unit (e.g., meters)
-   * @param[in] origin_white_circle True if the board has a white circle at the origin of the reference frame
+   * @param[in] pattern_masks A matrix representing the unique pattern of white or black circles (optional)
    *
-   * If a single checkerboard is used for calibration, the size in internal corners (width X height) and the
-   * square size in the defined unit are required.
+   * Set the size in internal corners (width X height) and the square size in the defined unit of the checkerboard
+   * used for calibration.
    * @note Horizontal and vertical sizes must differ.
-   * It is generally recommended to use a checkerboard with a specific pattern of white or black circles
-   * drawn inside specific squares on the checkerboard, see for example setMultipleBoardsData() to define a general
+   * It is generally recommended to use a checkerboard characterized by an unique pattern of white or black circles
+   * drawn inside specific black or white (internal) squares, respectively.
+   * This circles pattern is defined by means the (optional) pattern_mask matrix that should have a size that equals
+   * the number of internal squares of the checkerboards (that is, board size minus one, in both dimensions).
+   * Each elements should be either 0 (no circles in the corresponding square), 1 (a white circle in the corresponding
+   * square, that should be black), 2 (a black circle in the corresponding square, that should be white).
+   * if the framed checkerboard does not contain the defined pattern, no checkerboards will be detected.
    * pattern. Setting the parameter origin_white_circle to true, enables to accept only checkerboards that have
    * a white circle in the internal black square corresponding to the origin of their reference frame.
-   * @note This method is mutually exclusive with respect to setMultipleBoardsData().
+   * @note This method is mutually exclusive with respect to setMultipleBoardsData(), to be used in case multiple
+   * checkerboards are used for calibration.
    **/
-  void setBoardData( const cv::Size &board_size, double square_size, const cv::Mat &pattern_mask );
+  void setBoardData( const cv::Size &board_size, double square_size, const cv::Mat &pattern_mask = cv::Mat() );
 
-  /** @brief Set the size of the checkerboard(s), the size of its squares and the pattern masks
+  /** @brief Set the size of the checkerboards, the size of their squares, and the pattern masks (multiple boards case)
    *
    * @param[in] board_size Internal corners size (width X height)
    * @param[in] square_size Square size in the defined unit (e.g., meters)
@@ -104,7 +108,6 @@ public:
    * Hence, besides the size in internal corners (width X height) and the square size in the defined unit, it is also
    * necessary to provide in input a vector of matrices, one for board, representing unique patterns of white or
    * black circles.
-   * It is possible to use this method also for calibrations with a single checkerboard with a custom circles pattern.
    * @note Horizontal and vertical sizes must differ. The matrices in the pattern_masks must be different from
    * each other, and they must not be symmetrical to each other.
    * @note This method is mutually exclusive with respect to setBoardData().
@@ -161,11 +164,17 @@ public:
    */
   int imagesType(){ return image_type_; }
 
-  /** @brief Set the the maximum number of iterations of the calibration algorithm */
+  /** @brief Set the maximum number of iterations of the calibration algorithm */
   void setMaxNumIter( int num ){ max_iter_ = num; };
 
-  /** @brief Provides the the maximum number of iterations of the calibration algorithm */
+  /** @brief Provides  maximum number of iterations of the calibration algorithm */
   int maxNumIter(){ return max_iter_; };
+
+  /** @brief Set the size of the search window where to perform sub-pixel corner location refinement */
+  void setCornerRefinementWindowSize( int size ){ refine_win_size_ = size; };
+
+  /** @brief Provides the size of the search window where to perform sub-pixel corner location refinement */
+  int cornerRefinementWindowSize(){ return refine_win_size_; };
 
   /** @brief Pure virtual method that should be overridden in derived classes
    * 
@@ -202,6 +211,7 @@ protected:
   cv::Size board_size_ = cv::Size(-1,-1);
   double square_size_ = 0.0f;
   int max_iter_ = 30;
+  int refine_win_size_ = 11;
 
   cv::Size image_size_ = cv::Size(-1,-1);
   int image_type_;
