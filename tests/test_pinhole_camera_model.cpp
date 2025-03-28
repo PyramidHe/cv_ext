@@ -6,8 +6,8 @@
 #include <gtest/gtest.h>
 #include <vector>
 #include <string>
-
-#include <boost/filesystem.hpp>
+#include <cstdlib>
+#include <filesystem>
 
 // TODO Missing tests: normalize() method, setSizeScaleFactor(), clear(), ...
 
@@ -343,10 +343,11 @@ TEST (PinholeCameraModelTest, RTProjectionTest)
 
 TEST (PinholeCameraModelTest, FilePersistenceTest)
 {
+  char tmpl[] = "/tmp/tmpdir.XXXXXX";
+  char *dir_name = mkdtemp(tmpl);
+  std::filesystem::path temp_file = std::filesystem::path(dir_name) / std::filesystem::path("FilePersistenceTest");
+
   cv_ext::PinholeCameraModel cam0 = sampleCameraModel(), cam1;
-
-  boost::filesystem::path temp_file = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
-
   cam0.writeToFile( temp_file.c_str() );
   cam1.readFromFile( temp_file.c_str() );
 
@@ -365,7 +366,10 @@ TEST (PinholeCameraModelTest, YamlNodePersistenceTest)
   root["camera0"] = node_cam0;
   root["camera1"] = node_cam1;
 
-  boost::filesystem::path temp_file = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+  char tmpl[] = "/tmp/tmpdir.XXXXXX";
+  char *dir_name = mkdtemp(tmpl);
+  std::filesystem::path temp_file = std::filesystem::path(dir_name) / std::filesystem::path("FilePersistenceTest");
+  
   std::ofstream out_file(temp_file.c_str());
   out_file << root;
   out_file.close();
