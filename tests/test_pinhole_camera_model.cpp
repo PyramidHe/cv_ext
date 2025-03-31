@@ -8,6 +8,7 @@
 #include <string>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 
 // TODO Missing tests: normalize() method, setSizeScaleFactor(), clear(), ...
 
